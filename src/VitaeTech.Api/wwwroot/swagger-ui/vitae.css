@@ -1,0 +1,16 @@
+/* Vitae Tech: hoja de estilos de Swagger UI.
+   Base mínima; la identidad visual (acento y tema) se define en la fase de diseño. */
+:root {
+  --vt-fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Sin la barra superior genérica de Swagger: el título del documento ya identifica la API. */
+.swagger-ui .topbar { display: none; }
+
+.swagger-ui,
+.swagger-ui .info .title,
+.swagger-ui .opblock-tag { font-family: var(--vt-fuente); }
+
+@media (prefers-reduced-motion: reduce) {
+  .swagger-ui * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
