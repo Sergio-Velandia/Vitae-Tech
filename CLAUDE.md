@@ -77,12 +77,62 @@ Todo lo que se vea de Vitae Tech (frontend de las fases siguientes, README, Swag
 - `guia-animacion-web.md`: movimiento.
 - `ECOSISTEMA.md`: identidad compartida con los demás proyectos.
 
-Obligatorio en el frontend:
+### Identidad: una base y tres dueños
 
-- **Paleta:** tema oscuro por defecto con tema claro opcional. Acento propio de Vitae Tech, que no se parezca a los
-  de Moss (verde musgo), Nexus (coral) ni el portafolio (dorado y grafito). Colores como tokens, nunca hex sueltos.
-- **Tipografía:** una o dos familias elegidas a propósito (no Inter por defecto), **autoalojadas** (nada de Google
-  Fonts), base de 16 px, líneas de menos de ~80 caracteres.
+La app tiene una base sobria. Encima, tres conceptos salidos del oficio; **cada uno es dueño de un momento del
+producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La base va en todas partes.
+
+| Capa | Es dueña de | Nunca aparece en |
+|---|---|---|
+| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
+| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, estados vacíos, errores del sistema (500, sin conexión). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, errores de validación, documentos impresos. |
+| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Papel con copias (blanca, amarilla, rosada). | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
+| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de la línea de vida: Ingreso, Diagnóstico, Tratamiento, Alta. Etiqueta de activo plateada con QR, código VT y serial. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
+
+- A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
+  su único elemento visual es la etiqueta de activo.
+- Los sellos usan el mismo azul y se distinguen por texto y borde: **EN REVISIÓN** con borde simple, **ENTREGADO** con
+  borde doble.
+- Nada de logos ni nombres de fabricantes reales de BIOS: la pantalla de arranque solo dice "Vitae Tech".
+
+**Qué se aplica en cada fase.** Fase 1: solo C (banner del README con los checks como fuente de verdad del progreso,
+insignias y tema de Swagger). A y B se aplican en las fases que construyan sus piezas (ficha, etiqueta y línea de
+vida; orden de servicio e informes PDF).
+
+### Paleta (tokens)
+
+Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contrastes medidos con la fórmula WCAG.
+
+| Token | Valor | Uso | Contraste medido |
+|---|---|---|---|
+| `--azul-vitae` | `#0018A8` | Fondo BIOS, tinta de sello, acento del tema claro | Blanco encima 12,38:1; `#C0C0C0` encima 6,81:1; sobre `#F6F6F4` 11,44:1; sobre copia rosada 9,51:1 |
+| `--azul-vitae-oscuro` | `#8596FF` | Acento del tema oscuro (el azul base no pasa: 1,35:1) | Sobre `#1B1E22` 6,22:1; `#141619` encima 6,74:1 |
+| `--rojo-consecutivo` | `#B3261E` | Solo el N.º de la orden, solo en papel | Sobre copia rosada 5,02:1 (peor caso) |
+| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS | `#FFFF55` con el azul 11,61:1 |
+| Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
+| Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
+| Papel | `#FFFFFF`, `#FFF4C2`, `#FBD9E3`; tinta `#1A1C1F`, secundaria `#4A4F57` | Solo documentos de B | Tinta 13,12:1 y secundaria 6,33:1 en la copia rosada |
+| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo | Texto 7,91:1 en la zona más oscura |
+
+- El rojo no se usa para errores ni alertas. Los errores de validación van con icono y texto en los colores de la
+  base; los del sistema, en el recuadro de C.
+- Lejos de los acentos de los otros proyectos: Moss (verde musgo), Nexus (coral), Taste (violeta), portafolio
+  (dorado y grafito). Colores siempre como tokens, nunca hex sueltos en componentes.
+
+### Tipografía
+
+Máximo tres familias, todas con licencia OFL y **autoalojadas** (woff2 dentro del proyecto, nada de Google Fonts):
+
+- **Instrument Sans:** toda la interfaz y los textos impresos de la orden. Base de 16 px, líneas de menos de ~80
+  caracteres.
+- **VT323:** solo en los momentos de C. Nunca en textos largos ni formularios.
+- **IBM Plex Mono:** seriales, QR, códigos VT y campos llenos de la boleta.
+
+La guía maestra pide una o dos familias; tres es una decisión explícita del dueño (ver `docs/decisiones.md`).
+
+### Reglas generales
+
+- **Paleta y temas:** tema oscuro por defecto, tema claro disponible; ambos verificados.
 - **Animaciones:** solo `transform` y `opacity`, nunca `transition: all`, un único momento protagonista por pantalla,
   `prefers-reduced-motion` respetado animación por animación.
 - **Accesibilidad:** WCAG 2.1 AA verificada (contraste ≥ 4,5:1 en texto, ≥ 3:1 en componentes), foco visible,

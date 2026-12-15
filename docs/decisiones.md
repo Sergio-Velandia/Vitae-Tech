@@ -70,3 +70,20 @@ repositorio o de aceptar contribuciones.
 ## 2026-12-15: FluentAssertions descartado
 
 Desde la versión 8 su licencia es comercial. Las pruebas usan los `Assert` de xUnit.
+
+## 2026-12-15: identidad visual, una base sobria y tres conceptos del oficio
+
+Una primera propuesta (tema oscuro, un acento y una sans) se sentía como cualquier SaaS. La identidad sale ahora de
+metáforas del oficio del técnico, cada una dueña de un momento del producto y sin mezclarse en la misma pantalla:
+la pantalla de arranque (voz del sistema), la orden de servicio con copias (lo que se imprime y se firma) y la
+historia clínica (vocabulario de etapas y etiqueta de activo, sin electrocardiograma). El detalle y los tokens están
+en la sección Diseño de `CLAUDE.md`.
+
+- **Un solo azul, `#0018A8`,** para la BIOS, la tinta de sello y el acento del tema claro: pasa AA en todos esos usos
+  (9,51:1 en el peor papel). En el tema oscuro no pasa (1,35:1), así que el acento ahí es el mismo tono aclarado,
+  `#8596FF`.
+- **Rojo solo para el consecutivo.** Por eso los dos sellos van en azul y se distinguen por texto y borde.
+- **Tres tipografías** (Instrument Sans, VT323, IBM Plex Mono). Choca con la guía maestra de diseño, que pide una o
+  dos familias; el dueño lo decidió así porque VT323 solo vive en los momentos de arranque y la monoespaciada cumple
+  una función (seriales y campos de la boleta).
+- En la Fase 1 solo se aplica la pantalla de arranque: banner del README, insignias y tema de Swagger.
