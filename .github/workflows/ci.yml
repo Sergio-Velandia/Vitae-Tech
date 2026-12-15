@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-y-pruebas:
+    name: Build, formato y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar
+        run: dotnet restore VitaeTech.slnx
+
+      - name: Compilar (advertencias = errores)
+        run: dotnet build VitaeTech.slnx --no-restore -c Release
+
+      - name: Verificar formato
+        run: dotnet format VitaeTech.slnx --verify-no-changes --no-restore
+
+      # Testcontainers levanta PostgreSQL real con el Docker del runner.
+      - name: Pruebas
+        run: dotnet test --solution VitaeTech.slnx --no-build -c Release
