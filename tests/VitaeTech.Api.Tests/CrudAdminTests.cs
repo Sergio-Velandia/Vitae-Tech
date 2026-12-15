@@ -3,8 +3,8 @@ using System.Net.Http.Json;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Empresas;
 using VitaeTech.Api.Inventario;
-using VitaeTech.Api.Usuarios;
 using VitaeTech.Api.Tests.Infra;
+using VitaeTech.Api.Usuarios;
 
 namespace VitaeTech.Api.Tests;
 
