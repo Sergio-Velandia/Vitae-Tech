@@ -28,12 +28,12 @@ public sealed record EquipoDto(
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante.</param>
 /// <param name="Estado" example="pendiente">Por defecto, "pendiente".</param>
 public sealed record CrearEquipo(
-    [property: Required] Guid? EmpresaId,
-    [property: StringLength(100, MinimumLength = 4), RegularExpression("^[A-Za-z0-9-]+$", ErrorMessage = "Usa solo letras, números y guiones.")] string? CodigoQr,
-    [property: Required, StringLength(100, MinimumLength = 2)] string Tipo,
-    [property: Required, StringLength(100, MinimumLength = 1)] string Marca,
-    [property: Required, StringLength(100, MinimumLength = 1)] string Modelo,
-    [property: Required, StringLength(100, MinimumLength = 1)] string Serial,
+    [Required] Guid? EmpresaId,
+    [StringLength(100, MinimumLength = 4), RegularExpression("^[A-Za-z0-9-]+$", ErrorMessage = "Usa solo letras, números y guiones.")] string? CodigoQr,
+    [Required, StringLength(100, MinimumLength = 2)] string Tipo,
+    [Required, StringLength(100, MinimumLength = 1)] string Marca,
+    [Required, StringLength(100, MinimumLength = 1)] string Modelo,
+    [Required, StringLength(100, MinimumLength = 1)] string Serial,
     EstadoEquipo Estado = EstadoEquipo.Pendiente);
 
 /// <summary>Datos para actualizar un equipo. La empresa no se cambia aquí (los traslados llegan con el historial).</summary>
@@ -43,8 +43,8 @@ public sealed record CrearEquipo(
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante.</param>
 /// <param name="Estado" example="activo">"pendiente", "activo" o "de_baja".</param>
 public sealed record ActualizarEquipo(
-    [property: Required, StringLength(100, MinimumLength = 2)] string Tipo,
-    [property: Required, StringLength(100, MinimumLength = 1)] string Marca,
-    [property: Required, StringLength(100, MinimumLength = 1)] string Modelo,
-    [property: Required, StringLength(100, MinimumLength = 1)] string Serial,
-    [property: Required] EstadoEquipo? Estado);
+    [Required, StringLength(100, MinimumLength = 2)] string Tipo,
+    [Required, StringLength(100, MinimumLength = 1)] string Marca,
+    [Required, StringLength(100, MinimumLength = 1)] string Modelo,
+    [Required, StringLength(100, MinimumLength = 1)] string Serial,
+    [Required] EstadoEquipo? Estado);

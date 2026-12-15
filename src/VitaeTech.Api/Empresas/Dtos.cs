@@ -19,9 +19,9 @@ public sealed record EmpresaDto(Guid Id, string Nombre, TipoEmpresa Tipo, string
 /// <param name="Tipo" example="empresa">"empresa" o "persona_natural".</param>
 /// <param name="Contacto" example="contacto@trebol.example">Correo o teléfono de contacto.</param>
 public sealed record CrearEmpresa(
-    [property: Required, StringLength(200, MinimumLength = 2)] string Nombre,
-    [property: Required] TipoEmpresa? Tipo,
-    [property: Required, StringLength(200, MinimumLength = 3)] string Contacto);
+    [Required, StringLength(200, MinimumLength = 2)] string Nombre,
+    [Required] TipoEmpresa? Tipo,
+    [Required, StringLength(200, MinimumLength = 3)] string Contacto);
 
 /// <summary>Datos para actualizar una empresa.</summary>
 /// <param name="Nombre" example="Papelería El Trébol S.A.S. (ficticia)">Nombre o razón social.</param>
@@ -29,7 +29,7 @@ public sealed record CrearEmpresa(
 /// <param name="Contacto" example="soporte@trebol.example">Correo o teléfono de contacto.</param>
 /// <param name="Activa" example="true">Activa o inactiva.</param>
 public sealed record ActualizarEmpresa(
-    [property: Required, StringLength(200, MinimumLength = 2)] string Nombre,
-    [property: Required] TipoEmpresa? Tipo,
-    [property: Required, StringLength(200, MinimumLength = 3)] string Contacto,
-    [property: Required] bool? Activa);
+    [Required, StringLength(200, MinimumLength = 2)] string Nombre,
+    [Required] TipoEmpresa? Tipo,
+    [Required, StringLength(200, MinimumLength = 3)] string Contacto,
+    [Required] bool? Activa);

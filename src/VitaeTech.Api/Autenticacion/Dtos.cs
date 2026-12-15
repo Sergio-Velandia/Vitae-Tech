@@ -7,12 +7,12 @@ namespace VitaeTech.Api.Autenticacion;
 /// <param name="Correo" example="tecnico@ejemplo.com">Correo del usuario.</param>
 /// <param name="Contrasena" example="tu-contraseña">Contraseña.</param>
 public sealed record SolicitudLogin(
-    [property: Required, EmailAddress, MaxLength(254)] string Correo,
-    [property: Required, MaxLength(200)] string Contrasena);
+    [Required, EmailAddress, MaxLength(254)] string Correo,
+    [Required, MaxLength(200)] string Contrasena);
 
 /// <summary>Refresh token recibido en el último inicio de sesión o renovación.</summary>
 /// <param name="RefreshToken" example="q8Zr4Yt0...">Valor en claro del refresh token. Solo sirve una vez.</param>
-public sealed record SolicitudRenovacion([property: Required, MaxLength(200)] string RefreshToken);
+public sealed record SolicitudRenovacion([Required, MaxLength(200)] string RefreshToken);
 
 /// <summary>Par de tokens de una sesión.</summary>
 /// <param name="TokenAcceso">JWT para la cabecera <c>Authorization: Bearer</c>.</param>
