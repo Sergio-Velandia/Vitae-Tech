@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Datos;
@@ -9,6 +10,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones) : DbConte
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Membresia> Membresias => Set<Membresia>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

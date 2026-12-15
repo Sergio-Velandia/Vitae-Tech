@@ -22,6 +22,57 @@ namespace VitaeTech.Api.Datos.Migraciones
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("VitaeTech.Api.Autenticacion.RefreshToken", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<DateTimeOffset>("ExpiraEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_en");
+
+                    b.Property<string>("HashToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_token");
+
+                    b.Property<string>("MotivoRevocacion")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("motivo_revocacion");
+
+                    b.Property<Guid?>("ReemplazadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reemplazado_por_id");
+
+                    b.Property<DateTimeOffset?>("RevocadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revocado_en");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_refresh_token");
+
+                    b.HasIndex("HashToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_refresh_token_hash_token");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_refresh_token_usuario_id");
+
+                    b.ToTable("refresh_token", (string)null);
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.Empresa", b =>
                 {
                     b.Property<Guid>("Id")
@@ -203,6 +254,16 @@ namespace VitaeTech.Api.Datos.Migraciones
                         {
                             t.HasCheckConstraint("ck_usuario_rol", "rol IN ('admin', 'cliente')");
                         });
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Autenticacion.RefreshToken", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_refresh_token_usuarios_usuario_id");
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.Equipo", b =>
