@@ -35,6 +35,7 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("ConnectionStrings:Postgres", cadena);
             web.UseSetting("Jwt:Clave", ClaveJwtPruebas);
             web.UseSetting("BaseDatos:AplicarMigraciones", "true");
+            web.UseSetting("Swagger:Habilitado", "true");
         });
 
         // Arranca la API (aplica las migraciones) antes de la primera prueba.
