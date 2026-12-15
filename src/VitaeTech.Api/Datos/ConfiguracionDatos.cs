@@ -19,7 +19,7 @@ public static class ConfiguracionDatos
         ?? throw new InvalidOperationException(
             "Falta la cadena de conexión ConnectionStrings:Postgres. Defínela con la variable ConnectionStrings__Postgres o con user-secrets.");
 
-    /// <summary>Aplica las migraciones pendientes si BaseDatos:AplicarMigraciones es true.</summary>
+    /// <summary>Aplica las migraciones pendientes y, solo en Development, siembra datos ficticios.</summary>
     public static async Task PrepararBaseDatosAsync(this WebApplication app)
     {
         var config = app.Configuration;
@@ -31,5 +31,10 @@ public static class ConfiguracionDatos
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<VitaeDbContext>();
         await db.Database.MigrateAsync();
+
+        if (app.Environment.IsDevelopment() && config.GetValue("BaseDatos:SembrarDatosDesarrollo", false))
+        {
+            await SeedDesarrollo.EjecutarAsync(scope.ServiceProvider);
+        }
     }
 }
