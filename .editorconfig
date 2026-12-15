@@ -31,5 +31,5 @@ dotnet_naming_style.underscore_prefix.required_prefix = _
 dotnet_naming_style.underscore_prefix.capitalization = camel_case
 
 # Migraciones generadas por EF: no se formatean
-[**/Migrations/*.cs]
+[**/Migraciones/*.cs]
 generated_code = true
