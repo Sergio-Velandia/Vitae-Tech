@@ -1,12 +1,23 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDatosVitae();
-builder.Services.AddControllers();
+builder.Services.AddAutenticacionVitae(builder.Configuration);
+builder.Services.AddProblemDetails();
+builder.Services.AddControllers().AddJsonOptions(o =>
+    // Enums en JSON igual que en la base: "persona_natural", "de_baja"…
+    o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false)));
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
 await app.PrepararBaseDatosAsync();
