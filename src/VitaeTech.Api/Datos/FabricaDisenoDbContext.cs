@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using VitaeTech.Api.Acceso;
 
 namespace VitaeTech.Api.Datos;
 
@@ -10,5 +11,6 @@ internal sealed class FabricaDisenoDbContext : IDesignTimeDbContextFactory<Vitae
         new(new DbContextOptionsBuilder<VitaeDbContext>()
             .UseNpgsql("Host=localhost;Database=vitae_diseno")
             .UseSnakeCaseNamingConvention()
-            .Options);
+            .Options,
+            ContextoSistema.Instancia);
 }
