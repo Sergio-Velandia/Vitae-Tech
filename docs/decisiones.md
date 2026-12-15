@@ -60,6 +60,13 @@ No está en el diagrama ER del documento de grado. Es infraestructura de autenti
   alta conocida (GHSA-jhxf-6qff-p2jg).
 - EF Core 10.0.16 en API y pruebas: Npgsql traía la 10.0.15 y chocaba con la del paquete Design.
 
+## 2026-12-15: licencia, por decidir
+
+El dueño decide la licencia más adelante (puede depender del reglamento de propiedad intelectual de la universidad
+para proyectos de grado). Mientras tanto no hay archivo `LICENSE` ni insignia de licencia en el README. Sin licencia,
+el código queda con todos los derechos reservados por defecto. Hay que decidirlo antes de hacer público el
+repositorio o de aceptar contribuciones.
+
 ## 2026-12-15: FluentAssertions descartado
 
 Desde la versión 8 su licencia es comercial. Las pruebas usan los `Assert` de xUnit.
