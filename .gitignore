@@ -1,0 +1,31 @@
+# Compilación
+bin/
+obj/
+out/
+publish/
+artifacts/
+TestResults/
+*.trx
+coverage*.xml
+coverage*.json
+
+# IDE
+.vs/
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.user
+*.suo
+*.swp
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Secretos y entorno (nunca al repo)
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+*.pfx
+*.pem
