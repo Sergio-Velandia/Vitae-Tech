@@ -101,6 +101,43 @@ public sealed class CrudAdminTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Conflict, desactivarse.StatusCode);
     }
 
+    /// <summary>RF-05: desactivar a un cliente corta su acceso sin borrar nada de lo que registró.</summary>
+    [Fact]
+    public async Task Desactivar_un_cliente_corta_su_acceso_y_conserva_su_historial()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        var companera = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        await api.Datos.AsignarAsync(companera, empresa);
+        var sesion = await api.IniciarSesionAsync(cliente);
+        var http = api.ClienteConToken(sesion.TokenAcceso);
+        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
+        Assert.Equal(HttpStatusCode.OK,
+            (await http.PostAsJsonAsync($"/api/equipos/{equipo.Id}/baja", new { motivo = "Se registró por error." }, Http.Json)).StatusCode);
+
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/usuarios/{cliente.Id}")).StatusCode);
+
+        // Sin acceso: ni el token vigente, ni renovar, ni iniciar sesión.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/equipos")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await api.ClienteAnonimo().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = sesion.RefreshToken }, Http.Json)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.LoginAsync(cliente.Correo, DatosDePrueba.Contrasena)).StatusCode);
+
+        // Su historial sigue: la compañera de empresa ve el equipo y los eventos firmados por el cliente desactivado.
+        var vista = await api.ClienteComoAsync(companera);
+        Assert.Equal(EstadoEquipo.DeBaja, (await (await vista.GetAsync($"/api/equipos/{equipo.Id}")).LeerAsync<EquipoDto>()).Estado);
+        var eventos = await (await vista.GetAsync($"/api/equipos/{equipo.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        Assert.Equal([TipoEvento.Alta, TipoEvento.Baja], eventos.Select(e => e.Tipo));
+        Assert.All(eventos, e => Assert.Equal(cliente.Nombre, e.AutorNombre));
+
+        // Y el usuario existe, inactivo, con sus membresías.
+        var usuario = await (await admin.GetAsync($"/api/usuarios/{cliente.Id}")).LeerAsync<UsuarioDto>();
+        Assert.False(usuario.Activo);
+        Assert.Equal([empresa.Id], usuario.EmpresaIds);
+    }
+
     [Fact]
     public async Task Desactivar_una_empresa_oculta_sus_equipos_a_sus_clientes()
     {
