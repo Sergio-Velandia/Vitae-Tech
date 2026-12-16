@@ -50,7 +50,9 @@ Abre <http://localhost:8080/swagger>. La documentación explica el recorrido: `P
 `tokenAcceso` de la respuesta, pulsar **Authorize** y pegarlo. En desarrollo la base se llena con datos ficticios;
 los usuarios de prueba están en [`SeedDesarrollo.cs`](src/VitaeTech.Api/Datos/SeedDesarrollo.cs).
 
-<!-- Captura de Swagger: pendiente, la toma el dueño. Guardar en docs/img/swagger.png y enlazar aquí. -->
+![Swagger de Vitae Tech en tema oscuro: encabezado azul tipo pantalla de arranque con el título Vitae Tech API 0.1.0 y los pasos para probarla, el botón Authorize y los grupos Autenticación, Empresas y usuarios, e Inventario.](docs/img/swagger.png)
+
+![Respuesta 200 de GET /api/equipos en Swagger: lista en JSON de equipos ficticios con empresa, código VT, tipo, marca, modelo, serial y estado.](docs/img/swagger-respuesta.png)
 
 ## Pruebas
 
