@@ -5,7 +5,7 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 
 ## Reglas de trabajo
 
-- Se sigue el PLAYBOOK del dueño: `C:\Users\Invitado 1\Documents\Skills-MdS\PLAYBOOK.md` (fases, plan antes de código,
+- Se sigue el PLAYBOOK del dueño: `PLAYBOOK.md`, en su carpeta `Skills-MdS`, fuera del repo (fases, plan antes de código,
   commits en español, SemVer, push y tags solo con OK, no añadir dependencias sin preguntar).
 - Contexto de los demás proyectos: `ECOSISTEMA.md` en la misma carpeta.
 - Si una regla del PLAYBOOK choca con este archivo, gana este archivo, pero hay que avisarlo.
@@ -71,8 +71,8 @@ docker compose up --build                       # requiere .env (copiar .env.exa
 
 ## Diseño
 
-Todo lo que se vea de Vitae Tech (frontend de las fases siguientes, README, Swagger) sigue las guías del dueño en
-`C:\Users\Invitado 1\Documents\Skills-MdS\`:
+Todo lo que se vea de Vitae Tech (frontend de las fases siguientes, README, Swagger) sigue las guías de la carpeta
+`Skills-MdS` del dueño, fuera del repo:
 
 - `guia-maestra-diseno-web.md`: identidad visual, reglas de interfaz, UX copy, sistema de diseño, accesibilidad,
   crítica y checklist de entrega.
