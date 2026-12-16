@@ -27,4 +27,10 @@ public class Equipo
 
     /// <summary>Ficha técnica (1 a 1). Puede faltar en equipos registrados antes de la Fase 2.</summary>
     public FichaTecnica? Ficha { get; set; }
+
+    /// <summary>Línea de vida: los eventos del equipo. Ninguno se borra.</summary>
+    public ICollection<Evento> Eventos { get; } = [];
+
+    /// <summary>Control de concurrencia (columna de sistema xmin de PostgreSQL): evita dos revisiones a la vez.</summary>
+    public uint Version { get; set; }
 }

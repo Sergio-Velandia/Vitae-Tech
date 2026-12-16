@@ -66,8 +66,14 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         await db.SaveChangesAsync();
     }
 
-    public async Task<Equipo> CrearEquipoAsync(Empresa empresa, EstadoEquipo estado = EstadoEquipo.Activo, Usuario? registradoPor = null)
+    /// <summary>
+    /// Un equipo con su evento de alta. Con <paramref name="conFicha"/> en false simula un equipo migrado de antes de
+    /// la ficha técnica.
+    /// </summary>
+    public async Task<Equipo> CrearEquipoAsync(Empresa empresa, EstadoEquipo estado = EstadoEquipo.Activo, Usuario? registradoPor = null,
+        bool conFicha = true)
     {
+        var autor = registradoPor ?? Admin;
         var equipo = new Equipo
         {
             EmpresaId = empresa.Id,
@@ -77,9 +83,9 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
             Modelo = "Modelo de prueba",
             Serial = Guid.NewGuid().ToString("N")[..10],
             Estado = estado,
-            RegistradoPor = (registradoPor ?? Admin).Id,
-            RegistradoEn = DateTimeOffset.UtcNow,
-            Ficha = new FichaTecnica
+            RegistradoPor = autor.Id,
+            RegistradoEn = DateTimeOffset.UtcNow.AddMinutes(-5),
+            Ficha = !conFicha ? null : new FichaTecnica
             {
                 Procesador = "Procesador de prueba",
                 RamGb = 8,
@@ -91,6 +97,7 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
                 AsignadoA = "Área de pruebas",
             },
         };
+        equipo.Eventos.Add(new EventoAlta { Fecha = equipo.RegistradoEn, AutorId = autor.Id, RolAutor = autor.Rol });
         await using var db = crearContexto();
         db.Equipos.Add(equipo);
         await db.SaveChangesAsync();

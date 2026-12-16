@@ -1,7 +1,7 @@
 namespace VitaeTech.Api.Dominio;
 
 // En la base de datos y en JSON se guardan en snake_case:
-// "empresa" | "persona_natural", "admin" | "cliente", "pendiente" | "activo" | "de_baja".
+// "empresa" | "persona_natural", "admin" | "cliente", "pendiente" | "activo" | "de_baja" | "rechazado".
 
 public enum TipoEmpresa
 {
@@ -20,6 +20,16 @@ public enum EstadoEquipo
     Pendiente,
     Activo,
     DeBaja,
+    Rechazado,
+}
+
+// Tipos de evento de la Fase 2: "alta" | "confirmacion" | "rechazo" | "baja". Los demás llegan en la Fase 3.
+public enum TipoEvento
+{
+    Alta,
+    Confirmacion,
+    Rechazo,
+    Baja,
 }
 
 // "escritorio" | "portatil" | "todo_en_uno" | "servidor". Solo equipos de cómputo.

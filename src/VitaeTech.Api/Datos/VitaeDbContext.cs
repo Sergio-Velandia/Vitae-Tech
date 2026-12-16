@@ -17,6 +17,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<Membresia> Membresias => Set<Membresia>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
     public DbSet<FichaTecnica> Fichas => Set<FichaTecnica>();
+    public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
@@ -56,6 +57,13 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
             || (Alcance == AlcanceDatos.Empresas
                 && ficha.Equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == ficha.Equipo.EmpresaId)));
+
+        // Los eventos también siguen el criterio de su equipo.
+        modelBuilder.Entity<Evento>().HasQueryFilter(evento =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.Equipo.EmpresaId)));
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -66,5 +74,6 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         configurationBuilder.Properties<TipoEquipo>().HaveConversion<ConvertidorEnumSnakeCase<TipoEquipo>>().HaveMaxLength(20);
         configurationBuilder.Properties<TipoAlmacenamiento>().HaveConversion<ConvertidorEnumSnakeCase<TipoAlmacenamiento>>().HaveMaxLength(20);
         configurationBuilder.Properties<EstadoFisico>().HaveConversion<ConvertidorEnumSnakeCase<EstadoFisico>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoEvento>().HaveConversion<ConvertidorEnumSnakeCase<TipoEvento>>().HaveMaxLength(20);
     }
 }

@@ -170,6 +170,12 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .HasColumnType("character varying(20)")
                         .HasColumnName("tipo");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_equipo");
 
@@ -185,12 +191,66 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                     b.ToTable("equipo", null, t =>
                         {
-                            t.HasCheckConstraint("ck_equipo_estado", "estado IN ('pendiente', 'activo', 'de_baja')");
+                            t.HasCheckConstraint("ck_equipo_estado", "estado IN ('pendiente', 'activo', 'de_baja', 'rechazado')");
 
                             t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "serial IS NOT NULL OR codigo_interno IS NOT NULL");
 
                             t.HasCheckConstraint("ck_equipo_tipo", "tipo IN ('escritorio', 'portatil', 'todo_en_uno', 'servidor')");
                         });
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.Evento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AutorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("autor_id");
+
+                    b.Property<Guid>("EquipoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipo_id");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("RolAutor")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("rol_autor");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_evento");
+
+                    b.HasIndex("AutorId")
+                        .HasDatabaseName("ix_evento_autor_id");
+
+                    b.HasIndex("EquipoId", "Fecha")
+                        .HasDatabaseName("ix_evento_equipo_id_fecha");
+
+                    b.ToTable("evento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evento_motivo", "tipo NOT IN ('rechazo', 'baja') OR (motivo IS NOT NULL AND length(btrim(motivo)) > 0)");
+
+                            t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
+
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja')");
+                        });
+
+                    b.HasDiscriminator<string>("Tipo");
+
+                    b.UseTphMappingStrategy();
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.FichaTecnica", b =>
@@ -391,6 +451,88 @@ namespace VitaeTech.Api.Datos.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.EventoAlta", b =>
+                {
+                    b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.ToTable("evento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evento_motivo", "tipo NOT IN ('rechazo', 'baja') OR (motivo IS NOT NULL AND length(btrim(motivo)) > 0)");
+
+                            t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
+
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja')");
+                        });
+
+                    b.HasDiscriminator().HasValue("alta");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.EventoBaja", b =>
+                {
+                    b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo");
+
+                    b.ToTable("evento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evento_motivo", "tipo NOT IN ('rechazo', 'baja') OR (motivo IS NOT NULL AND length(btrim(motivo)) > 0)");
+
+                            t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
+
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja')");
+                        });
+
+                    b.HasDiscriminator().HasValue("baja");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.EventoConfirmacion", b =>
+                {
+                    b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.Property<string>("VersionAnterior")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("version_anterior");
+
+                    b.ToTable("evento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evento_motivo", "tipo NOT IN ('rechazo', 'baja') OR (motivo IS NOT NULL AND length(btrim(motivo)) > 0)");
+
+                            t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
+
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja')");
+                        });
+
+                    b.HasDiscriminator().HasValue("confirmacion");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.EventoRechazo", b =>
+                {
+                    b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .ValueGeneratedOnUpdateSometimes()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo");
+
+                    b.ToTable("evento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evento_motivo", "tipo NOT IN ('rechazo', 'baja') OR (motivo IS NOT NULL AND length(btrim(motivo)) > 0)");
+
+                            t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
+
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja')");
+                        });
+
+                    b.HasDiscriminator().HasValue("rechazo");
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Autenticacion.RefreshToken", b =>
                 {
                     b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
@@ -418,6 +560,25 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .HasConstraintName("fk_equipo_usuarios_registrado_por");
 
                     b.Navigation("Empresa");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.Evento", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AutorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_evento_usuarios_autor_id");
+
+                    b.HasOne("VitaeTech.Api.Dominio.Equipo", "Equipo")
+                        .WithMany("Eventos")
+                        .HasForeignKey("EquipoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_evento_equipo_equipo_id");
+
+                    b.Navigation("Equipo");
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.FichaTecnica", b =>
@@ -462,6 +623,8 @@ namespace VitaeTech.Api.Datos.Migraciones
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.Equipo", b =>
                 {
+                    b.Navigation("Eventos");
+
                     b.Navigation("Ficha");
                 });
 

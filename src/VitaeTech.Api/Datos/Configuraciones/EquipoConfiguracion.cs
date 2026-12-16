@@ -23,6 +23,9 @@ internal sealed class EquipoConfiguracion : IEntityTypeConfiguration<Equipo>
         builder.Property(e => e.CodigoInterno).HasMaxLength(100);
         builder.HasIndex(e => e.EmpresaId);
 
+        // xmin de PostgreSQL como token de concurrencia: no es una columna nueva.
+        builder.Property(e => e.Version).IsRowVersion();
+
         builder.HasOne(e => e.Empresa).WithMany(emp => emp.Equipos)
             .HasForeignKey(e => e.EmpresaId).OnDelete(DeleteBehavior.Restrict);
 
