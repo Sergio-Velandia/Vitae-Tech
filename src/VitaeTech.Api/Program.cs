@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
@@ -14,8 +15,8 @@ builder.Services.AddDatosVitae();
 builder.Services.AddAutenticacionVitae(builder.Configuration);
 builder.Services.AddOptions<OpcionesInvitacion>()
     .Bind(builder.Configuration.GetSection(OpcionesInvitacion.Seccion))
-    .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<OpcionesInvitacion>, ValidacionOpcionesInvitacion>();
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerVitae();
 builder.Services.AddControllers().AddJsonOptions(o =>

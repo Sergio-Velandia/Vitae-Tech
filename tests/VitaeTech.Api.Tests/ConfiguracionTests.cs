@@ -1,0 +1,79 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Options;
+using VitaeTech.Api.Tests.Infra;
+
+namespace VitaeTech.Api.Tests;
+
+/// <summary>
+/// La API se niega a arrancar con una configuración que la dejaría rota. Estas pruebas no usan base de datos:
+/// fuera de Development no se aplican migraciones al iniciar.
+/// </summary>
+public sealed class ConfiguracionTests
+{
+    [Theory]
+    [InlineData(null, "Falta Invitaciones:UrlApp")]
+    [InlineData("", "Falta Invitaciones:UrlApp")]
+    [InlineData("http://localhost:5173", "apunta a localhost en Production")]
+    [InlineData("https://LOCALHOST", "apunta a localhost en Production")]
+    [InlineData("http://127.0.0.1:8080", "apunta a 127.0.0.1 en Production")]
+    [InlineData("http://[::1]:5173", "en Production")]
+    [InlineData("https://app.localhost", "apunta a app.localhost en Production")]
+    [InlineData("app.vitae.test", "no es una dirección http o https válida")]
+    [InlineData("ftp://app.vitae.test", "no es una dirección http o https válida")]
+    public void En_production_no_arranca_sin_una_url_publica_para_las_invitaciones(string? urlApp, string mensaje)
+    {
+        using var fabrica = Fabrica("Production", urlApp);
+
+        var error = Assert.ThrowsAny<Exception>(() => fabrica.Server);
+
+        var validacion = Assert.Single(Cadena(error).OfType<OptionsValidationException>().Distinct());
+        Assert.Contains(mensaje, validacion.Message, StringComparison.Ordinal);
+        Assert.Contains("Invitaciones__UrlApp", validacion.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void En_production_arranca_con_una_url_publica()
+    {
+        using var fabrica = Fabrica("Production", "https://app.vitae.test");
+
+        Assert.NotNull(fabrica.Server);
+    }
+
+    /// <summary>En Development, localhost es lo esperado: viene en appsettings.Development.json.</summary>
+    [Fact]
+    public void En_development_arranca_con_localhost_sin_configurar_nada()
+    {
+        using var fabrica = Fabrica("Development", urlApp: null);
+
+        Assert.NotNull(fabrica.Server);
+    }
+
+    private static WebApplicationFactory<Program> Fabrica(string entorno, string? urlApp) =>
+        new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
+        {
+            web.UseEnvironment(entorno);
+            web.UseSetting("Jwt:Clave", ApiFixture.ClaveJwtPruebas);
+            web.UseSetting("ConnectionStrings:Postgres", "Host=no-se-usa;Database=no-se-usa");
+            web.UseSetting("BaseDatos:AplicarMigraciones", "false");
+            if (urlApp is not null)
+            {
+                web.UseSetting("Invitaciones:UrlApp", urlApp);
+            }
+        });
+
+    private static IEnumerable<Exception> Cadena(Exception error)
+    {
+        for (Exception? actual = error; actual is not null; actual = actual.InnerException)
+        {
+            yield return actual;
+            if (actual is AggregateException agregada)
+            {
+                foreach (var interna in agregada.InnerExceptions.SelectMany(Cadena))
+                {
+                    yield return interna;
+                }
+            }
+        }
+    }
+}
