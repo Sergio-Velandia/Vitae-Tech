@@ -451,6 +451,62 @@ namespace VitaeTech.Api.Datos.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Usuarios.Invitacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("AnuladaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("anulada_en");
+
+                    b.Property<DateTimeOffset>("CreadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creada_en");
+
+                    b.Property<Guid>("CreadaPor")
+                        .HasColumnType("uuid")
+                        .HasColumnName("creada_por");
+
+                    b.Property<DateTimeOffset>("ExpiraEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expira_en");
+
+                    b.Property<string>("HashToken")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("hash_token");
+
+                    b.Property<DateTimeOffset?>("UsadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("usada_en");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_invitacion");
+
+                    b.HasIndex("CreadaPor")
+                        .HasDatabaseName("ix_invitacion_creada_por");
+
+                    b.HasIndex("HashToken")
+                        .IsUnique()
+                        .HasDatabaseName("ix_invitacion_hash_token");
+
+                    b.HasIndex("UsuarioId")
+                        .HasDatabaseName("ix_invitacion_usuario_id");
+
+                    b.ToTable("invitacion", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_invitacion_vencimiento", "expira_en > creada_en");
+                        });
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.EventoAlta", b =>
                 {
                     b.HasBaseType("VitaeTech.Api.Dominio.Evento");
@@ -612,6 +668,23 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.Navigation("Empresa");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Usuarios.Invitacion", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadaPor")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitacion_usuario_creada_por");
+
+                    b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_invitacion_usuario_usuario_id");
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.Empresa", b =>

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Usuarios;
 
 namespace VitaeTech.Api.Datos;
 
@@ -19,6 +20,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<FichaTecnica> Fichas => Set<FichaTecnica>();
     public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Invitacion> Invitaciones => Set<Invitacion>();
 
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
     private AlcanceDatos Alcance => contextoUsuario.Alcance;

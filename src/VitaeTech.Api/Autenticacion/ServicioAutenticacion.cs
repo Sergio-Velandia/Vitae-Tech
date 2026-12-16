@@ -23,7 +23,9 @@ public sealed class ServicioAutenticacion(
         var correoNormalizado = NormalizarCorreo(correo);
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Correo == correoNormalizado, ct);
 
-        if (usuario is null)
+        // Un usuario invitado que aún no define su contraseña no tiene hash: se trata igual que un correo
+        // inexistente (mismo tiempo de respuesta, mismo 401).
+        if (usuario is null || usuario.HashContrasena.Length == 0)
         {
             hasher.VerifyHashedPassword(null!, _hashSenuelo.Value, contrasena);
             return null;

@@ -18,6 +18,9 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>Clave JWT solo para pruebas (no es un secreto: no firma nada fuera de este proceso).</summary>
     public const string ClaveJwtPruebas = "clave-de-pruebas-de-vitae-tech-con-mas-de-32-caracteres";
 
+    /// <summary>Frontend ficticio de los enlaces de invitación (se configura con "/" al final a propósito).</summary>
+    public const string UrlApp = "https://app.vitae.test";
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("vitae_pruebas")
         .Build();
@@ -41,6 +44,7 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("Jwt:Clave", ClaveJwtPruebas);
             web.UseSetting("BaseDatos:AplicarMigraciones", "true");
             web.UseSetting("Swagger:Habilitado", "true");
+            web.UseSetting("Invitaciones:UrlApp", UrlApp + "/");
             web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera)));
         });
 
