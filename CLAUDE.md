@@ -149,3 +149,22 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
   flechas "→" decorativas, hover que eleva cada tarjeta, emojis como iconos, degradados morados).
 - Verificar con capturas reales a 375, 768, 1024 y 1440 px antes de dar algo por terminado.
 - Interfaz en español; textos según la sección 7 de la guía (CTAs con verbo, errores con qué pasó y cómo arreglarlo).
+
+## Dónde quedamos
+
+Fase 2 (Inventario), rama `feat/fase-2-inventario`, **sin push**. Bloques 1 a 5 terminados, con 133 pruebas en verde:
+ficha técnica, eventos y revisión del alta, invitaciones, límite de intentos y paginación, y etiqueta de activo con QR.
+Las decisiones de cada bloque están en [docs/decisiones.md](docs/decisiones.md).
+
+Falta el bloque 6, solo documentación:
+
+- Banner: "Fase 2 de 8" con las 8 fases del mapa y la línea "Inventario ... OK" (`docs/banner/generar.js`, copiar
+  el `alt` que imprime al README).
+- README: lo nuevo de la Fase 2; el MVP son las fases 1 a 6 y las 7 (Power BI) y 8 (n8n) son extensiones;
+  documentar `App__UrlFrontend`.
+- CHANGELOG 0.2.0, con los cambios incompatibles (sin PUT ni DELETE de equipos, listados paginados,
+  `App__UrlFrontend`).
+- CLAUDE.md: tabla de 8 fases y carpetas nuevas en el mapa del código (`Validacion`, `docs/etiqueta`).
+- Versión 0.2.0 en `Directory.Build.props`.
+
+Después, el push y el tag `v0.2.0` solo con el OK del dueño.
