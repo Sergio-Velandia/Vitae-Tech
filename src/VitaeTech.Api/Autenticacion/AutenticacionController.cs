@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
 
@@ -23,8 +24,11 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// </remarks>
     /// <response code="200">Sesión iniciada.</response>
     /// <response code="401">Credenciales no válidas.</response>
+    /// <response code="429">Demasiados intentos desde la misma IP: espera los segundos que indica Retry-After.</response>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting(LimiteIntentos.Politica)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<RespuestaTokens>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> IniciarSesion(SolicitudLogin solicitud, CancellationToken ct)
@@ -42,8 +46,11 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// </remarks>
     /// <response code="200">Sesión renovada.</response>
     /// <response code="401">Refresh token no válido, vencido o reusado.</response>
+    /// <response code="429">Demasiados intentos desde la misma IP: espera los segundos que indica Retry-After.</response>
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting(LimiteIntentos.Politica)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<RespuestaTokens>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Renovar(SolicitudRenovacion solicitud, CancellationToken ct)

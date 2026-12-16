@@ -13,6 +13,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoUsuario, ContextoUsuarioHttp>();
 builder.Services.AddDatosVitae();
 builder.Services.AddAutenticacionVitae(builder.Configuration);
+builder.Services.AddLimiteIntentosVitae(builder.Configuration);
 builder.Services.AddOptions<OpcionesInvitacion>()
     .Bind(builder.Configuration.GetSection(OpcionesInvitacion.Seccion))
     .ValidateOnStart();
@@ -33,6 +34,7 @@ if (app.Configuration.GetValue("Swagger:Habilitado", false))
     app.UseSwaggerVitae();
 }
 
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();

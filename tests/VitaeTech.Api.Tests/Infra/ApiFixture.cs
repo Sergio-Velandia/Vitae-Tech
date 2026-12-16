@@ -45,6 +45,8 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("BaseDatos:AplicarMigraciones", "true");
             web.UseSetting("Swagger:Habilitado", "true");
             web.UseSetting("Invitaciones:UrlApp", UrlApp + "/");
+            // Todas las pruebas comparten "IP" (TestServer no tiene); el límite real se prueba en LimiteIntentosTests.
+            web.UseSetting("LimiteIntentos:PermisosPorVentana", "100000");
             web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera)));
         });
 
