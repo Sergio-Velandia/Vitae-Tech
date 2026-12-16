@@ -77,13 +77,15 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
         {
             EmpresaId = datos.EmpresaId!.Value,
             CodigoQr = string.IsNullOrWhiteSpace(datos.CodigoQr) ? GenerarCodigoQr() : datos.CodigoQr.Trim().ToUpperInvariant(),
-            Tipo = datos.Tipo.Trim(),
+            Tipo = datos.Tipo!.Value,
             Marca = datos.Marca.Trim(),
             Modelo = datos.Modelo.Trim(),
-            Serial = datos.Serial.Trim(),
+            Serial = ValidacionEquipo.Opcional(datos.Serial),
+            CodigoInterno = ValidacionEquipo.Opcional(datos.CodigoInterno),
             Estado = datos.Estado,
             RegistradoPor = contexto.UsuarioId!.Value,
             RegistradoEn = reloj.GetUtcNow(),
+            Ficha = NuevaFicha(datos.Ficha!),
         };
         db.Equipos.Add(equipo);
 
@@ -118,10 +120,11 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
             return NoEncontrado();
         }
 
-        equipo.Tipo = datos.Tipo.Trim();
+        equipo.Tipo = datos.Tipo!.Value;
         equipo.Marca = datos.Marca.Trim();
         equipo.Modelo = datos.Modelo.Trim();
-        equipo.Serial = datos.Serial.Trim();
+        equipo.Serial = ValidacionEquipo.Opcional(datos.Serial);
+        equipo.CodigoInterno = ValidacionEquipo.Opcional(datos.CodigoInterno);
         equipo.Estado = datos.Estado!.Value;
         await db.SaveChangesAsync(ct);
         return await Obtener(id, ct);
@@ -130,7 +133,39 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
     private static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
         consulta.Select(e => new EquipoDto(
             e.Id, e.EmpresaId, e.Empresa.Nombre, e.CodigoQr, e.Tipo, e.Marca, e.Modelo,
-            e.Serial, e.Estado, e.RegistradoPor, e.RegistradoEn));
+            e.Serial, e.CodigoInterno, e.Estado, e.RegistradoPor, e.RegistradoEn,
+            e.Ficha == null ? null : new FichaTecnicaDto(
+                e.Ficha.Procesador, e.Ficha.RamGb, e.Ficha.AlmacenamientoTipo, e.Ficha.AlmacenamientoGb,
+                e.Ficha.SistemaOperativo, e.Ficha.VersionSo, e.Ficha.UsoPrincipal, e.Ficha.AsignadoA,
+                e.Ficha.FechaCompra, e.Ficha.GarantiaHasta, e.Ficha.PlacaBase, e.Ficha.Grafica, e.Ficha.Fuente,
+                e.Ficha.Red, e.Ficha.Perifericos, e.Ficha.EstadoFisico, e.Ficha.SoftwarePrincipal, e.Ficha.Antivirus,
+                e.Ficha.LicenciasAlDia, e.Ficha.Ubicacion, e.Ficha.HorarioUso)));
+
+    private static FichaTecnica NuevaFicha(DatosFicha d) =>
+        new()
+        {
+            Procesador = d.Procesador.Trim(),
+            RamGb = d.RamGb,
+            AlmacenamientoTipo = d.AlmacenamientoTipo!.Value,
+            AlmacenamientoGb = d.AlmacenamientoGb,
+            SistemaOperativo = d.SistemaOperativo.Trim(),
+            VersionSo = d.VersionSo.Trim(),
+            UsoPrincipal = d.UsoPrincipal.Trim(),
+            AsignadoA = d.AsignadoA.Trim(),
+            FechaCompra = d.FechaCompra,
+            GarantiaHasta = d.GarantiaHasta,
+            PlacaBase = ValidacionEquipo.Opcional(d.PlacaBase),
+            Grafica = ValidacionEquipo.Opcional(d.Grafica),
+            Fuente = ValidacionEquipo.Opcional(d.Fuente),
+            Red = ValidacionEquipo.Opcional(d.Red),
+            Perifericos = ValidacionEquipo.Opcional(d.Perifericos),
+            EstadoFisico = d.EstadoFisico,
+            SoftwarePrincipal = ValidacionEquipo.Opcional(d.SoftwarePrincipal),
+            Antivirus = ValidacionEquipo.Opcional(d.Antivirus),
+            LicenciasAlDia = d.LicenciasAlDia,
+            Ubicacion = ValidacionEquipo.Opcional(d.Ubicacion),
+            HorarioUso = ValidacionEquipo.Opcional(d.HorarioUso),
+        };
 
     /// <summary>"VT-" + 8 caracteres sin ambigüedad (sin 0/O ni 1/I).</summary>
     private static string GenerarCodigoQr() =>

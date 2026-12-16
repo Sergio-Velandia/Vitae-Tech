@@ -16,6 +16,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Membresia> Membresias => Set<Membresia>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
+    public DbSet<FichaTecnica> Fichas => Set<FichaTecnica>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
@@ -48,6 +49,13 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
             || (Alcance == AlcanceDatos.Empresas
                 && equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == equipo.EmpresaId)));
+
+        // La ficha sigue exactamente el criterio de su equipo.
+        modelBuilder.Entity<FichaTecnica>().HasQueryFilter(ficha =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && ficha.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == ficha.Equipo.EmpresaId)));
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -55,5 +63,8 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         configurationBuilder.Properties<TipoEmpresa>().HaveConversion<ConvertidorEnumSnakeCase<TipoEmpresa>>().HaveMaxLength(20);
         configurationBuilder.Properties<Rol>().HaveConversion<ConvertidorEnumSnakeCase<Rol>>().HaveMaxLength(20);
         configurationBuilder.Properties<EstadoEquipo>().HaveConversion<ConvertidorEnumSnakeCase<EstadoEquipo>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoEquipo>().HaveConversion<ConvertidorEnumSnakeCase<TipoEquipo>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoAlmacenamiento>().HaveConversion<ConvertidorEnumSnakeCase<TipoAlmacenamiento>>().HaveMaxLength(20);
+        configurationBuilder.Properties<EstadoFisico>().HaveConversion<ConvertidorEnumSnakeCase<EstadoFisico>>().HaveMaxLength(20);
     }
 }

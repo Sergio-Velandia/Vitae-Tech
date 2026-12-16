@@ -9,14 +9,18 @@ internal sealed class EquipoConfiguracion : IEntityTypeConfiguration<Equipo>
     public void Configure(EntityTypeBuilder<Equipo> builder)
     {
         builder.ToTable("equipo", t =>
-            t.HasCheckConstraint("ck_equipo_estado", Restricciones.ValoresPermitidos<EstadoEquipo>("estado")));
+        {
+            t.HasCheckConstraint("ck_equipo_estado", Restricciones.ValoresPermitidos<EstadoEquipo>("estado"));
+            t.HasCheckConstraint("ck_equipo_tipo", Restricciones.ValoresPermitidos<TipoEquipo>("tipo"));
+            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "serial IS NOT NULL OR codigo_interno IS NOT NULL");
+        });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.CodigoQr).HasMaxLength(100);
         builder.HasIndex(e => e.CodigoQr).IsUnique();
-        builder.Property(e => e.Tipo).HasMaxLength(100);
         builder.Property(e => e.Marca).HasMaxLength(100);
         builder.Property(e => e.Modelo).HasMaxLength(100);
         builder.Property(e => e.Serial).HasMaxLength(100);
+        builder.Property(e => e.CodigoInterno).HasMaxLength(100);
         builder.HasIndex(e => e.EmpresaId);
 
         builder.HasOne(e => e.Empresa).WithMany(emp => emp.Equipos)
@@ -25,5 +29,9 @@ internal sealed class EquipoConfiguracion : IEntityTypeConfiguration<Equipo>
         // registrado_por apunta al usuario que lo registró; sin navegación para no acoplar el modelo.
         builder.HasOne<Usuario>().WithMany()
             .HasForeignKey(e => e.RegistradoPor).OnDelete(DeleteBehavior.Restrict);
+
+        // Ningún registro del equipo se borra (RNF-03): la ficha tampoco se borra en cascada.
+        builder.HasOne(e => e.Ficha).WithOne(f => f.Equipo)
+            .HasForeignKey<FichaTecnica>(f => f.EquipoId).OnDelete(DeleteBehavior.Restrict);
     }
 }

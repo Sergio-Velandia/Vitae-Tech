@@ -18,9 +18,9 @@ public sealed class AutorizacionTests(ApiFixture api)
         var id = equipos[0].Id;
 
         var crear = await http.PostAsJsonAsync("/api/equipos",
-            new { empresaId = a.Id, tipo = "portátil", marca = "X", modelo = "Y", serial = "Z" }, Http.Json);
+            Cuerpos.Equipo(a.Id), Http.Json);
         var editar = await http.PutAsJsonAsync($"/api/equipos/{id}",
-            new { tipo = "portátil", marca = "X", modelo = "Y", serial = "Z", estado = "activo" }, Http.Json);
+            new { tipo = "portatil", marca = "X", modelo = "Y", serial = "Z", estado = "activo" }, Http.Json);
         var borrar = await http.DeleteAsync($"/api/equipos/{id}");
 
         Assert.Equal(HttpStatusCode.Forbidden, crear.StatusCode);

@@ -33,8 +33,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         // Idempotente.
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PutAsync($"/api/usuarios/{cliente.Id}/membresias/{empresa.Id}", null)).StatusCode);
 
-        var crear = await admin.PostAsJsonAsync("/api/equipos",
-            new { empresaId = empresa.Id, tipo = "portátil", marca = "Lenovo", modelo = "T14", serial = "S-1" }, Http.Json);
+        var crear = await admin.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json);
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var equipo = await crear.LeerAsync<EquipoDto>();
         Assert.StartsWith("VT-", equipo.CodigoQr);
@@ -42,7 +41,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         Assert.Equal(api.Datos.Admin.Id, equipo.RegistradoPor);
 
         var editado = await (await admin.PutAsJsonAsync($"/api/equipos/{equipo.Id}",
-            new { tipo = "portátil", marca = "Lenovo", modelo = "T14 Gen 3", serial = "S-1", estado = "activo" }, Http.Json))
+            new { tipo = "portatil", marca = "Lenovo", modelo = "T14 Gen 3", serial = "S-1", estado = "activo" }, Http.Json))
             .LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Activo, editado.Estado);
 
@@ -68,7 +67,7 @@ public sealed class CrudAdminTests(ApiFixture api)
 
         var (empresa, equipos) = await api.Datos.CrearEmpresaConEquiposAsync(1);
         var qrRepetido = await admin.PostAsJsonAsync("/api/equipos",
-            new { empresaId = empresa.Id, codigoQr = equipos[0].CodigoQr, tipo = "portátil", marca = "X", modelo = "Y", serial = "Z" }, Http.Json);
+            Cuerpos.Equipo(empresa.Id).Con("codigoQr", equipos[0].CodigoQr), Http.Json);
         Assert.Equal(HttpStatusCode.Conflict, qrRepetido.StatusCode);
     }
 
@@ -81,7 +80,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         var claveCorta = await admin.PostAsJsonAsync("/api/usuarios",
             new { nombre = "Corta", correo = $"c-{Guid.NewGuid():N}@pruebas.test", contrasena = "corta" }, Http.Json);
         var empresaInexistente = await admin.PostAsJsonAsync("/api/equipos",
-            new { empresaId = Guid.NewGuid(), tipo = "portátil", marca = "X", modelo = "Y", serial = "Z" }, Http.Json);
+            Cuerpos.Equipo(Guid.NewGuid()), Http.Json);
 
         Assert.Equal(HttpStatusCode.BadRequest, empresaSinTipo.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, claveCorta.StatusCode);

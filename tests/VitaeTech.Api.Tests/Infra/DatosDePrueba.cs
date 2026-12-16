@@ -66,19 +66,30 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         await db.SaveChangesAsync();
     }
 
-    public async Task<Equipo> CrearEquipoAsync(Empresa empresa)
+    public async Task<Equipo> CrearEquipoAsync(Empresa empresa, EstadoEquipo estado = EstadoEquipo.Activo, Usuario? registradoPor = null)
     {
         var equipo = new Equipo
         {
             EmpresaId = empresa.Id,
             CodigoQr = $"QR-{Guid.NewGuid().ToString("N")[..12].ToUpperInvariant()}",
-            Tipo = "portátil",
+            Tipo = TipoEquipo.Portatil,
             Marca = "Marca de prueba",
             Modelo = "Modelo de prueba",
             Serial = Guid.NewGuid().ToString("N")[..10],
-            Estado = EstadoEquipo.Activo,
-            RegistradoPor = Admin.Id,
+            Estado = estado,
+            RegistradoPor = (registradoPor ?? Admin).Id,
             RegistradoEn = DateTimeOffset.UtcNow,
+            Ficha = new FichaTecnica
+            {
+                Procesador = "Procesador de prueba",
+                RamGb = 8,
+                AlmacenamientoTipo = TipoAlmacenamiento.Ssd,
+                AlmacenamientoGb = 256,
+                SistemaOperativo = "Sistema de prueba",
+                VersionSo = "1.0",
+                UsoPrincipal = "Pruebas",
+                AsignadoA = "Área de pruebas",
+            },
         };
         await using var db = crearContexto();
         db.Equipos.Add(equipo);
