@@ -7,10 +7,22 @@
 
 # Vitae Tech
 
-La hoja de vida digital de cada equipo de cómputo que atiende un técnico independiente: qué equipo es, de quién es y
-todo lo que le ha pasado. Cada cliente (una empresa o una persona) ve solo sus equipos; el técnico ve todo.
+Vitae Tech es la hoja de vida digital de cada equipo de cómputo que atiende un técnico independiente. Registra qué
+equipo es, a quién pertenece y todo lo que le ha pasado: alta, servicios, cambios de componente, traslados y baja.
 
-Es un proyecto de grado y se construye en seis fases. El banner de arriba muestra el avance real.
+El técnico administra a sus clientes, que pueden ser empresas o personas naturales, y su inventario. Cada cliente entra
+a ver solo sus propios equipos. Ese aislamiento entre empresas es la base de seguridad del proyecto: vive en un solo
+lugar, los filtros globales de la base de datos. Así, cualquier endpoint nuevo queda protegido sin hacer nada, y un
+equipo de otra empresa responde como si no existiera.
+
+Es un proyecto de grado construido en seis fases; el banner de arriba muestra el avance real. La primera, publicada
+como v0.1.0, entrega el backend de autenticación (se detalla abajo). Las siguientes fases suman:
+
+- la ficha técnica con etiqueta QR;
+- el historial de eventos y la orden de servicio por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega);
+- los informes en PDF;
+- la privacidad según la Ley 1581 de protección de datos;
+- el frontend en React.
 
 ## Qué hace la Fase 1
 
