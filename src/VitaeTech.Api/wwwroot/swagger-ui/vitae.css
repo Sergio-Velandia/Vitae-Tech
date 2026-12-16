@@ -1,16 +1,367 @@
-/* Vitae Tech: hoja de estilos de Swagger UI.
-   Base mínima; la identidad visual (acento y tema) se define en la fase de diseño. */
-:root {
-  --vt-fuente: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+/* Vitae Tech: tema de Swagger UI.
+   Base sobria en tema claro y oscuro (sigue prefers-color-scheme vía vitae.js) y el concepto C, la voz del
+   sistema, en el encabezado, la carga y los errores del sistema. Reglas completas en CLAUDE.md, sección Diseño.
+   Fuentes autoalojadas con licencia OFL (ver fuentes/). */
+
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("fuentes/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fuentes/ibm-plex-mono-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("fuentes/ibm-plex-mono-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "VT323";
+  src: url("fuentes/vt323.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
 }
 
-/* Sin la barra superior genérica de Swagger: el título del documento ya identifica la API. */
-.swagger-ui .topbar { display: none; }
+/* Tokens. Contrastes medidos en CLAUDE.md. */
+:root {
+  --vt-sans: "Instrument Sans", system-ui, sans-serif;
+  --vt-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --vt-bios: "VT323", ui-monospace, monospace;
 
-.swagger-ui,
-.swagger-ui .info .title,
-.swagger-ui .opblock-tag { font-family: var(--vt-fuente); }
+  --vt-azul: #0018A8;
+  --vt-bios-texto: #C0C0C0;
+  --vt-bios-resaltado: #FFFF55;
+
+  --vt-fondo: #F6F6F4;
+  --vt-panel: #FFFFFF;
+  --vt-texto: #1A1C1F;
+  --vt-texto-2: #5B616A;
+  --vt-borde: #DCDCD6;
+  --vt-control: #767C84;
+  --vt-acento: #0018A8;
+  --vt-sobre-acento: #FFFFFF;
+  color-scheme: light;
+}
+html.dark-mode {
+  --vt-fondo: #141619;
+  --vt-panel: #1B1E22;
+  --vt-texto: #ECEEF0;
+  --vt-texto-2: #A3A9B1;
+  --vt-borde: #2E3238;
+  --vt-control: #6B727B;
+  --vt-acento: #8596FF;
+  --vt-sobre-acento: #141619;
+  color-scheme: dark;
+}
+
+/* :is(html, html.dark-mode) iguala la especificidad de las reglas oscuras de Swagger UI;
+   como esta hoja carga después, gana en los dos temas. */
+body { margin: 0; background: var(--vt-fondo); }
+:is(html, html.dark-mode) .swagger-ui {
+  background: var(--vt-fondo);
+  color: var(--vt-texto);
+  font-family: var(--vt-sans);
+}
+:is(html, html.dark-mode) .swagger-ui .topbar { display: none; }
+:is(html, html.dark-mode) .swagger-ui :focus-visible { outline: 3px solid var(--vt-texto); outline-offset: 2px; }
+
+/* ---- C: la voz del sistema. Igual en los dos temas. ---- */
+:is(html, html.dark-mode) .swagger-ui .information-container { padding-top: 32px; }
+:is(html, html.dark-mode) .swagger-ui .info {
+  margin: 0 0 24px;
+  padding: 28px 32px;
+  border-radius: 8px;
+  background: var(--vt-azul);
+  color: var(--vt-bios-texto);
+  font-family: var(--vt-bios);
+}
+:is(html, html.dark-mode) .swagger-ui .info .title {
+  color: #FFFFFF;
+  font-family: var(--vt-bios);
+  font-size: 56px;
+  font-weight: 400;
+  line-height: 1;
+}
+:is(html, html.dark-mode) .swagger-ui .info .title small,
+:is(html, html.dark-mode) .swagger-ui .info .title small.version-stamp {
+  top: -6px;
+  margin-left: 12px;
+  padding: 0 8px;
+  border-radius: 0;
+  background: var(--vt-bios-texto);
+  vertical-align: middle;
+}
+:is(html, html.dark-mode) .swagger-ui .info .title small pre {
+  color: var(--vt-azul);
+  font-family: var(--vt-bios);
+  font-size: 22px;
+}
+:is(html, html.dark-mode) .swagger-ui .information-container .info :is(p, li, .base-url, .markdown p, .renderedMarkdown p, .markdown li) {
+  color: var(--vt-bios-texto);
+  font-family: var(--vt-bios);
+  font-size: 24px;
+  line-height: 1.25;
+}
+:is(html, html.dark-mode) .swagger-ui .information-container .info :is(strong, b) { color: #FFFFFF; font-weight: 400; }
+:is(html, html.dark-mode) .swagger-ui .information-container .info code {
+  padding: 0;
+  background: none;
+  color: var(--vt-bios-resaltado);
+  font-family: var(--vt-bios);
+  font-size: inherit;
+}
+:is(html, html.dark-mode) .swagger-ui .information-container .info :is(a, a span) {
+  color: var(--vt-bios-resaltado);
+  font-family: var(--vt-bios);
+  font-size: 22px;
+}
+:is(html, html.dark-mode) .swagger-ui .info :focus-visible { outline-color: var(--vt-bios-resaltado); }
+
+/* Carga y errores del sistema (no los de validación). */
+:is(html, html.dark-mode) .swagger-ui .loading-container {
+  margin: 32px auto;
+  padding: 48px;
+  border-radius: 8px;
+  background: var(--vt-azul);
+}
+:is(html, html.dark-mode) .swagger-ui .loading-container .loading::after {
+  content: "Cargando la documentación";
+  color: var(--vt-bios-texto);
+  font-family: var(--vt-bios);
+  font-size: 28px;
+  text-transform: none;
+}
+:is(html, html.dark-mode) .swagger-ui .loading-container .loading::before {
+  border-color: var(--vt-bios-texto);
+  border-top-color: var(--vt-bios-resaltado);
+}
+:is(html, html.dark-mode) .swagger-ui .errors-wrapper {
+  border: 0;
+  border-radius: 8px;
+  background: var(--vt-azul);
+  color: var(--vt-bios-texto);
+  font-family: var(--vt-bios);
+  font-size: 22px;
+}
+:is(html, html.dark-mode) .swagger-ui .errors-wrapper :is(h4, small, .message, .error-line) {
+  color: var(--vt-bios-texto);
+  font-family: var(--vt-bios);
+}
+:is(html, html.dark-mode) .swagger-ui .errors-wrapper h4 { color: var(--vt-bios-resaltado); font-size: 26px; }
+
+/* ---- Base: todo lo demás ---- */
+:is(html, html.dark-mode) .swagger-ui .scheme-container {
+  margin: 0 0 24px;
+  padding: 20px 0;
+  background: var(--vt-panel);
+  border-block: 1px solid var(--vt-borde);
+  box-shadow: none;
+}
+:is(html, html.dark-mode) .swagger-ui :is(.schemes-title, .servers-title, label) { color: var(--vt-texto); }
+
+:is(html, html.dark-mode) .swagger-ui .btn {
+  min-height: 44px;
+  padding: 8px 20px;
+  border: 1px solid var(--vt-control);
+  border-radius: 6px;
+  background: var(--vt-panel);
+  box-shadow: none;
+  color: var(--vt-texto);
+  font-family: var(--vt-sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+:is(html, html.dark-mode) .swagger-ui :is(.btn.authorize, .scheme-container .btn.authorize) { border-color: var(--vt-control); color: var(--vt-texto); }
+:is(html, html.dark-mode) .swagger-ui :is(.btn.authorize svg, .scheme-container .btn.authorize svg) { color: var(--vt-texto); fill: var(--vt-texto); }
+:is(html, html.dark-mode) .swagger-ui :is(.btn.execute, .opblock .btn.execute, .btn.modal-btn.auth.authorize, .dialog-ux .modal-ux .btn.modal-btn.auth.authorize) {
+  border-color: var(--vt-acento);
+  background: var(--vt-acento);
+  color: var(--vt-sobre-acento);
+}
+:is(html, html.dark-mode) .swagger-ui :is(.btn.cancel, .opblock .opblock-section-header .try-out__btn, .opblock .opblock-section-header .try-out__btn.cancel, .dialog-ux .modal-ux .btn.modal-btn, .btn-clear) {
+  border-color: var(--vt-control);
+  background: var(--vt-panel);
+  color: var(--vt-texto);
+}
+:is(html, html.dark-mode) .swagger-ui :is(.authorization__btn svg, .expand-operation svg, .opblock-control-arrow svg, .arrow, .close-modal svg) { fill: var(--vt-texto-2); }
+
+/* Grupos (componentes del C4) */
+:is(html, html.dark-mode) .swagger-ui .opblock-tag {
+  border-bottom: 1px solid var(--vt-borde);
+  color: var(--vt-texto);
+  font-family: var(--vt-sans);
+  font-size: 24px;
+  font-weight: 700;
+}
+:is(html, html.dark-mode) .swagger-ui .opblock-tag small {
+  color: var(--vt-texto-2);
+  font-family: var(--vt-sans);
+  font-size: 15px;
+  font-weight: 400;
+}
+
+/* Operaciones: el mismo trato para todos los métodos; los distingue el texto, no el color.
+   Lectura (GET) con borde; escritura con relleno. */
+:is(html, html.dark-mode) .swagger-ui .opblock:is(.opblock-get, .opblock-post, .opblock-put, .opblock-delete, .opblock-patch, .opblock-head, .opblock-options, .opblock-deprecated) {
+  border: 1px solid var(--vt-borde);
+  border-radius: 8px;
+  background: var(--vt-panel);
+  box-shadow: none;
+}
+:is(html, html.dark-mode) .swagger-ui .opblock:is(.opblock-get, .opblock-post, .opblock-put, .opblock-delete, .opblock-patch, .opblock-head, .opblock-options, .opblock-deprecated) :is(.opblock-summary, thead tr td, thead tr th) {
+  border-color: var(--vt-borde);
+}
+:is(html, html.dark-mode) .swagger-ui .opblock:is(.opblock-get, .opblock-post, .opblock-put, .opblock-delete, .opblock-patch, .opblock-head, .opblock-options, .opblock-deprecated) .opblock-summary-method {
+  min-width: 84px;
+  border-radius: 4px;
+  background: var(--vt-acento);
+  color: var(--vt-sobre-acento);
+  font-family: var(--vt-mono);
+  font-weight: 500;
+  text-shadow: none;
+}
+:is(html, html.dark-mode) .swagger-ui .opblock.opblock-get .opblock-summary-method {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--vt-acento);
+  color: var(--vt-acento);
+}
+:is(html, html.dark-mode) .swagger-ui .opblock:is(.opblock-get, .opblock-post, .opblock-put, .opblock-delete, .opblock-patch, .opblock-head, .opblock-options, .opblock-deprecated) .tab-header .tab-item.active h4 span::after,
+:is(html, html.dark-mode) .swagger-ui .opblock:is(.opblock-get, .opblock-post, .opblock-put, .opblock-delete, .opblock-patch, .opblock-head, .opblock-options, .opblock-deprecated) .opblock-section-header .tab-header .tab-item :is(.opblock-title, h4) span::after {
+  background: var(--vt-acento);
+}
+:is(html, html.dark-mode) .swagger-ui .opblock :is(.opblock-summary-path, .opblock-summary-path a, .opblock-summary-path__deprecated) {
+  color: var(--vt-texto);
+  font-family: var(--vt-mono);
+}
+:is(html, html.dark-mode) .swagger-ui .opblock .opblock-summary-description { color: var(--vt-texto-2); font-family: var(--vt-sans); }
+:is(html, html.dark-mode) .swagger-ui .opblock:is(.opblock-get, .opblock-post, .opblock-put, .opblock-delete, .opblock-patch, .opblock-head, .opblock-options, .opblock-deprecated) .opblock-section-header {
+  border-block: 1px solid var(--vt-borde);
+  background: var(--vt-fondo);
+  box-shadow: none;
+}
+:is(html, html.dark-mode) .swagger-ui .opblock :is(.opblock-section-header h4, .opblock-section-header > label, .opblock-description-wrapper p, .opblock-external-docs-wrapper p, .opblock-title_normal p) {
+  color: var(--vt-texto);
+  font-family: var(--vt-sans);
+}
+
+:is(html, html.dark-mode) .swagger-ui :is(.markdown p, .markdown li, .renderedMarkdown p, .renderedMarkdown li, .response-col_description, .response-col_status, .response-col_links, .parameter__name, .responses-inner h4, .responses-inner h5, .tab li, .tab li button.tablinks, .model-title, table thead tr td, table thead tr th) {
+  color: var(--vt-texto);
+}
+:is(html, html.dark-mode) .swagger-ui table thead tr :is(td, th) { border-bottom-color: var(--vt-borde); }
+:is(html, html.dark-mode) .swagger-ui :is(.parameter__type, .parameter__in, .prop-type, .prop-format, .model, .model .property, .model .property.primitive, .response-control-media-type__accept-message) {
+  color: var(--vt-texto-2);
+}
+:is(html, html.dark-mode) .swagger-ui :is(.parameter__type, .prop-type, .prop-format, .model, code, pre, .microlight, .body-param__text, .opblock-summary-path) {
+  font-family: var(--vt-mono);
+}
+
+/* Copiar y descargar: texto claro sobre casi negro, legible sobre los bloques de código en los dos temas. */
+:is(html, html.dark-mode) .swagger-ui :is(.download-contents, .copy-to-clipboard:not(.view-line-link)) {
+  border: 1px solid #6B727B;
+  background: #141619;
+  color: #FFFFFF;
+}
+
+/* Obligatorio: sin rojo, con la palabra. */
+:is(html, html.dark-mode) .swagger-ui .opblock .parameter__name.required span,
+:is(html, html.dark-mode) .swagger-ui .parameter__name.required span { color: var(--vt-texto); }
+:is(html, html.dark-mode) .swagger-ui .opblock .parameter__name.required::after,
+:is(html, html.dark-mode) .swagger-ui .parameter__name.required::after {
+  content: "obligatorio";
+  color: var(--vt-texto-2);
+  font-size: 12px;
+}
+
+/* Campos */
+:is(html, html.dark-mode) .swagger-ui :is(input[type="text"], input[type="password"], input[type="search"], input[type="email"], input[type="file"], textarea, select) {
+  border: 1px solid var(--vt-control);
+  border-radius: 6px;
+  background: var(--vt-panel);
+  box-shadow: none;
+  color: var(--vt-texto);
+  /* Chromium no repinta el texto de los textarea cuando el color viene de una variable que cambia con el tema. */
+  -webkit-text-fill-color: var(--vt-texto);
+  font-family: var(--vt-sans);
+}
+:is(html, html.dark-mode) .swagger-ui :is(input, textarea)::placeholder {
+  color: var(--vt-texto-2);
+  -webkit-text-fill-color: var(--vt-texto-2);
+}
+:is(html, html.dark-mode) .swagger-ui .opblock .response-control-media-type--accept-controller :is(select, select.content-type) { border-color: var(--vt-control); }
+:is(html, html.dark-mode) .swagger-ui .opblock .response-control-media-type--accept-controller .response-control-media-type__accept-message { color: var(--vt-texto-2); }
+
+/* Código en descripciones (fuera del encabezado BIOS) */
+:is(html, html.dark-mode) .swagger-ui :is(.markdown code, .renderedMarkdown code) {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--vt-fondo);
+  color: var(--vt-texto);
+  font-family: var(--vt-mono);
+  font-weight: 500;
+}
+:is(html, html.dark-mode) .swagger-ui :is(textarea.body-param__text, .opblock-body textarea) { font-family: var(--vt-mono); }
+
+/* Errores de validación: sin rojo. Borde grueso, icono y texto; Swagger ya los anuncia junto al campo. */
+:is(html, html.dark-mode) .swagger-ui :is(input.invalid, textarea.invalid, select.invalid, button.invalid) {
+  border: 2px solid var(--vt-texto);
+  background: var(--vt-panel);
+}
+:is(html, html.dark-mode) .swagger-ui .validation-errors.errors-wrapper,
+:is(html, html.dark-mode) .swagger-ui .opblock .validation-errors.errors-wrapper {
+  border: 2px solid var(--vt-texto);
+  border-radius: 6px;
+  background: var(--vt-panel);
+  color: var(--vt-texto);
+  font-family: var(--vt-sans);
+  font-size: 15px;
+}
+:is(html, html.dark-mode) .swagger-ui .validation-errors li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--vt-texto);
+}
+:is(html, html.dark-mode) .swagger-ui .validation-errors li::before {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7v6M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 7v6M12 17h.01'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Diálogo de Authorize */
+:is(html, html.dark-mode) .swagger-ui .dialog-ux .modal-ux {
+  border: 1px solid var(--vt-borde);
+  border-radius: 8px;
+  background: var(--vt-panel);
+  box-shadow: none;
+  color: var(--vt-texto);
+}
+:is(html, html.dark-mode) .swagger-ui .dialog-ux .modal-ux-header { border-bottom-color: var(--vt-borde); }
+:is(html, html.dark-mode) .swagger-ui .dialog-ux :is(.modal-ux-header h3, .modal-ux-content h4, .modal-ux-content h6, .modal-ux-content p, .modal-ux-content label) {
+  color: var(--vt-texto);
+  font-family: var(--vt-sans);
+}
+:is(html, html.dark-mode) .swagger-ui .dialog-ux .modal-ux .auth-container { border-color: var(--vt-borde); }
+
+/* Móvil: la descripción del grupo baja debajo del título */
+@media (max-width: 600px) {
+  :is(html, html.dark-mode) .swagger-ui .opblock-tag { flex-wrap: wrap; row-gap: 4px; }
+  :is(html, html.dark-mode) .swagger-ui .opblock-tag small { order: 3; flex: 1 1 100%; padding: 0; }
+  :is(html, html.dark-mode) .swagger-ui .information-container .info { padding: 20px; }
+  :is(html, html.dark-mode) .swagger-ui .information-container .info .title { font-size: 44px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .swagger-ui * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  .swagger-ui *,
+  .swagger-ui *::before,
+  .swagger-ui *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

@@ -59,11 +59,20 @@ public static class ConfiguracionSwagger
             ui.DocumentTitle = "Vitae Tech API";
             ui.SwaggerEndpoint("/swagger/v1/swagger.json", "Vitae Tech API");
             ui.InjectStylesheet("/swagger-ui/vitae.css");
+            ui.InjectJavascript("/swagger-ui/vitae.js");
+            ui.EnableDeepLinking();
             ui.EnablePersistAuthorization();
             ui.EnableTryItOutByDefault();
             ui.DisplayRequestDuration();
             ui.DefaultModelsExpandDepth(-1);
             ui.DocExpansion(Swashbuckle.AspNetCore.SwaggerUI.DocExpansion.List);
+
+            // Tema de resaltado sin rojo: en Vitae Tech el rojo es solo del número consecutivo.
+            ui.ConfigObject.AdditionalItems["syntaxHighlight"] = new Dictionary<string, object>
+            {
+                ["activated"] = true,
+                ["theme"] = "nord",
+            };
         });
         return app;
     }
