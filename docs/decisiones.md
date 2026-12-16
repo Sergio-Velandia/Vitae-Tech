@@ -172,3 +172,19 @@ pendiente para la Fase 5 (legal): aviso, autorización y borrado a solicitud.
   servicio.
 - **La foto del equipo** (opcional en la ficha) necesita adjuntos. Llega en la Fase 3 con la evidencia y el límite
   y la compresión de archivos (RNF-11).
+
+## 2026-12-16: el historial también se protege en PostgreSQL
+
+RNF-03 no depende solo de que la API no tenga un DELETE. La migración `Eventos` agrega triggers que rechazan
+modificar o borrar filas de `evento` y borrar filas de `equipo` y `ficha_tecnica`, con el error `restrict_violation`.
+Así el historial se conserva aunque alguien se conecte directo a la base. Los equipos que ya existían recibieron su
+evento de alta, y los que ya estaban de baja, un evento de baja que dice que no se guardó el motivo ni quién la hizo.
+
+## 2026-12-16: pendiente para la Fase 5, borrado de datos personales
+
+El borrado de datos personales a solicitud del titular (RF-21, Ley 1581) debe **anonimizar** al usuario: reemplazar su
+nombre, correo y demás datos personales, y marcar `datos_borrados_en`. No borra la fila del usuario ni toca sus
+eventos: los eventos siguen apuntando al mismo `autor_id`, que pasa a mostrar un nombre anónimo. El diseño de esa
+fase debe tener en cuenta los triggers de la entrada anterior: no se puede reescribir ni borrar un evento, así que
+ningún dato personal debe vivir dentro de un evento (por ejemplo, en el motivo o en la versión anterior de una
+confirmación) sin un plan para tratarlo.
