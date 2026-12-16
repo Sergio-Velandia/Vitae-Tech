@@ -164,7 +164,8 @@ public sealed class FichaTecnicaTests(ApiFixture api)
     /// </summary>
     [Theory]
     [InlineData(typeof(CrearEquipo))]
-    [InlineData(typeof(ActualizarEquipo))]
+    [InlineData(typeof(DatosIdentificacion))]
+    [InlineData(typeof(DatosMotivo))]
     [InlineData(typeof(DatosFicha))]
     public void Todos_los_textos_que_se_guardan_pasan_por_la_validacion_sin_secretos(Type tipo)
     {

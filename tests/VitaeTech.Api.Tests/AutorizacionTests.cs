@@ -1,34 +1,42 @@
 using System.Net;
 using System.Net.Http.Json;
+using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
 
 namespace VitaeTech.Api.Tests;
 
-/// <summary>Un cliente es solo lectura: cualquier escritura o gestión responde 403.</summary>
+/// <summary>
+/// Un cliente solo registra equipos (quedan pendientes) y da de baja los suyos. Revisar equipos y gestionar empresas
+/// o usuarios responde 403.
+/// </summary>
 [Collection(ColeccionApi.Nombre)]
 public sealed class AutorizacionTests(ApiFixture api)
 {
     [Fact]
-    public async Task Cliente_no_puede_crear_editar_ni_borrar_equipos_ni_siquiera_de_su_empresa()
+    public async Task Cliente_no_puede_editar_borrar_confirmar_ni_rechazar_equipos_ni_siquiera_los_suyos()
     {
-        var (a, equipos) = await api.Datos.CrearEmpresaConEquiposAsync(1);
+        var a = await api.Datos.CrearEmpresaAsync();
         var cliente = await api.Datos.CrearUsuarioAsync();
         await api.Datos.AsignarAsync(cliente, a);
+        var equipo = await api.Datos.CrearEquipoAsync(a, EstadoEquipo.Pendiente, registradoPor: cliente);
         var http = await api.ClienteComoAsync(cliente);
-        var id = equipos[0].Id;
+        var id = equipo.Id;
 
-        var crear = await http.PostAsJsonAsync("/api/equipos",
-            Cuerpos.Equipo(a.Id), Http.Json);
         var editar = await http.PutAsJsonAsync($"/api/equipos/{id}",
             new { tipo = "portatil", marca = "X", modelo = "Y", serial = "Z", estado = "activo" }, Http.Json);
         var borrar = await http.DeleteAsync($"/api/equipos/{id}");
+        var confirmar = await http.PostAsync($"/api/equipos/{id}/confirmacion", null);
+        var rechazar = await http.PostAsJsonAsync($"/api/equipos/{id}/rechazo", new { motivo = "Lo rechazo yo mismo" }, Http.Json);
 
-        Assert.Equal(HttpStatusCode.Forbidden, crear.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, editar.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, editar.StatusCode);
         Assert.Equal(HttpStatusCode.MethodNotAllowed, borrar.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, confirmar.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, rechazar.StatusCode);
 
-        // Y el equipo sigue intacto.
-        Assert.Equal(HttpStatusCode.OK, (await http.GetAsync($"/api/equipos/{id}")).StatusCode);
+        // Y el equipo sigue intacto, pendiente de revisión.
+        var visto = await (await http.GetAsync($"/api/equipos/{id}")).LeerAsync<EquipoDto>();
+        Assert.Equal(EstadoEquipo.Pendiente, visto.Estado);
     }
 
     [Theory]

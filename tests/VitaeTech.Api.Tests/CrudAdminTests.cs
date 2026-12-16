@@ -37,13 +37,13 @@ public sealed class CrudAdminTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, crear.StatusCode);
         var equipo = await crear.LeerAsync<EquipoDto>();
         Assert.StartsWith("VT-", equipo.CodigoQr);
-        Assert.Equal(EstadoEquipo.Pendiente, equipo.Estado);
+        // Lo registra el técnico: no necesita revisión y queda activo de una vez.
+        Assert.Equal(EstadoEquipo.Activo, equipo.Estado);
         Assert.Equal(api.Datos.Admin.Id, equipo.RegistradoPor);
 
-        var editado = await (await admin.PutAsJsonAsync($"/api/equipos/{equipo.Id}",
-            new { tipo = "portatil", marca = "Lenovo", modelo = "T14 Gen 3", serial = "S-1", estado = "activo" }, Http.Json))
-            .LeerAsync<EquipoDto>();
-        Assert.Equal(EstadoEquipo.Activo, editado.Estado);
+        // No hay edición libre de un equipo: las correcciones llegan con eventos (Fase 3).
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.PutAsJsonAsync($"/api/equipos/{equipo.Id}",
+            new { tipo = "portatil", marca = "Lenovo", modelo = "T14 Gen 3", serial = "S-1" }, Http.Json)).StatusCode);
 
         // El cliente entra con la contraseña que le puso el admin y ve el equipo.
         var login = await api.LoginAsync(correo, "una-clave-larga-de-prueba");
@@ -84,7 +84,8 @@ public sealed class CrudAdminTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.BadRequest, empresaSinTipo.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, claveCorta.StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, empresaInexistente.StatusCode);
+        // Una empresa que no existe responde igual que una ajena para un cliente: 404.
+        Assert.Equal(HttpStatusCode.NotFound, empresaInexistente.StatusCode);
     }
 
     [Fact]

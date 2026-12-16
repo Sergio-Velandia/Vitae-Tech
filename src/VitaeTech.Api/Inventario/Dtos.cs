@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using VitaeTech.Api.Datos.Configuraciones;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Validacion;
@@ -15,7 +16,7 @@ namespace VitaeTech.Api.Inventario;
 /// <param name="Modelo" example="ThinkPad T14">Modelo.</param>
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante, si tiene uno visible.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, si no tiene serial visible.</param>
-/// <param name="Estado" example="activo">"pendiente", "activo" o "de_baja".</param>
+/// <param name="Estado" example="activo">"pendiente", "activo", "de_baja" o "rechazado".</param>
 /// <param name="RegistradoPor">Id del usuario que lo registró.</param>
 /// <param name="RegistradoEn">Fecha de registro (UTC).</param>
 /// <param name="Ficha">Ficha técnica. Vacía solo en equipos registrados antes de la Fase 2.</param>
@@ -114,15 +115,14 @@ public sealed record DatosFicha(
 }
 
 /// <summary>Datos para registrar un equipo con su ficha técnica.</summary>
-/// <param name="EmpresaId">Empresa dueña del equipo.</param>
-/// <param name="CodigoQr" example="VT-7K2M9QXA">Opcional. Si se omite, se genera uno único.</param>
+/// <param name="EmpresaId">Empresa dueña del equipo. Un cliente solo puede usar una de sus empresas.</param>
+/// <param name="CodigoQr" example="VT-7K2M9QXA">Opcional y solo para el admin. Si se omite, se genera uno único.</param>
 /// <param name="Tipo" example="portatil">"escritorio", "portatil", "todo_en_uno" o "servidor".</param>
 /// <param name="Marca" example="Lenovo">Marca.</param>
 /// <param name="Modelo" example="ThinkPad T14">Modelo.</param>
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante. Obligatorio si no hay código interno.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, para equipos sin serial visible.</param>
 /// <param name="Ficha">Ficha técnica.</param>
-/// <param name="Estado" example="pendiente">Por defecto, "pendiente".</param>
 public sealed record CrearEquipo(
     [Required] Guid? EmpresaId,
     [StringLength(100, MinimumLength = 4), RegularExpression("^[A-Za-z0-9-]+$", ErrorMessage = "Usa solo letras, números y guiones."), SinSecretos] string? CodigoQr,
@@ -131,31 +131,54 @@ public sealed record CrearEquipo(
     [Required, StringLength(100, MinimumLength = 1), SinSecretos] string Modelo,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? Serial,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? CodigoInterno,
-    [Required] DatosFicha? Ficha,
-    EstadoEquipo Estado = EstadoEquipo.Pendiente) : IValidatableObject
+    [Required] DatosFicha? Ficha) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ValidacionEquipo.SerialOCodigoInterno(Serial, CodigoInterno);
 }
 
-/// <summary>Datos para actualizar un equipo. La empresa no se cambia aquí (los traslados llegan con el historial).</summary>
+/// <summary>Identificación corregida de un equipo. Reemplaza la anterior completa.</summary>
 /// <param name="Tipo" example="portatil">"escritorio", "portatil", "todo_en_uno" o "servidor".</param>
 /// <param name="Marca" example="Lenovo">Marca.</param>
 /// <param name="Modelo" example="ThinkPad T14 Gen 3">Modelo.</param>
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante. Obligatorio si no hay código interno.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, para equipos sin serial visible.</param>
-/// <param name="Estado" example="activo">"pendiente", "activo" o "de_baja".</param>
-public sealed record ActualizarEquipo(
+public sealed record DatosIdentificacion(
     [Required] TipoEquipo? Tipo,
     [Required, StringLength(100, MinimumLength = 1), SinSecretos] string Marca,
     [Required, StringLength(100, MinimumLength = 1), SinSecretos] string Modelo,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? Serial,
-    [StringLength(100, MinimumLength = 1), SinSecretos] string? CodigoInterno,
-    [Required] EstadoEquipo? Estado) : IValidatableObject
+    [StringLength(100, MinimumLength = 1), SinSecretos] string? CodigoInterno) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ValidacionEquipo.SerialOCodigoInterno(Serial, CodigoInterno);
 }
+
+/// <summary>
+/// Confirmación de un equipo pendiente. Las dos partes son opcionales: si vienen, corrigen los datos y la versión
+/// anterior queda guardada en el evento. La ficha es obligatoria si el equipo aún no tiene una (RF-06).
+/// </summary>
+/// <param name="Identificacion">Opcional: tipo, marca, modelo, serial y código interno corregidos.</param>
+/// <param name="Ficha">Opcional: ficha técnica completa corregida. Obligatoria si el equipo no tiene ficha.</param>
+public sealed record ConfirmarEquipo(DatosIdentificacion? Identificacion, DatosFicha? Ficha);
+
+/// <summary>Motivo de un rechazo o de una baja.</summary>
+/// <param name="Motivo" example="El equipo se dañó sin reparación posible y se reemplazó.">Obligatorio, de 5 a 500 caracteres.</param>
+public sealed record DatosMotivo(
+    [Required(ErrorMessage = "Escribe el motivo."), StringLength(500, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos] string Motivo);
+
+/// <summary>Un evento de la línea de vida del equipo.</summary>
+/// <param name="Id">Identificador.</param>
+/// <param name="Tipo" example="alta">"alta", "confirmacion", "rechazo" o "baja".</param>
+/// <param name="Fecha">Fecha del evento (UTC).</param>
+/// <param name="AutorId">Id de quien lo registró.</param>
+/// <param name="AutorNombre" example="Técnico Vitae">Nombre de quien lo registró, aunque hoy esté desactivado.</param>
+/// <param name="RolAutor" example="admin">"admin" o "cliente".</param>
+/// <param name="Motivo">Motivo de un rechazo o de una baja.</param>
+/// <param name="VersionAnterior">Datos anteriores, si el admin los corrigió al confirmar.</param>
+public sealed record EventoDto(
+    Guid Id, TipoEvento Tipo, DateTimeOffset Fecha, Guid AutorId, string AutorNombre, Rol RolAutor, string? Motivo,
+    JsonElement? VersionAnterior);
 
 internal static class ValidacionEquipo
 {
