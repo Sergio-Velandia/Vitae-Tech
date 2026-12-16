@@ -211,3 +211,20 @@ tampoco arranca si apunta a localhost o a una IP de loopback: los enlaces no abr
 Hoy, si alguien olvida su contraseña, el admin genera un enlace de invitación nuevo y se lo comparte (Vitae Tech no
 envía correos). Es una solución temporal: la recuperación por correo, en la que el usuario la pide sin pasar por el
 técnico, llega con las automatizaciones de n8n (Fase 8).
+
+## 2026-12-16: límite de intentos por IP, con el limitador de ASP.NET Core
+
+Login, renovación de sesión y aceptar invitación admiten 5 peticiones por minuto por IP, cada ruta con su propio
+cupo (configurable en `LimiteIntentos`). Al pasarse, 429 con `Retry-After`. Se usa el limitador que trae ASP.NET
+Core, sin paquetes nuevos; los cupos viven en memoria, lo que basta con una sola instancia de la API.
+
+Pendiente para la Fase 6 (publicación): detrás de un proxy inverso todas las peticiones llegan con la IP del proxy y
+compartirían un solo cupo. Al publicar hay que configurar `ForwardedHeaders` con la IP del proxy de confianza, para
+que el límite use la IP real del cliente sin creerle a cualquier cabecera `X-Forwarded-For`.
+
+## 2026-12-16: los listados van por páginas (cambio incompatible)
+
+`GET /api/equipos`, `/api/empresas` y `/api/usuarios` responden `{elementos, pagina, tamano, total}` en lugar de
+un arreglo, con `?pagina` (desde 1) y `?tamano` (20 por defecto, máximo 100). Rompe a cualquier cliente que
+esperara un arreglo; como el frontend aún no existe, es el momento de hacerlo. Las listas acotadas a un recurso
+(membresías de un usuario, eventos de un equipo) no se paginan.
