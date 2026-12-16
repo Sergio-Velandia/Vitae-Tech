@@ -52,8 +52,9 @@ public sealed class CrudAdminTests(ApiFixture api)
         var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerAsync<List<EquipoDto>>();
         Assert.Equal(equipo.Id, Assert.Single(vistos).Id);
 
-        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/equipos/{equipo.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/equipos/{equipo.Id}")).StatusCode);
+        // Ningún equipo se borra (RNF-03): ni siquiera el admin tiene un DELETE.
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.DeleteAsync($"/api/equipos/{equipo.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/equipos/{equipo.Id}")).StatusCode);
     }
 
     [Fact]

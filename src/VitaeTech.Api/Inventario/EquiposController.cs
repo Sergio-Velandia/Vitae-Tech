@@ -10,7 +10,8 @@ using VitaeTech.Api.Dominio;
 namespace VitaeTech.Api.Inventario;
 
 /// <summary>
-/// Inventario de equipos. Consultar: admin y clientes. Crear, editar y borrar: solo admin.
+/// Inventario de equipos. Consultar: admin y clientes. Crear y editar: solo admin.
+/// Ningún equipo se borra (RNF-03): no existe DELETE; el retiro es un evento de baja.
 /// Este controlador NO filtra por empresa: lo hace el filtro global del DbContext (componente Acceso).
 /// </summary>
 [ApiController]
@@ -124,22 +125,6 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
         equipo.Estado = datos.Estado!.Value;
         await db.SaveChangesAsync(ct);
         return await Obtener(id, ct);
-    }
-
-    /// <summary>Borra un equipo. Solo admin.</summary>
-    /// <remarks>Borrado definitivo: en esta fase aún no hay historial. Para retirarlo sin borrar, usa el estado "de_baja".</remarks>
-    /// <response code="204">Borrado.</response>
-    /// <response code="403">El usuario no es admin.</response>
-    /// <response code="404">No existe.</response>
-    [HttpDelete("{id:guid}")]
-    [Authorize(Policy = Politicas.SoloAdmin)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Borrar(Guid id, CancellationToken ct)
-    {
-        var filas = await db.Equipos.Where(e => e.Id == id).ExecuteDeleteAsync(ct);
-        return filas == 0 ? NoEncontrado() : NoContent();
     }
 
     private static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>

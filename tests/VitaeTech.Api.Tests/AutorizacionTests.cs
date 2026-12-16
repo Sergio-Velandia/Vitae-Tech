@@ -25,7 +25,7 @@ public sealed class AutorizacionTests(ApiFixture api)
 
         Assert.Equal(HttpStatusCode.Forbidden, crear.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, editar.StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, borrar.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, borrar.StatusCode);
 
         // Y el equipo sigue intacto.
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync($"/api/equipos/{id}")).StatusCode);
