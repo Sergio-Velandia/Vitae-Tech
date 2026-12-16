@@ -99,6 +99,30 @@ public sealed class InvitacionesTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await AceptarAsync(nuevo, ContrasenaNueva)).StatusCode);
     }
 
+    /// <summary>
+    /// Dos peticiones con el mismo enlace llegan juntas al UPDATE que lo marca como usado (la barrera las retiene
+    /// hasta que las dos llegan). Una gana; la otra recibe el 400 de enlace no válido y su contraseña no queda.
+    /// </summary>
+    [Fact]
+    public async Task Aceptar_la_misma_invitacion_dos_veces_a_la_vez_una_gana_y_la_otra_recibe_400()
+    {
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var invitado = await InvitarClienteAsync(admin);
+        var claves = new[] { "primera-clave-de-prueba", "segunda-clave-de-prueba" };
+
+        api.Barrera.ArmarParaComando(sql => sql.Contains("UPDATE invitacion", StringComparison.Ordinal)
+            && sql.Contains("usada_en =", StringComparison.Ordinal), participantes: 2);
+        var respuestas = await Task.WhenAll(claves.Select(clave => AceptarAsync(invitado.Token, clave)));
+
+        Assert.Equal([HttpStatusCode.NoContent, HttpStatusCode.BadRequest], respuestas.Select(r => r.StatusCode).Order());
+        var perdedora = Array.FindIndex(respuestas, r => r.StatusCode == HttpStatusCode.BadRequest);
+        Assert.Contains(MensajeEnlace, await respuestas[perdedora].Content.ReadAsStringAsync());
+
+        // Solo queda la contraseña de la ganadora.
+        Assert.Equal(HttpStatusCode.OK, (await api.LoginAsync(invitado.Usuario.Correo, claves[1 - perdedora])).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.LoginAsync(invitado.Usuario.Correo, claves[perdedora])).StatusCode);
+    }
+
     [Fact]
     public async Task Una_contrasena_corta_responde_400_y_no_gasta_el_enlace()
     {
