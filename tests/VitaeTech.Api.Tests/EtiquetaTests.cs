@@ -31,7 +31,7 @@ public sealed partial class EtiquetaTests(ApiFixture api)
         Assert.Equal("image/svg+xml", respuesta.Content.Headers.ContentType?.MediaType);
         Assert.Contains("default-src 'none'", respuesta.Headers.GetValues("Content-Security-Policy").Single(), StringComparison.Ordinal);
         var svg = XDocument.Parse(await respuesta.Content.ReadAsStringAsync());
-        Assert.Equal($"{ApiFixture.UrlApp}/equipos/{equipo.CodigoQr}", DecodificarQr(svg));
+        Assert.Equal($"{ApiFixture.UrlFrontend}/equipos/{equipo.CodigoQr}", DecodificarQr(svg));
         Assert.Equal(equipo.CodigoQr, Texto(svg, "codigo"));
         Assert.Equal($"Serial {equipo.Serial}", Texto(svg, "identificacion"));
     }
@@ -69,7 +69,7 @@ public sealed partial class EtiquetaTests(ApiFixture api)
         Assert.Equal(
             [$"Etiqueta de activo de Vitae Tech. Código {equipo.CodigoQr}. Serial {equipo.Serial}.", equipo.CodigoQr, $"Serial {equipo.Serial}"],
             textos);
-        Assert.Equal($"{ApiFixture.UrlApp}/equipos/{equipo.CodigoQr}", DecodificarQr(XDocument.Parse(texto)));
+        Assert.Equal($"{ApiFixture.UrlFrontend}/equipos/{equipo.CodigoQr}", DecodificarQr(XDocument.Parse(texto)));
     }
 
     [Fact]

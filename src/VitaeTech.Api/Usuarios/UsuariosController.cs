@@ -26,6 +26,7 @@ public sealed class UsuariosController(
     ServicioAutenticacion auth,
     IContextoUsuario contexto,
     IOptions<OpcionesInvitacion> opcionesInvitacion,
+    IOptions<OpcionesApp> opcionesApp,
     TimeProvider reloj) : ControllerBase
 {
     /// <summary>Lista todos los usuarios con sus empresas, por páginas.</summary>
@@ -144,7 +145,7 @@ public sealed class UsuariosController(
 
         // El enlace es un secreto de un solo uso: que ningún intermediario lo guarde en caché.
         Response.Headers.CacheControl = "no-store";
-        return Ok(new InvitacionDto($"{opciones.UrlApp.TrimEnd('/')}/invitacion#token={token}", invitacion.ExpiraEn));
+        return Ok(new InvitacionDto($"{opcionesApp.Value.UrlFrontend.TrimEnd('/')}/invitacion#token={token}", invitacion.ExpiraEn));
     }
 
     /// <summary>Actualiza nombre, correo, estado o contraseña de un usuario.</summary>

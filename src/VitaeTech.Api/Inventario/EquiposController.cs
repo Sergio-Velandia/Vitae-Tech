@@ -11,7 +11,6 @@ using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
-using VitaeTech.Api.Usuarios;
 
 namespace VitaeTech.Api.Inventario;
 
@@ -29,7 +28,7 @@ public sealed class EquiposController(
     VitaeDbContext db,
     IContextoUsuario contexto,
     TimeProvider reloj,
-    IOptions<OpcionesInvitacion> opcionesApp) : ControllerBase
+    IOptions<OpcionesApp> opcionesApp) : ControllerBase
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
@@ -85,7 +84,7 @@ public sealed class EquiposController(
 
     /// <summary>Obtiene un equipo por su código VT, el que lleva el QR de la etiqueta.</summary>
     /// <remarks>
-    /// El QR abre {UrlApp}/equipos/{código}; esa página llama a esta ruta. Pide sesión y respeta el rol: un cliente
+    /// El QR abre {UrlFrontend}/equipos/{código}; esa página llama a esta ruta. Pide sesión y respeta el rol: un cliente
     /// solo encuentra los equipos de sus empresas y para los demás recibe 404, igual que si el código no existiera.
     /// </remarks>
     /// <param name="codigo" example="VT-TREB0001">Código VT (no distingue mayúsculas).</param>
@@ -130,7 +129,7 @@ public sealed class EquiposController(
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        var svg = EtiquetaActivo.Generar(opcionesApp.Value.UrlApp, equipo.CodigoQr, equipo.Serial, equipo.CodigoInterno);
+        var svg = EtiquetaActivo.Generar(opcionesApp.Value.UrlFrontend, equipo.CodigoQr, equipo.Serial, equipo.CodigoInterno);
         // Si alguien abre el SVG directo en el navegador, que no pueda ejecutar nada ni cargar recursos externos.
         Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; font-src data:";
         Response.Headers.XContentTypeOptions = "nosniff";

@@ -12,8 +12,8 @@ namespace VitaeTech.Api.Tests;
 public sealed class ConfiguracionTests
 {
     [Theory]
-    [InlineData(null, "Falta Invitaciones:UrlApp")]
-    [InlineData("", "Falta Invitaciones:UrlApp")]
+    [InlineData(null, "Falta App:UrlFrontend")]
+    [InlineData("", "Falta App:UrlFrontend")]
     [InlineData("http://localhost:5173", "apunta a localhost en Production")]
     [InlineData("https://LOCALHOST", "apunta a localhost en Production")]
     [InlineData("http://127.0.0.1:8080", "apunta a 127.0.0.1 en Production")]
@@ -21,7 +21,7 @@ public sealed class ConfiguracionTests
     [InlineData("https://app.localhost", "apunta a app.localhost en Production")]
     [InlineData("app.vitae.test", "no es una dirección http o https válida")]
     [InlineData("ftp://app.vitae.test", "no es una dirección http o https válida")]
-    public void En_production_no_arranca_sin_una_url_publica_para_las_invitaciones(string? urlApp, string mensaje)
+    public void En_production_no_arranca_sin_una_url_publica_del_frontend(string? urlApp, string mensaje)
     {
         using var fabrica = Fabrica("Production", urlApp);
 
@@ -29,7 +29,7 @@ public sealed class ConfiguracionTests
 
         var validacion = Assert.Single(Cadena(error).OfType<OptionsValidationException>().Distinct());
         Assert.Contains(mensaje, validacion.Message, StringComparison.Ordinal);
-        Assert.Contains("Invitaciones__UrlApp", validacion.Message, StringComparison.Ordinal);
+        Assert.Contains("App__UrlFrontend", validacion.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class ConfiguracionTests
             web.UseSetting("BaseDatos:AplicarMigraciones", "false");
             if (urlApp is not null)
             {
-                web.UseSetting("Invitaciones:UrlApp", urlApp);
+                web.UseSetting("App:UrlFrontend", urlApp);
             }
         });
 

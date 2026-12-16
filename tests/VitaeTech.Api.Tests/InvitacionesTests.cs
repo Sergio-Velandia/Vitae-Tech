@@ -38,7 +38,7 @@ public sealed class InvitacionesTests(ApiFixture api)
         var respuesta = await admin.PostAsync($"/api/usuarios/{cliente.Id}/invitacion", null);
         var invitacion = await respuesta.LeerAsync<InvitacionDto>();
 
-        Assert.StartsWith($"{ApiFixture.UrlApp}/invitacion#token=", invitacion.Enlace);
+        Assert.StartsWith($"{ApiFixture.UrlFrontend}/invitacion#token=", invitacion.Enlace);
         Assert.True(respuesta.Headers.CacheControl?.NoStore);
         Assert.InRange(invitacion.ExpiraEn, DateTimeOffset.UtcNow.AddHours(71), DateTimeOffset.UtcNow.AddHours(73));
 

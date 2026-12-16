@@ -273,3 +273,10 @@ etiqueta va pegada al equipo y cualquiera puede leerla.
 - **Seguridad.** El SVG se arma con un generador XML que escapa los datos del equipo, y se sirve con
   `Content-Security-Policy: default-src 'none'`. Si alguien lo abre directamente en el navegador, no puede ejecutar
   nada ni cargar recursos externos.
+
+## 2026-12-16: la dirección del frontend pasa a `App:UrlFrontend`
+
+`Invitaciones:UrlApp` se renombra a `App:UrlFrontend` (variable `App__UrlFrontend`), porque ya no la usan solo las
+invitaciones: también el QR de la etiqueta. Las reglas de las entradas anteriores siguen igual: solo Development
+trae valor, fuera de Development es obligatoria y en Production no puede apuntar a localhost. `Invitaciones` queda
+solo con `HorasVigencia`.
