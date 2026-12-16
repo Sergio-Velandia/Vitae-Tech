@@ -35,8 +35,8 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(cliente.Id, equipo.RegistradoPor);
         Assert.StartsWith("VT-", equipo.CodigoQr);
 
-        var cola = await (await admin.GetAsync("/api/equipos?estado=pendiente")).LeerAsync<List<EquipoDto>>();
-        Assert.Contains(cola, e => e.Id == equipo.Id);
+        var cola = await (await admin.GetAsync($"/api/equipos?estado=pendiente&empresaId={empresa.Id}")).LeerElementosAsync<EquipoDto>();
+        Assert.Equal(equipo.Id, Assert.Single(cola).Id);
         Assert.All(cola, e => Assert.Equal(EstadoEquipo.Pendiente, e.Estado));
 
         var confirmacion = await admin.PostAsync($"/api/equipos/{equipo.Id}/confirmacion", null);
@@ -100,9 +100,9 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var pendienteAjeno = await api.Datos.CrearEquipoAsync(ajena, EstadoEquipo.Pendiente, otroCliente);
         var http = await api.ClienteComoAsync(cliente);
 
-        var cola = await (await http.GetAsync("/api/equipos?estado=pendiente")).LeerAsync<List<EquipoDto>>();
+        var cola = await (await http.GetAsync("/api/equipos?estado=pendiente")).LeerElementosAsync<EquipoDto>();
         Assert.DoesNotContain(cola, e => e.Id == pendienteAjeno.Id);
-        Assert.Empty(await (await http.GetAsync($"/api/equipos?empresaId={ajena.Id}")).LeerAsync<List<EquipoDto>>());
+        Assert.Empty(await (await http.GetAsync($"/api/equipos?empresaId={ajena.Id}")).LeerElementosAsync<EquipoDto>());
 
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/equipos/{pendienteAjeno.Id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/equipos/{pendienteAjeno.Id}/eventos")).StatusCode);

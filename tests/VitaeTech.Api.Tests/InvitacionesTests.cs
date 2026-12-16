@@ -54,7 +54,7 @@ public sealed class InvitacionesTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NoContent, (await AceptarAsync(token, ContrasenaNueva)).StatusCode);
 
         var tokens = await (await api.LoginAsync(correo, ContrasenaNueva)).LeerAsync<RespuestaTokens>();
-        var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerAsync<List<EquipoDto>>();
+        var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>();
         Assert.Equal(equipos[0].Id, Assert.Single(vistos).Id);
         Assert.True((await (await admin.GetAsync($"/api/usuarios/{cliente.Id}")).LeerAsync<UsuarioDto>()).TieneContrasena);
     }

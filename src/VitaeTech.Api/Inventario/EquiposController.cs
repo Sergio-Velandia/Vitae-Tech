@@ -33,7 +33,7 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
 
     private Rol RolActual => EsAdmin ? Rol.Admin : Rol.Cliente;
 
-    /// <summary>Lista los equipos visibles para el usuario.</summary>
+    /// <summary>Lista los equipos visibles para el usuario, por páginas.</summary>
     /// <remarks>
     /// El admin ve los equipos de todas las empresas. Un cliente ve solo los de las empresas activas
     /// donde tiene membresía. Con <c>empresaId</c> se filtra por una empresa (si el cliente no pertenece
@@ -41,10 +41,14 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
     /// </remarks>
     /// <param name="empresaId">Opcional: solo los equipos de esta empresa.</param>
     /// <param name="estado">Opcional: "pendiente", "activo", "de_baja" o "rechazado".</param>
+    /// <param name="paginacion">Página y tamaño (máximo 100).</param>
     /// <param name="ct">Cancelación.</param>
+    /// <response code="400">Página o tamaño fuera de rango.</response>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<EquipoDto>>(StatusCodes.Status200OK)]
-    public async Task<IReadOnlyList<EquipoDto>> Listar([FromQuery] Guid? empresaId, [FromQuery] EstadoEquipo? estado, CancellationToken ct)
+    [ProducesResponseType<ListaPaginada<EquipoDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ListaPaginada<EquipoDto>> Listar([FromQuery] Guid? empresaId, [FromQuery] EstadoEquipo? estado,
+        [FromQuery] Paginacion paginacion, CancellationToken ct)
     {
         var consulta = db.Equipos.AsNoTracking();
         if (empresaId is not null)
@@ -57,7 +61,7 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
             consulta = consulta.Where(e => e.Estado == estado);
         }
 
-        return await Proyectar(consulta.OrderBy(e => e.Empresa.Nombre).ThenBy(e => e.CodigoQr)).ToListAsync(ct);
+        return await Proyectar(consulta.OrderBy(e => e.Empresa.Nombre).ThenBy(e => e.CodigoQr)).PaginarAsync(paginacion, ct);
     }
 
     /// <summary>Obtiene un equipo con su ficha técnica.</summary>

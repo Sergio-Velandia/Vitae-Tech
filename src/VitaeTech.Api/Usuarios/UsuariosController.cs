@@ -28,11 +28,13 @@ public sealed class UsuariosController(
     IOptions<OpcionesInvitacion> opcionesInvitacion,
     TimeProvider reloj) : ControllerBase
 {
-    /// <summary>Lista todos los usuarios con sus empresas.</summary>
+    /// <summary>Lista todos los usuarios con sus empresas, por páginas.</summary>
+    /// <response code="400">Página o tamaño fuera de rango.</response>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<UsuarioDto>>(StatusCodes.Status200OK)]
-    public async Task<IReadOnlyList<UsuarioDto>> Listar(CancellationToken ct) =>
-        await Proyectar(db.Usuarios.AsNoTracking().OrderBy(u => u.Nombre)).ToListAsync(ct);
+    [ProducesResponseType<ListaPaginada<UsuarioDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ListaPaginada<UsuarioDto>> Listar([FromQuery] Paginacion paginacion, CancellationToken ct) =>
+        await Proyectar(db.Usuarios.AsNoTracking().OrderBy(u => u.Nombre).ThenBy(u => u.Id)).PaginarAsync(paginacion, ct);
 
     /// <summary>Obtiene un usuario por su id.</summary>
     /// <response code="404">No existe.</response>

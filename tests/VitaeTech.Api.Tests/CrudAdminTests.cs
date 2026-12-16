@@ -48,7 +48,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         // El cliente entra con la contraseña que le puso el admin y ve el equipo.
         var login = await api.LoginAsync(correo, "una-clave-larga-de-prueba");
         var tokens = await login.LeerAsync<VitaeTech.Api.Autenticacion.RespuestaTokens>();
-        var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerAsync<List<EquipoDto>>();
+        var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>();
         Assert.Equal(equipo.Id, Assert.Single(vistos).Id);
 
         // Ningún equipo se borra (RNF-03): ni siquiera el admin tiene un DELETE.
@@ -145,12 +145,12 @@ public sealed class CrudAdminTests(ApiFixture api)
         var cliente = await api.Datos.CrearUsuarioAsync();
         await api.Datos.AsignarAsync(cliente, empresa);
         var http = await api.ClienteComoAsync(cliente);
-        Assert.Equal(2, (await (await http.GetAsync("/api/equipos")).LeerAsync<List<EquipoDto>>()).Count);
+        Assert.Equal(2, (await (await http.GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>()).Count);
 
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/empresas/{empresa.Id}")).StatusCode);
 
-        Assert.Empty(await (await http.GetAsync("/api/equipos")).LeerAsync<List<EquipoDto>>());
+        Assert.Empty(await (await http.GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>());
         var empresaDto = await (await admin.GetAsync($"/api/empresas/{empresa.Id}")).LeerAsync<EmpresaDto>();
         Assert.False(empresaDto.Activa);
     }

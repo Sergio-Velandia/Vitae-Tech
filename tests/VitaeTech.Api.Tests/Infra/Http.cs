@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using VitaeTech.Api.Autenticacion;
+using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Tests.Infra;
@@ -44,4 +45,8 @@ public static class Http
         Assert.True(respuesta.IsSuccessStatusCode, $"Se esperaba éxito y llegó {(int)respuesta.StatusCode}: {await respuesta.Content.ReadAsStringAsync()}");
         return (await respuesta.Content.ReadFromJsonAsync<T>(Json))!;
     }
+
+    /// <summary>Los elementos de una respuesta paginada.</summary>
+    public static async Task<IReadOnlyList<T>> LeerElementosAsync<T>(this HttpResponseMessage respuesta) =>
+        (await respuesta.LeerAsync<ListaPaginada<T>>()).Elementos;
 }
