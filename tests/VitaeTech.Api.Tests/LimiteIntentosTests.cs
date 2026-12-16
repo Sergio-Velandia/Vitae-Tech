@@ -1,5 +1,5 @@
+using System.Globalization;
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -10,100 +10,143 @@ using VitaeTech.Api.Tests.Infra;
 namespace VitaeTech.Api.Tests;
 
 /// <summary>
-/// Límite de intentos en login, renovación de sesión y aceptar invitación. Cada prueba arranca su propia API con un
-/// límite bajo (3 por minuto) sobre la misma base, para no compartir cupos con las demás pruebas.
+/// Límite de intentos. Cada prueba arranca su propia API, sobre la misma base, con los cupos por defecto de
+/// appsettings.json (las demás pruebas los suben para no chocar con ellos). Cada petición declara su IP.
 /// </summary>
 [Collection(ColeccionApi.Nombre)]
 public sealed class LimiteIntentosTests(ApiFixture api)
 {
-    private const int Limite = 3;
+    private const string Oficina = "203.0.113.7";
+    private const string OtraOficina = "198.51.100.20";
+    private const string ClaveIncorrecta = "no-es-la-contrasena";
 
-    public static TheoryData<string, object> Rutas => new()
+    /// <summary>Varias personas de una oficina detrás de la misma IP pública (NAT).</summary>
+    [Fact]
+    public async Task Dos_correos_desde_la_misma_ip_no_se_bloquean_entre_si()
     {
-        { "/api/auth/login", new { correo = "nadie@pruebas.test", contrasena = "no-es-la-contrasena" } },
-        { "/api/auth/refresh", new { refreshToken = "token-que-no-existe" } },
-        { "/api/invitaciones/aceptar", new { token = "token-que-no-existe", contrasena = "una-clave-larga-de-prueba" } },
-    };
+        var laura = await api.Datos.CrearUsuarioAsync();
+        var andres = await api.Datos.CrearUsuarioAsync();
+        await using var fabrica = FabricaConCuposReales();
 
-    [Theory]
-    [MemberData(nameof(Rutas))]
-    public async Task Pasado_el_limite_responde_429_con_retry_after(string ruta, object cuerpo)
-    {
-        await using var fabrica = FabricaConLimite();
-        var http = fabrica.CreateClient();
-
-        for (var i = 0; i < Limite; i++)
+        // Laura se equivoca hasta agotar su cupo.
+        for (var i = 0; i < 6; i++)
         {
-            Assert.NotEqual(HttpStatusCode.TooManyRequests, (await http.PostAsJsonAsync(ruta, cuerpo, Http.Json)).StatusCode);
+            await LoginAsync(fabrica.Server, Oficina, laura.Correo, ClaveIncorrecta);
         }
 
-        var bloqueada = await http.PostAsJsonAsync(ruta, cuerpo, Http.Json);
-
-        Assert.Equal(HttpStatusCode.TooManyRequests, bloqueada.StatusCode);
-        var espera = bloqueada.Headers.RetryAfter?.Delta;
-        Assert.NotNull(espera);
-        Assert.InRange(espera.Value.TotalSeconds, 1, 60);
-        Assert.Equal("application/problem+json", bloqueada.Content.Headers.ContentType?.MediaType);
-        var problema = await bloqueada.Content.ReadFromJsonAsync<JsonElement>();
-        Assert.Equal("Demasiados intentos", problema.GetProperty("title").GetString());
-        Assert.Contains($"Espera {(int)espera.Value.TotalSeconds} segundos", problema.GetProperty("detail").GetString());
+        // Andrés, en el computador de al lado, entra sin problema.
+        Assert.Equal(StatusCodes.Status200OK, (await LoginAsync(fabrica.Server, Oficina, andres.Correo, DatosDePrueba.Contrasena)).Estado);
     }
 
     [Fact]
-    public async Task Bloqueado_el_login_ni_la_contrasena_correcta_pasa_pero_las_otras_rutas_si()
+    public async Task El_limite_por_correo_bloquea_el_sexto_intento()
     {
         var cliente = await api.Datos.CrearUsuarioAsync();
-        await using var fabrica = FabricaConLimite();
-        var http = fabrica.CreateClient();
+        await using var fabrica = FabricaConCuposReales();
 
-        for (var i = 0; i < Limite; i++)
+        for (var i = 1; i <= 5; i++)
         {
-            await http.PostAsJsonAsync("/api/auth/login", new { correo = cliente.Correo, contrasena = "no-es-la-contrasena" }, Http.Json);
+            Assert.Equal(StatusCodes.Status401Unauthorized, (await LoginAsync(fabrica.Server, Oficina, cliente.Correo, ClaveIncorrecta)).Estado);
         }
 
-        var correcta = await http.PostAsJsonAsync("/api/auth/login",
-            new { correo = cliente.Correo, contrasena = DatosDePrueba.Contrasena }, Http.Json);
-        var renovar = await http.PostAsJsonAsync("/api/auth/refresh", new { refreshToken = "token-que-no-existe" }, Http.Json);
+        // Sexto intento: bloqueado, aunque esta vez la contraseña sea la correcta. El correo se compara normalizado.
+        var sexto = await LoginAsync(fabrica.Server, Oficina, cliente.Correo.ToUpperInvariant(), DatosDePrueba.Contrasena);
+        AssertBloqueado(sexto);
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, correcta.StatusCode);
-        // Cada ruta tiene su propio cupo.
-        Assert.Equal(HttpStatusCode.Unauthorized, renovar.StatusCode);
+        // Desde otra IP, la misma cuenta tiene su propio cupo.
+        Assert.Equal(StatusCodes.Status200OK, (await LoginAsync(fabrica.Server, OtraOficina, cliente.Correo, DatosDePrueba.Contrasena)).Estado);
     }
 
     [Fact]
-    public async Task Cada_ip_tiene_su_propio_cupo()
+    public async Task El_limite_por_ip_bloquea_a_quien_rota_correos()
     {
-        await using var fabrica = FabricaConLimite();
-        var server = fabrica.Server;
+        await using var fabrica = FabricaConCuposReales();
 
-        for (var i = 0; i < Limite; i++)
+        for (var i = 1; i <= 30; i++)
         {
-            Assert.Equal(StatusCodes.Status401Unauthorized, await LoginDesdeAsync(server, "203.0.113.7"));
+            Assert.Equal(StatusCodes.Status401Unauthorized, (await LoginAsync(fabrica.Server, Oficina, $"prueba-{i}@pruebas.test", ClaveIncorrecta)).Estado);
         }
 
-        Assert.Equal(StatusCodes.Status429TooManyRequests, await LoginDesdeAsync(server, "203.0.113.7"));
-        Assert.Equal(StatusCodes.Status401Unauthorized, await LoginDesdeAsync(server, "198.51.100.20"));
+        AssertBloqueado(await LoginAsync(fabrica.Server, Oficina, "prueba-31@pruebas.test", ClaveIncorrecta));
+        // Otra IP no está afectada.
+        Assert.Equal(StatusCodes.Status401Unauthorized, (await LoginAsync(fabrica.Server, OtraOficina, "prueba-31@pruebas.test", ClaveIncorrecta)).Estado);
     }
 
-    private WebApplicationFactory<Program> FabricaConLimite() =>
+    [Theory]
+    [InlineData("/api/auth/refresh", 60)]
+    [InlineData("/api/invitaciones/aceptar", 5)]
+    public async Task Renovacion_e_invitacion_tienen_su_propio_limite_por_ip(string ruta, int cupo)
+    {
+        await using var fabrica = FabricaConCuposReales();
+        object cuerpo = ruta.EndsWith("refresh", StringComparison.Ordinal)
+            ? new { refreshToken = "token-que-no-existe" }
+            : new { token = "token-que-no-existe", contrasena = "una-clave-larga-de-prueba" };
+
+        for (var i = 0; i < cupo; i++)
+        {
+            Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, Oficina, ruta, cuerpo)).Estado);
+        }
+
+        AssertBloqueado(await PostAsync(fabrica.Server, Oficina, ruta, cuerpo));
+        Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, OtraOficina, ruta, cuerpo)).Estado);
+    }
+
+    [Fact]
+    public async Task Un_login_bloqueado_no_bloquea_la_renovacion_de_sesion()
+    {
+        await using var fabrica = FabricaConCuposReales();
+        for (var i = 0; i < 6; i++)
+        {
+            await LoginAsync(fabrica.Server, Oficina, "nadie@pruebas.test", ClaveIncorrecta);
+        }
+
+        var renovar = await PostAsync(fabrica.Server, Oficina, "/api/auth/refresh", new { refreshToken = "token-que-no-existe" });
+
+        Assert.Equal(StatusCodes.Status401Unauthorized, renovar.Estado);
+    }
+
+    private static void AssertBloqueado(Respuesta respuesta)
+    {
+        Assert.Equal(StatusCodes.Status429TooManyRequests, respuesta.Estado);
+        Assert.True(int.TryParse(respuesta.RetryAfter, NumberStyles.None, CultureInfo.InvariantCulture, out var segundos));
+        Assert.InRange(segundos, 1, 60);
+        Assert.StartsWith("application/problem+json", respuesta.TipoContenido, StringComparison.Ordinal);
+        using var problema = JsonDocument.Parse(respuesta.Cuerpo);
+        Assert.Equal("Demasiados intentos", problema.RootElement.GetProperty("title").GetString());
+        Assert.Contains($"Espera {segundos} segundos", problema.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
+    }
+
+    /// <summary>Los cupos por defecto de appsettings.json, escritos aquí para que la prueba diga qué espera.</summary>
+    private WebApplicationFactory<Program> FabricaConCuposReales() =>
         api.Fabrica.WithWebHostBuilder(web =>
         {
-            web.UseSetting("LimiteIntentos:PermisosPorVentana", Limite.ToString(System.Globalization.CultureInfo.InvariantCulture));
             web.UseSetting("LimiteIntentos:VentanaSegundos", "60");
+            web.UseSetting("LimiteIntentos:LoginPorCorreoEIp", "5");
+            web.UseSetting("LimiteIntentos:LoginPorIp", "30");
+            web.UseSetting("LimiteIntentos:RenovacionPorIp", "60");
+            web.UseSetting("LimiteIntentos:InvitacionPorIp", "5");
         });
 
-    private static async Task<int> LoginDesdeAsync(TestServer server, string ip)
+    private static Task<Respuesta> LoginAsync(TestServer server, string ip, string correo, string contrasena) =>
+        PostAsync(server, ip, "/api/auth/login", new { correo, contrasena });
+
+    private static async Task<Respuesta> PostAsync(TestServer server, string ip, string ruta, object cuerpo)
     {
         var contexto = await server.SendAsync(http =>
         {
-            var cuerpo = JsonSerializer.SerializeToUtf8Bytes(new { correo = "nadie@pruebas.test", contrasena = "no-es-la-contrasena" });
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(cuerpo, Http.Json);
             http.Request.Method = HttpMethods.Post;
-            http.Request.Path = "/api/auth/login";
+            http.Request.Path = ruta;
             http.Request.ContentType = "application/json";
-            http.Request.ContentLength = cuerpo.Length;
-            http.Request.Body = new MemoryStream(cuerpo);
+            http.Request.ContentLength = bytes.Length;
+            http.Request.Body = new MemoryStream(bytes);
             http.Connection.RemoteIpAddress = IPAddress.Parse(ip);
         });
-        return contexto.Response.StatusCode;
+
+        using var lector = new StreamReader(contexto.Response.Body);
+        return new Respuesta(contexto.Response.StatusCode, contexto.Response.Headers.RetryAfter.ToString(),
+            contexto.Response.ContentType ?? string.Empty, await lector.ReadToEndAsync());
     }
+
+    private sealed record Respuesta(int Estado, string RetryAfter, string TipoContenido, string Cuerpo);
 }

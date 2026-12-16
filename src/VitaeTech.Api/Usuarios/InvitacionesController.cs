@@ -28,10 +28,10 @@ public sealed class InvitacionesController(
     /// </remarks>
     /// <response code="204">Contraseña definida.</response>
     /// <response code="400">Enlace no válido, o contraseña de menos de 12 caracteres.</response>
-    /// <response code="429">Demasiados intentos desde la misma IP: espera los segundos que indica Retry-After.</response>
+    /// <response code="429">Demasiados intentos desde la misma IP (5 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("aceptar")]
     [AllowAnonymous]
-    [EnableRateLimiting(LimiteIntentos.Politica)]
+    [EnableRateLimiting(LimiteIntentos.PoliticaInvitacion)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
