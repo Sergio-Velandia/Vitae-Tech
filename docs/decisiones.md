@@ -188,3 +188,26 @@ eventos: los eventos siguen apuntando al mismo `autor_id`, que pasa a mostrar un
 fase debe tener en cuenta los triggers de la entrada anterior: no se puede reescribir ni borrar un evento, así que
 ningún dato personal debe vivir dentro de un evento (por ejemplo, en el motivo o en la versión anterior de una
 confirmación) sin un plan para tratarlo.
+
+## 2026-12-16: el login trata igual a un usuario sin contraseña y a un correo inexistente
+
+Un usuario creado sin contraseña (espera su invitación) no tiene hash. Si el login simplemente fallara al no
+encontrar hash, respondería más rápido que con una contraseña incorrecta: verificar un hash PBKDF2 tarda a propósito.
+Esa diferencia de tiempo delataría qué correos tienen una invitación pendiente. Por eso el login, en ese caso,
+verifica la contraseña contra un hash señuelo, igual que cuando el correo no existe, y responde el mismo 401.
+
+No hay prueba automática de los tiempos: las pruebas que miden tiempos de respuesta son inestables (dependen de la
+carga de la máquina y del runner de CI) y darían falsos fallos. Lo que sí se prueba es el comportamiento: mismo 401
+y mismo mensaje.
+
+## 2026-12-16: la URL de los enlaces de invitación se exige al arrancar
+
+`Invitaciones:UrlApp` solo trae valor en Development (`http://localhost:5173`). En cualquier otro entorno llega por la
+variable `Invitaciones__UrlApp`. Si falta o no es una dirección http o https, la API no arranca. En Production
+tampoco arranca si apunta a localhost o a una IP de loopback: los enlaces no abrirían en el equipo del cliente.
+
+## 2026-12-16: la recuperación de contraseña por enlace del admin es temporal
+
+Hoy, si alguien olvida su contraseña, el admin genera un enlace de invitación nuevo y se lo comparte (Vitae Tech no
+envía correos). Es una solución temporal: la recuperación por correo, en la que el usuario la pide sin pasar por el
+técnico, llega con las automatizaciones de n8n (Fase 8).
