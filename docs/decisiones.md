@@ -123,3 +123,52 @@ En la ficha, la línea de vida lista los eventos y solo el servicio en curso des
 - `Servicio` necesita un número de orden consecutivo (`numero_orden`, único y asignado por la base con una secuencia)
   para imprimirlo en rojo en la orden de servicio.
 - La firma del cliente al recibir el equipo puede guardarse como una `Evidencia` de tipo firma.
+
+## 2026-12-16: las fases siguen el mapa del proyecto (8 fases)
+
+El mapa del proyecto define ocho fases después de la planeación: 1 Base y acceso, 2 Inventario, 3 Historial,
+4 Vistas y PDF, 5 Legal y pulido, 6 Publicación, 7 Reportes en Power BI y 8 Automatizaciones con n8n. El README,
+el banner y CLAUDE.md usaban seis fases con otros nombres; se alinean al mapa. El MVP que se sustenta como trabajo de
+grado son las fases 1 a 6; la 7 y la 8 son extensiones posteriores.
+
+## 2026-12-16: estado `rechazado` para equipos
+
+El admin puede rechazar un equipo pendiente (RF-08). Se agrega el estado `rechazado` en lugar de reutilizar
+`de_baja`: "de baja" significa que el equipo existió y se retiró; un rechazo suele ser un registro duplicado o con
+datos que no se pudieron verificar. Un equipo rechazado no se borra (RNF-03) y conserva sus eventos.
+
+## 2026-12-16: eventos `confirmacion` y `rechazo` (ampliación del ER)
+
+El ER define los eventos Alta, Servicio, CambioComponente, Traslado, Correccion y Baja. La revisión del admin (RF-08)
+también debe quedar en la línea de vida con autor y fecha, así que se agregan dos tipos: `confirmacion` (puede
+guardar la versión anterior de los datos si el admin los corrigió al confirmar) y `rechazo` (con motivo
+obligatorio). En la Fase 2 la tabla `evento` solo tiene los tipos `alta`, `confirmacion`, `rechazo` y `baja`; los
+demás llegan en la Fase 3.
+
+## 2026-12-16: los datos de un equipo no se editan libremente
+
+El `PUT /api/equipos/{id}` de la Fase 1 permitía cambiar cualquier dato, incluido el estado, sin dejar rastro. Desde
+la Fase 2 el estado solo cambia con eventos (alta, confirmación, rechazo, baja). Las correcciones de un equipo
+pendiente se hacen al confirmarlo. Editar un equipo activo espera a la Fase 3, como evento de corrección o de cambio
+de componente.
+
+## 2026-12-16: librerías de la etiqueta QR
+
+- **Net.Codecrete.QrCodeGenerator** (MIT, sin dependencias) para generar el QR. Entrega la matriz de módulos y la
+  etiqueta SVG se dibuja a mano con el estilo de la etiqueta de activo.
+- **ZXing.Net** solo en el proyecto de pruebas, para decodificar el QR generado y comprobar su contenido.
+- Formato SVG: vectorial, nítido al imprimir a cualquier tamaño y liviano. El PDF queda para la Fase 4.
+
+## 2026-12-16: privacidad del campo "usuario o área asignada"
+
+La ficha pide a quién está asignado el equipo. Puede terminar guardando el nombre de una persona (dato personal,
+Ley 1581). Se deja como texto libre y la documentación sugiere escribir el área o el cargo, no el nombre. Queda
+pendiente para la Fase 5 (legal): aviso, autorización y borrado a solicitud.
+
+## 2026-12-16: pendientes para la Fase 3
+
+- **Lo que busca el cliente** (obligatorio en la ficha del mapa, "primera visita") se guarda como el primer servicio
+  del historial. El evento `servicio` llega en la Fase 3: ahí, confirmar un alta pedirá registrar ese primer
+  servicio.
+- **La foto del equipo** (opcional en la ficha) necesita adjuntos. Llega en la Fase 3 con la evidencia y el límite
+  y la compresión de archivos (RNF-11).
