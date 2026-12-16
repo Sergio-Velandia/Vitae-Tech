@@ -253,3 +253,23 @@ cuerpo de la petición. Las tres rutas responden igual al pasarse: 429, `Retry-A
 
 El cupo se recupera solo al terminar la ventana de 60 segundos. No hay prueba automática de esa recuperación:
 habría que esperar el minuto completo o simular el reloj del limitador.
+
+## 2026-12-16: etiqueta de activo en SVG, con fuentes livianas
+
+`GET /api/equipos/{id}/etiqueta` devuelve una placa plateada de 60 × 30 mm (concepto A) con el QR, el código VT y el
+serial, o el código interno si no hay serial. No lleva ningún otro dato: ni empresa, ni ficha, ni marca o modelo. La
+etiqueta va pegada al equipo y cualquiera puede leerla.
+
+- **Fuentes.** Se reutilizan los woff2 que ya usa Swagger, con sus licencias OFL al lado. Los textos fijos ("Vitae
+  Tech", "Activo inventariado") van convertidos a trazos una sola vez con `docs/etiqueta/generar-trazos.js`, que lee
+  la Instrument Sans variable en su peso por defecto (400). Solo se incrusta IBM Plex Mono 500, subconjunto latino,
+  para el código VT y el serial. Cada etiqueta pesa unos 32 KB.
+- **QR.** Codifica `{UrlApp}/equipos/{códigoVT}` con corrección de errores Q (25 %), para que siga leyéndose con la
+  etiqueta algo rayada. La página del frontend pide sesión y consulta `GET /api/equipos/codigo/{código}`, que respeta
+  el rol: un cliente recibe 404 para un equipo ajeno. `UrlApp` es la misma variable de las invitaciones.
+- **Solo equipos activos.** Un equipo pendiente, rechazado o de baja no tiene etiqueta (409).
+- **Textos largos.** El código y el serial se achican para caber en la columna y, si aun así no caben, se recortan
+  con "…". La fuente es monoespaciada, así que el ancho se calcula exacto.
+- **Seguridad.** El SVG se arma con un generador XML que escapa los datos del equipo, y se sirve con
+  `Content-Security-Policy: default-src 'none'`. Si alguien lo abre directamente en el navegador, no puede ejecutar
+  nada ni cargar recursos externos.
