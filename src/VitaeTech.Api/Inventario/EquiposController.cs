@@ -1,14 +1,17 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Usuarios;
 
 namespace VitaeTech.Api.Inventario;
 
@@ -22,7 +25,11 @@ namespace VitaeTech.Api.Inventario;
 [Tags("Inventario")]
 [Produces("application/json")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contexto, TimeProvider reloj) : ControllerBase
+public sealed class EquiposController(
+    VitaeDbContext db,
+    IContextoUsuario contexto,
+    TimeProvider reloj,
+    IOptions<OpcionesInvitacion> opcionesApp) : ControllerBase
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
@@ -74,6 +81,60 @@ public sealed class EquiposController(VitaeDbContext db, IContextoUsuario contex
     {
         var equipo = await Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == id)).SingleOrDefaultAsync(ct);
         return equipo is null ? NoEncontrado() : Ok(equipo);
+    }
+
+    /// <summary>Obtiene un equipo por su código VT, el que lleva el QR de la etiqueta.</summary>
+    /// <remarks>
+    /// El QR abre {UrlApp}/equipos/{código}; esa página llama a esta ruta. Pide sesión y respeta el rol: un cliente
+    /// solo encuentra los equipos de sus empresas y para los demás recibe 404, igual que si el código no existiera.
+    /// </remarks>
+    /// <param name="codigo" example="VT-TREB0001">Código VT (no distingue mayúsculas).</param>
+    /// <param name="ct">Cancelación.</param>
+    /// <response code="404">No existe o no es visible para el usuario.</response>
+    [HttpGet("codigo/{codigo}")]
+    [ProducesResponseType<EquipoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ObtenerPorCodigo(string codigo, CancellationToken ct)
+    {
+        var normalizado = codigo.Trim().ToUpperInvariant();
+        var equipo = await Proyectar(db.Equipos.AsNoTracking().Where(e => e.CodigoQr == normalizado)).SingleOrDefaultAsync(ct);
+        return equipo is null ? NoEncontrado() : Ok(equipo);
+    }
+
+    /// <summary>Etiqueta de activo del equipo para imprimir (SVG de 60 × 30 mm).</summary>
+    /// <remarks>
+    /// Lleva solo el QR, el código VT y el serial (o el código interno). El QR abre la página del equipo en el
+    /// frontend, que pide sesión. Solo se genera para equipos activos.
+    /// </remarks>
+    /// <response code="200">Imagen SVG.</response>
+    /// <response code="404">No existe o no es visible para el usuario.</response>
+    /// <response code="409">El equipo no está activo.</response>
+    [HttpGet("{id:guid}/etiqueta")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK, "image/svg+xml")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Etiqueta(Guid id, CancellationToken ct)
+    {
+        var equipo = await db.Equipos.AsNoTracking().Where(e => e.Id == id)
+            .Select(e => new { e.CodigoQr, e.Serial, e.CodigoInterno, e.Estado })
+            .SingleOrDefaultAsync(ct);
+        if (equipo is null)
+        {
+            return NoEncontrado();
+        }
+
+        if (equipo.Estado != EstadoEquipo.Activo)
+        {
+            return Problem(title: "Equipo no activo",
+                detail: $"Solo se imprime la etiqueta de un equipo activo y este está \"{ConvertidorEnumSnakeCase<EstadoEquipo>.ATexto(equipo.Estado)}\".",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var svg = EtiquetaActivo.Generar(opcionesApp.Value.UrlApp, equipo.CodigoQr, equipo.Serial, equipo.CodigoInterno);
+        // Si alguien abre el SVG directo en el navegador, que no pueda ejecutar nada ni cargar recursos externos.
+        Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; font-src data:";
+        Response.Headers.XContentTypeOptions = "nosniff";
+        return File(Encoding.UTF8.GetBytes(svg), "image/svg+xml");
     }
 
     /// <summary>Da de alta un equipo con su ficha técnica (RF-06 y RF-07).</summary>
