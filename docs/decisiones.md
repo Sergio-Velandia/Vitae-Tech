@@ -87,3 +87,39 @@ en la sección Diseño de `CLAUDE.md`.
   dos familias; el dueño lo decidió así porque VT323 solo vive en los momentos de arranque y la monoespaciada cumple
   una función (seriales y campos de la boleta).
 - En la Fase 1 solo se aplica la pantalla de arranque: banner del README, insignias y tema de Swagger.
+
+## 2026-12-15: tres tipografías, aprobado
+
+El dueño aprueba Instrument Sans, VT323 e IBM Plex Mono pese a que la guía maestra pide una o dos familias. Las tres
+son OFL y van autoalojadas en woff2; VT323 solo aparece en los momentos de arranque.
+
+## 2026-12-15: la última etapa de un servicio se llama Entrega, no Alta
+
+"Alta" chocaba con el evento `alta` del modelo, que significa registrar el equipo en el inventario. Las etapas de un
+servicio quedan: Ingreso, Diagnóstico, Tratamiento y Entrega. El botón que cierra un servicio dice "Registrar entrega".
+
+Los sellos de la orden siguen la etapa: **EN REVISIÓN** (borde simple) durante Ingreso, Diagnóstico y Tratamiento;
+**ENTREGADO** (borde doble) en Entrega.
+
+## 2026-12-15: errores sin rojo, pero accesibles
+
+El rojo es solo del número consecutivo. Los errores de validación se reconocen sin color: icono, texto y borde en
+los colores de la base. Para lectores de pantalla, cada mensaje se liga a su campo con `aria-describedby` y se
+anuncia con `aria-live`.
+
+## 2026-12-15: línea de vida del equipo y etapas de un servicio son dos niveles
+
+- **Línea de vida del equipo:** todos sus eventos en el tiempo, como en el ER: alta, servicios, cambios de
+  componente, traslados, correcciones y baja.
+- **Etapas de un servicio:** Ingreso, Diagnóstico, Tratamiento y Entrega, dentro de cada evento de tipo servicio.
+
+En la ficha, la línea de vida lista los eventos y solo el servicio en curso despliega sus etapas.
+
+**Cambios al modelo para fases futuras** (la Fase 1 no se toca; no hay eventos todavía):
+- `Servicio` necesita su etapa actual (`ingreso`, `diagnostico`, `tratamiento`, `entrega`, como texto con CHECK) y la
+  fecha en que entró a cada etapa. Opción más simple: un campo `etapa` y cuatro fechas opcionales. Opción con más
+  trazabilidad: una tabla de cambios de etapa (servicio, etapa, fecha, autor). Se decide al diseñar la fase de
+  historial.
+- `Servicio` necesita un número de orden consecutivo (`numero_orden`, único y asignado por la base con una secuencia)
+  para imprimirlo en rojo en la orden de servicio.
+- La firma del cliente al recibir el equipo puede guardarse como una `Evidencia` de tipo firma.
