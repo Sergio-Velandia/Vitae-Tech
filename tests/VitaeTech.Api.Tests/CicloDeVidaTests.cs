@@ -199,6 +199,36 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.NotFound, inexistente.StatusCode);
     }
 
+    /// <summary>
+    /// Dos confirmaciones del mismo pendiente leen la misma versión (la barrera las retiene hasta que las dos llegan
+    /// a guardar). Una gana; la otra recibe 409 "El equipo cambió" y no deja evento.
+    /// </summary>
+    [Fact]
+    public async Task Dos_confirmaciones_a_la_vez_una_gana_y_la_otra_recibe_409()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var pendiente = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.Pendiente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var ruta = $"/api/equipos/{pendiente.Id}/confirmacion";
+
+        api.Barrera.Armar(pendiente.Id, participantes: 2);
+        var respuestas = await Task.WhenAll(
+            admin.PostAsJsonAsync(ruta, new Dictionary<string, object?> { ["ficha"] = Cuerpos.Ficha().Con("ramGb", 16) }, Http.Json),
+            admin.PostAsJsonAsync(ruta, new Dictionary<string, object?> { ["ficha"] = Cuerpos.Ficha().Con("ramGb", 32) }, Http.Json));
+
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], respuestas.Select(r => r.StatusCode).Order());
+        var perdedora = respuestas.Single(r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.Contains("El equipo cambió", await perdedora.Content.ReadAsStringAsync());
+
+        // Quedan los datos de la ganadora y un solo evento de confirmación.
+        var ganadora = await respuestas.Single(r => r.StatusCode == HttpStatusCode.OK).LeerAsync<EquipoDto>();
+        var visto = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}")).LeerAsync<EquipoDto>();
+        Assert.Equal(EstadoEquipo.Activo, visto.Estado);
+        Assert.Equal(ganadora.Ficha!.RamGb, visto.Ficha!.RamGb);
+        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        Assert.Single(eventos, e => e.Tipo == TipoEvento.Confirmacion);
+    }
+
     [Fact]
     public async Task Rechazo_exige_motivo_y_deja_el_equipo_rechazado_con_su_historial()
     {

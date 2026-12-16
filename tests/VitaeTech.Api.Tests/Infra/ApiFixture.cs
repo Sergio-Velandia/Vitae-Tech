@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
@@ -24,6 +26,9 @@ public sealed class ApiFixture : IAsyncLifetime
     public string CadenaConexion { get; private set; } = null!;
     public DatosDePrueba Datos { get; private set; } = null!;
 
+    /// <summary>Retiene guardados concurrentes de un equipo (ver <see cref="BarreraDeGuardado"/>).</summary>
+    public BarreraDeGuardado Barrera { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -36,6 +41,7 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("Jwt:Clave", ClaveJwtPruebas);
             web.UseSetting("BaseDatos:AplicarMigraciones", "true");
             web.UseSetting("Swagger:Habilitado", "true");
+            web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera)));
         });
 
         // Arranca la API (aplica las migraciones) antes de la primera prueba.
