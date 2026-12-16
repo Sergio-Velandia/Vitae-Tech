@@ -1,0 +1,42 @@
+using System.Net;
+using System.Text.Json;
+using VitaeTech.Api.Tests.Infra;
+
+namespace VitaeTech.Api.Tests;
+
+/// <summary>Swagger documenta la API como se promete en el README.</summary>
+[Collection(ColeccionApi.Nombre)]
+public sealed class DocumentacionTests(ApiFixture api)
+{
+    [Fact]
+    public async Task Swagger_agrupa_por_componente_y_ofrece_jwt()
+    {
+        var respuesta = await api.ClienteAnonimo().GetAsync("/swagger/v1/swagger.json");
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        using var doc = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
+        var raiz = doc.RootElement;
+
+        var grupos = raiz.GetProperty("tags").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
+        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario"], grupos);
+
+        var bearer = raiz.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
+        Assert.Equal("bearer", bearer.GetProperty("scheme").GetString());
+
+        var rutas = raiz.GetProperty("paths");
+        // Login no lleva candado; listar equipos sí.
+        Assert.False(rutas.GetProperty("/api/auth/login").GetProperty("post").TryGetProperty("security", out _));
+        Assert.True(rutas.GetProperty("/api/equipos").GetProperty("get").TryGetProperty("security", out _));
+
+        // Los enums se documentan con los mismos valores que la base de datos.
+        var estados = raiz.GetProperty("components").GetProperty("schemas").GetProperty("EstadoEquipo")
+            .GetProperty("enum").EnumerateArray().Select(e => e.GetString());
+        Assert.Equal(["pendiente", "activo", "de_baja"], estados);
+    }
+
+    [Fact]
+    public async Task La_interfaz_de_swagger_carga_con_su_hoja_de_estilos()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await api.ClienteAnonimo().GetAsync("/swagger/index.html")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.ClienteAnonimo().GetAsync("/swagger-ui/vitae.css")).StatusCode);
+    }
+}

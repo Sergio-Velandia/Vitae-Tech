@@ -1,0 +1,65 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Testcontainers.PostgreSql;
+using VitaeTech.Api.Acceso;
+using VitaeTech.Api.Datos;
+
+namespace VitaeTech.Api.Tests.Infra;
+
+/// <summary>
+/// Un PostgreSQL real (Testcontainers) y la API completa en memoria (WebApplicationFactory),
+/// compartidos por todas las pruebas de la colección. Cada prueba crea sus propios datos con ids únicos.
+/// </summary>
+public sealed class ApiFixture : IAsyncLifetime
+{
+    /// <summary>Clave JWT solo para pruebas (no es un secreto: no firma nada fuera de este proceso).</summary>
+    public const string ClaveJwtPruebas = "clave-de-pruebas-de-vitae-tech-con-mas-de-32-caracteres";
+
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
+        .WithDatabase("vitae_pruebas")
+        .Build();
+
+    public WebApplicationFactory<Program> Fabrica { get; private set; } = null!;
+    public string CadenaConexion { get; private set; } = null!;
+    public DatosDePrueba Datos { get; private set; } = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        var cadena = CadenaConexion = _postgres.GetConnectionString();
+
+        Fabrica = new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
+        {
+            web.UseEnvironment("Testing");
+            web.UseSetting("ConnectionStrings:Postgres", cadena);
+            web.UseSetting("Jwt:Clave", ClaveJwtPruebas);
+            web.UseSetting("BaseDatos:AplicarMigraciones", "true");
+            web.UseSetting("Swagger:Habilitado", "true");
+        });
+
+        // Arranca la API (aplica las migraciones) antes de la primera prueba.
+        _ = Fabrica.Server;
+
+        var opciones = new DbContextOptionsBuilder<VitaeDbContext>()
+            .UseNpgsql(cadena)
+            .UseSnakeCaseNamingConvention()
+            .Options;
+        Datos = new DatosDePrueba(() => new VitaeDbContext(opciones, ContextoSistema.Instancia));
+        await Datos.InicializarAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Fabrica.DisposeAsync();
+        await _postgres.DisposeAsync();
+    }
+
+    public HttpClient ClienteAnonimo() => Fabrica.CreateClient();
+}
+
+[CollectionDefinition(Nombre)]
+public sealed class ColeccionApi : ICollectionFixture<ApiFixture>
+{
+    public const string Nombre = "API con PostgreSQL real";
+}

@@ -1,12 +1,38 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using VitaeTech.Api.Acceso;
+using VitaeTech.Api.Autenticacion;
+using VitaeTech.Api.Datos;
+using VitaeTech.Api.Documentacion;
+
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IContextoUsuario, ContextoUsuarioHttp>();
+builder.Services.AddDatosVitae();
+builder.Services.AddAutenticacionVitae(builder.Configuration);
+builder.Services.AddProblemDetails();
+builder.Services.AddSwaggerVitae();
+builder.Services.AddControllers().AddJsonOptions(o =>
+    // Enums en JSON igual que en la base: "persona_natural", "de_baja"…
+    o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false)));
 
 var app = builder.Build();
 
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Configuration.GetValue("Swagger:Habilitado", false))
+{
+    app.UseSwaggerVitae();
+}
+
+app.UseAuthentication();
+app.UseAuthorization();
 app.MapControllers();
 
-app.Run();
+await app.PrepararBaseDatosAsync();
+await app.RunAsync();
 
 /// <summary>Punto de entrada; expuesto para WebApplicationFactory en las pruebas.</summary>
 public partial class Program;

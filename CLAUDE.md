@@ -1,0 +1,151 @@
+# CLAUDE.md: Vitae Tech
+
+Hoja de vida digital de los equipos de cómputo que atiende un técnico independiente. Proyecto de grado.
+Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en fases posteriores.
+
+## Reglas de trabajo
+
+- Se sigue el PLAYBOOK del dueño: `C:\Users\Invitado 1\Documents\Skills-MdS\PLAYBOOK.md` (fases, plan antes de código,
+  commits en español, SemVer, push y tags solo con OK, no añadir dependencias sin preguntar).
+- Contexto de los demás proyectos: `ECOSISTEMA.md` en la misma carpeta.
+- Si una regla del PLAYBOOK choca con este archivo, gana este archivo, pero hay que avisarlo.
+- Decisiones importantes, con fecha y porqué: [docs/decisiones.md](docs/decisiones.md).
+- Datos de ejemplo siempre ficticios. Nada de datos personales reales en el repo ni en el historial.
+
+## Fases (6 en total)
+
+| Fase | Qué | Estado |
+|---|---|---|
+| 1 | Autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
+| 2 | Por definir con el dueño (candidatos: ficha técnica, alta y QR) | pendiente |
+| 3–6 | Historial y eventos, informes PDF, privacidad (Ley 1581), frontend | pendientes |
+
+## Stack
+
+.NET 10 (LTS) · ASP.NET Core Web API con controladores · EF Core 10 + Npgsql · PostgreSQL 17 ·
+JWT con refresh token rotativo · Swashbuckle · xUnit v3 + WebApplicationFactory + Testcontainers ·
+Docker Compose · GitHub Actions.
+
+Versiones de paquetes centralizadas en `Directory.Packages.props`. La versión del proyecto vive en
+`Directory.Build.props` (`<Version>`) y se sincroniza con `CHANGELOG.md`, el tag y el banner del README. El banner es la fuente de verdad del progreso: al
+cambiar la versión o el estado de una fase se edita `docs/banner/generar.js`, se ejecuta `node docs/banner/generar.js`
+y se copia en el `alt` del README el texto que imprime.
+
+## Mapa del código
+
+Un solo proyecto de API, una carpeta por componente del diagrama C4:
+
+| Carpeta | Componente C4 | Qué hay |
+|---|---|---|
+| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo y enums |
+| `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones, seed de desarrollo |
+| `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
+| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo, /me, emisión y validación de JWT |
+| `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías |
+| `src/VitaeTech.Api/Inventario` | Inventario | CRUD admin de equipos y consulta para clientes |
+| `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
+| `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
+
+## Reglas técnicas que no se rompen
+
+- **El aislamiento por empresa vive solo en los filtros globales de `VitaeDbContext`.** Ningún controlador filtra
+  por empresa a mano. El admin ve todo porque `ContextoUsuarioHttp` le da alcance `Total` de forma explícita; sin
+  usuario o con rol desconocido el alcance es `Ninguno` (no se ve nada).
+- Un recurso de otra empresa responde **404**, nunca 403: no se revela que existe.
+- Login: mismo 401 y mismo mensaje para correo inexistente, clave incorrecta y usuario inactivo.
+- Base de datos en snake_case; enums guardados como texto (`"persona_natural"`, `"de_baja"`) con CHECK.
+- Secretos solo por variables de entorno o user-secrets (`Jwt__Clave`, `ConnectionStrings__Postgres`).
+  Las credenciales de prueba viven solo en `Datos/SeedDesarrollo.cs`, nunca en el README.
+- Toda regla de acceso nueva lleva su prueba que falle si se rompe (ver `AislamientoTests`).
+- Advertencias = errores; `dotnet format --verify-no-changes` debe pasar.
+
+## Comandos
+
+```bash
+dotnet build VitaeTech.slnx
+dotnet test --solution VitaeTech.slnx          # requiere Docker corriendo (Testcontainers)
+dotnet format VitaeTech.slnx --verify-no-changes
+dotnet ef migrations add <Nombre> -p src/VitaeTech.Api -o Datos/Migraciones
+docker compose up --build                       # requiere .env (copiar .env.example)
+```
+
+## Diseño
+
+Todo lo que se vea de Vitae Tech (frontend de las fases siguientes, README, Swagger) sigue las guías del dueño en
+`C:\Users\Invitado 1\Documents\Skills-MdS\`:
+
+- `guia-maestra-diseno-web.md`: identidad visual, reglas de interfaz, UX copy, sistema de diseño, accesibilidad,
+  crítica y checklist de entrega.
+- `guia-animacion-web.md`: movimiento.
+- `ECOSISTEMA.md`: identidad compartida con los demás proyectos.
+
+### Identidad: una base y tres dueños
+
+La app tiene una base sobria. Encima, tres conceptos salidos del oficio; **cada uno es dueño de un momento del
+producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La base va en todas partes.
+
+| Capa | Es dueña de | Nunca aparece en |
+|---|---|---|
+| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
+| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, estados vacíos, errores del sistema (500, sin conexión). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, errores de validación, documentos impresos. |
+| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Papel con copias (blanca, amarilla, rosada). | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
+| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
+
+- A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
+  su único elemento visual es la etiqueta de activo.
+- **Dos niveles que no se mezclan.** La *línea de vida del equipo* lista todos sus eventos en el tiempo, como en el
+  ER: alta (registro del equipo), servicios, cambios de componente, traslados, correcciones y baja. Las *etapas de un
+  servicio* (Ingreso, Diagnóstico, Tratamiento, Entrega) viven dentro de cada evento de tipo servicio. En la ficha, la
+  línea de vida lista los eventos y solo el servicio en curso despliega sus etapas.
+- La última etapa se llama **Entrega**, no "Alta": "alta" ya es el evento que registra el equipo. El botón que cierra
+  un servicio dice "Registrar entrega".
+- Los sellos usan el mismo azul y se distinguen por texto y borde: **EN REVISIÓN** con borde simple (etapas Ingreso,
+  Diagnóstico y Tratamiento), **ENTREGADO** con borde doble (etapa Entrega).
+- Nada de logos ni nombres de fabricantes reales de BIOS: la pantalla de arranque solo dice "Vitae Tech".
+
+**Qué se aplica en cada fase.** Fase 1: solo C (banner del README con los checks como fuente de verdad del progreso,
+insignias y tema de Swagger). A y B se aplican en las fases que construyan sus piezas (ficha, etiqueta y línea de
+vida; orden de servicio e informes PDF).
+
+### Paleta (tokens)
+
+Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contrastes medidos con la fórmula WCAG.
+
+| Token | Valor | Uso | Contraste medido |
+|---|---|---|---|
+| `--azul-vitae` | `#0018A8` | Fondo BIOS, tinta de sello, acento del tema claro | Blanco encima 12,38:1; `#C0C0C0` encima 6,81:1; sobre `#F6F6F4` 11,44:1; sobre copia rosada 9,51:1 |
+| `--azul-vitae-oscuro` | `#8596FF` | Acento del tema oscuro (el azul base no pasa: 1,35:1) | Sobre `#1B1E22` 6,22:1; `#141619` encima 6,74:1 |
+| `--rojo-consecutivo` | `#B3261E` | Solo el N.º de la orden, solo en papel | Sobre copia rosada 5,02:1 (peor caso) |
+| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS | `#FFFF55` con el azul 11,61:1 |
+| Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
+| Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
+| Papel | `#FFFFFF`, `#FFF4C2`, `#FBD9E3`; tinta `#1A1C1F`, secundaria `#4A4F57` | Solo documentos de B | Tinta 13,12:1 y secundaria 6,33:1 en la copia rosada |
+| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo | Texto 7,91:1 en la zona más oscura |
+
+- El rojo no se usa para errores ni alertas. Los errores de validación van con icono, texto y borde en los colores de
+  la base, ligados al campo con `aria-describedby` y anunciados con `aria-live`; los del sistema, en el recuadro de C.
+- Lejos de los acentos de los otros proyectos: Moss (verde musgo), Nexus (coral), Taste (violeta), portafolio
+  (dorado y grafito). Colores siempre como tokens, nunca hex sueltos en componentes.
+
+### Tipografía
+
+Máximo tres familias, todas con licencia OFL y **autoalojadas** (woff2 dentro del proyecto, nada de Google Fonts):
+
+- **Instrument Sans:** toda la interfaz y los textos impresos de la orden. Base de 16 px, líneas de menos de ~80
+  caracteres.
+- **VT323:** solo en los momentos de C. Nunca en textos largos ni formularios.
+- **IBM Plex Mono:** seriales, QR, códigos VT y campos llenos de la boleta.
+
+La guía maestra pide una o dos familias; tres es una decisión explícita del dueño (ver `docs/decisiones.md`).
+
+### Reglas generales
+
+- **Paleta y temas:** tema oscuro por defecto, tema claro disponible; ambos verificados.
+- **Animaciones:** solo `transform` y `opacity`, nunca `transition: all`, un único momento protagonista por pantalla,
+  `prefers-reduced-motion` respetado animación por animación.
+- **Accesibilidad:** WCAG 2.1 AA verificada (contraste ≥ 4,5:1 en texto, ≥ 3:1 en componentes), foco visible,
+  todo usable con teclado, áreas táctiles ≥ 44 px, alternativa textual para gráficos y diagramas.
+- **Evitar las señales de plantilla** de la sección 4.3 de la guía (eyebrows en mayúsculas, listas "A · B · C",
+  flechas "→" decorativas, hover que eleva cada tarjeta, emojis como iconos, degradados morados).
+- Verificar con capturas reales a 375, 768, 1024 y 1440 px antes de dar algo por terminado.
+- Interfaz en español; textos según la sección 7 de la guía (CTAs con verbo, errores con qué pasó y cómo arreglarlo).
