@@ -172,6 +172,8 @@ pendiente para la Fase 5 (legal): aviso, autorización y borrado a solicitud.
   servicio.
 - **La foto del equipo** (opcional en la ficha) necesita adjuntos. Llega en la Fase 3 con la evidencia y el límite
   y la compresión de archivos (RNF-11).
+- **Paginar los eventos de un equipo.** En la Fase 2 `GET /api/equipos/{id}/eventos` devuelve la lista completa
+  porque un equipo tiene pocos eventos. Con los servicios de la Fase 3 la línea de vida crece: revisar si se pagina.
 
 ## 2026-12-16: el historial también se protege en PostgreSQL
 
@@ -214,6 +216,9 @@ técnico, llega con las automatizaciones de n8n (Fase 8).
 
 ## 2026-12-16: límite de intentos por IP, con el limitador de ASP.NET Core
 
+> Reemplazada para el login por la entrada "el login se limita por correo + IP y por IP". El pendiente de la Fase 6
+> sigue vigente.
+
 Login, renovación de sesión y aceptar invitación admiten 5 peticiones por minuto por IP, cada ruta con su propio
 cupo (configurable en `LimiteIntentos`). Al pasarse, 429 con `Retry-After`. Se usa el limitador que trae ASP.NET
 Core, sin paquetes nuevos; los cupos viven en memoria, lo que basta con una sola instancia de la API.
@@ -228,3 +233,23 @@ que el límite use la IP real del cliente sin creerle a cualquier cabecera `X-Fo
 un arreglo, con `?pagina` (desde 1) y `?tamano` (20 por defecto, máximo 100). Rompe a cualquier cliente que
 esperara un arreglo; como el frontend aún no existe, es el momento de hacerlo. Las listas acotadas a un recurso
 (membresías de un usuario, eventos de un equipo) no se paginan.
+
+## 2026-12-16: el login se limita por correo + IP y por IP (oficinas detrás de NAT)
+
+En las oficinas de los clientes varios computadores salen a internet con la misma IP pública (NAT). Con un solo
+límite de 5 intentos por minuto por IP, una persona que se equivoca de clave bloquearía el login de toda la oficina.
+Por eso el login tiene dos límites combinados; basta con que uno se agote para responder 429:
+
+- **Por correo + IP: 5 por minuto.** Frena a quien prueba claves contra una cuenta. Los demás correos de la misma
+  oficina no se ven afectados.
+- **Solo por IP: 30 por minuto.** Frena a quien prueba muchas cuentas desde un mismo lugar; deja margen para una
+  oficina entera que entra a la misma hora.
+
+La renovación de sesión tiene su propio límite, más alto (60 por minuto por IP), porque es tráfico de la propia app.
+Aceptar invitación sigue en 5 por minuto por IP. Todos los cupos se configuran en `LimiteIntentos`.
+
+El límite del login se aplica dentro de la acción y no en el middleware, porque necesita el correo, que viene en el
+cuerpo de la petición. Las tres rutas responden igual al pasarse: 429, `Retry-After` y el mismo mensaje.
+
+El cupo se recupera solo al terminar la ventana de 60 segundos. No hay prueba automática de esa recuperación:
+habría que esperar el minuto completo o simular el reloj del limitador.
