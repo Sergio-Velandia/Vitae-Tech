@@ -280,3 +280,104 @@ etiqueta va pegada al equipo y cualquiera puede leerla.
 invitaciones: también el QR de la etiqueta. Las reglas de las entradas anteriores siguen igual: solo Development
 trae valor, fuera de Development es obligatoria y en Production no puede apuntar a localhost. `Invitaciones` queda
 solo con `HorasVigencia`.
+
+## 2026-12-19: modelo del historial (Fase 3)
+
+`evento` sigue siendo el eje de la línea de vida: una sola tabla, inmutable por trigger, con el tipo como
+discriminador. Cada tipo nuevo guarda su detalle en su propia tabla del ER, unida 1 a 1 a su fila de `evento`
+(la llave es `evento_id`): `servicio`, `cambio_componente` y `correccion`. Así el historial se lista desde una sola
+tabla y cada detalle vive aparte, como en el ER. Los tipos de la Fase 2 (alta, confirmación, rechazo, baja) no se
+migran: no se gana nada.
+
+Ampliaciones del ER:
+
+- **`etapa_servicio`.** El ER pone diagnóstico, solución propuesta, lo que se hizo y el porqué dentro de Servicio,
+  pero un servicio avanza en días distintos y la fila del evento no se edita. Cada etapa es una fila nueva, con su
+  fecha, su autor y lo que se supo en ella: Ingreso (lo que busca el cliente, en `servicio`), Diagnóstico
+  (diagnóstico y solución propuesta), Tratamiento (lo que se hizo, por qué y los cambios) y Entrega (observación).
+  Es la opción "con más trazabilidad" de la entrada del 2026-12-15. Las etapas solo avanzan, una vez cada una.
+- **`correccion.version_nueva`.** El original no cambia, así que lo corregido se guarda en la corrección. El
+  historial muestra la versión vigente marcada como corregida.
+- **`adjunto`, separado de `evidencia`.** Las evidencias se listan sin cargar los archivos y la foto de la ficha usa la
+  misma tabla. Cada adjunto pertenece a un equipo, y por él pasa el filtro de empresa.
+- **`cambio_componente.clase` y `campo_ficha`.** RF-10 habla de "componentes o software". Si el cambio toca un campo
+  de la ficha (RAM, almacenamiento, procesador, sistema operativo…), la ficha se actualiza en la misma transacción.
+- **`evento_interno` con versiones.** Es la ParteInterna del ER. Cambiar el precio o las notas crea una versión
+  nueva con motivo; la anterior se conserva (RNF-03).
+- **`correccion_dato_personal`.** Ver la entrada de privacidad más abajo.
+
+Reglas aprobadas por el dueño:
+
+- Un equipo tiene como máximo un servicio abierto (sin Entrega) a la vez.
+- Un servicio ya terminado puede registrarse de una vez, con todas sus etapas: el técnico muchas veces anota después
+  de trabajar.
+- Los cambios de componente solo se registran dentro de un servicio.
+- Confirmar un alta exige "lo que busca el cliente" y abre el primer servicio en Ingreso (cambio incompatible del
+  endpoint de confirmación). En el alta que hace el admin es opcional. El cliente no lo escribe en su alta.
+- Se puede corregir: las etapas de un servicio, los cambios de componente y los datos del equipo y su ficha. No se
+  corrigen alta, confirmación, rechazo, baja ni otra corrección. Editar un equipo activo es una corrección.
+- El cliente ve el motivo y la versión anterior de cada corrección: es la historia de su propio equipo. La parte
+  interna no la ve nunca.
+- Todas las evidencias son visibles para el cliente. Un adjunto interno, si algún día hace falta, irá en otra tabla.
+- La foto de la ficha la sube solo el admin en esta fase.
+- **Precio en pesos colombianos, entero** (sin decimales), como en Moss Taste.
+
+## 2026-12-19: la parte interna vive aparte (RNF-02)
+
+Notas internas, precio y tiempo invertido van en `evento_interno`, nunca en una tabla o un DTO que vea el cliente.
+No basta con ocultarlos en pantalla; se protegen en cuatro capas:
+
+1. Tabla propia, sin ninguna relación desde `Evento` o `Equipo`: nadie puede traerla por error al consultar un evento.
+2. Filtro global que solo la deja ver con alcance `Total`: una consulta hecha como cliente sale vacía.
+3. Endpoints y DTOs propios, solo para el admin; los DTOs del cliente no tienen esas propiedades.
+4. Una prueba que llama como cliente a **todas** las rutas de la API con valores centinela en la parte interna y
+   falla si alguno aparece. Si alguien agrega una ruta sin decirle a la prueba cómo llamarla, la prueba también falla.
+
+## 2026-12-19: los adjuntos se guardan en PostgreSQL
+
+`adjunto` guarda el archivo en una columna `bytea`, detrás de una interfaz (`IAlmacenAdjuntos`).
+
+- **Aislamiento:** pasa por los mismos filtros globales; la regla "el aislamiento vive solo en `VitaeDbContext`"
+  sigue siendo cierta. Con archivos en disco habría un segundo camino de acceso que proteger aparte.
+- **Consistencia:** el archivo se guarda en la misma transacción que la evidencia, lo protegen los mismos triggers y
+  queda en un solo respaldo.
+- **Volumen estimado** (no medido): 1 a 2 GB por año para un técnico independiente, ya comprimido.
+- Descartados: disco (volúmenes, respaldos y permisos por separado) y almacenamiento externo (dependencia, costo y
+  credenciales desde ya). Con la interfaz, mover los archivos en la Fase 6 no toca los controladores.
+
+Límites (configurables): 10 MB por archivo, 20 evidencias por servicio, 2048 px por el lado largo y 40 megapíxeles
+por imagen. Tipos validados por los primeros bytes, nunca por la extensión ni por el `Content-Type` del navegador:
+fotos y capturas en JPEG, PNG o WebP (se vuelven a codificar: fotos en JPEG, capturas en PNG, siempre sin metadatos,
+porque el GPS del EXIF revela dónde está el cliente), PDF tal cual y texto UTF-8 comprimido con Brotli. Prohibidos SVG,
+HTML, ejecutables, ZIP y Office. No hay antivirus: lo mitigan la lista blanca y la recodificación.
+
+Librería de imágenes: **SkiaSharp 4.159.0** con **SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0**, ambas MIT.
+Se descarta SixLabors.ImageSharp 4.1.4: su licencia (Six Labors Split License) es Apache 2.0 solo bajo condiciones
+(software open source o ingresos menores a 1 millón de dólares al año) y la licencia del repo sigue por decidir.
+Hay que verificar que SkiaSharp funcione en la imagen Docker (`aspnet:10.0`, Debian) y en la CI (Ubuntu).
+
+## 2026-12-19: número de orden con una secuencia global
+
+`servicio.numero_orden` sale de una secuencia de PostgreSQL que empieza en 1. Puede dejar huecos si una transacción
+falla; se acepta porque una orden de servicio no es una factura. Si el dueño quiere seguir la numeración de un
+talonario en papel, se cambia con `ALTER SEQUENCE … RESTART` antes de tener datos reales.
+
+## 2026-12-19: el historial reemplaza a `/eventos` (cambio incompatible)
+
+`GET /api/equipos/{id}/historial` lista la línea de vida en orden cronológico (del más antiguo al más reciente),
+paginada con la misma `Paginacion` de los listados (20 por defecto, máximo 100). Cada evento trae su detalle y el
+mismo DTO sirve a los dos roles, porque no tiene ningún campo interno. Reemplaza a `GET /api/equipos/{id}/eventos`.
+Resuelve el pendiente "paginar los eventos de un equipo".
+
+## 2026-12-19: "asignado a" sale de las versiones guardadas
+
+Las versiones anteriores y nuevas que guardan las correcciones y las confirmaciones son inmutables. Si guardaran el
+"asignado a" de la ficha (puede ser el nombre de una persona), la Fase 5 no podría borrarlo. Desde la Fase 3 ese campo
+no entra en las versiones: su cambio queda en `correccion_dato_personal` (corrección, campo, valor anterior y nuevo),
+la única tabla del historial que la Fase 5 podrá anonimizar. Las versiones de confirmaciones de la Fase 2 solo existen
+en desarrollo y pruebas, así que la migración las limpia.
+
+## 2026-12-19: el traslado entre empresas va en la Fase 5
+
+El ER tiene el evento Traslado, pero RF-10 a RF-14 no lo piden. Implica decidir qué parte del historial ve la empresa
+nueva y cuál deja de ver la anterior. Va en la Fase 5 (RF-20, "Legal y pulido"), como dice el mapa.
