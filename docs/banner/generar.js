@@ -151,14 +151,17 @@ function texto(cadena, x, base, tam) {
 }
 
 // ---- Contenido: fuente de verdad del progreso (actualizar al cerrar cada fase) ----
-const version = '0.1.0';
+const version = '0.2.0';
+// Mapa del proyecto: el MVP son las fases 1 a 6; la 7 y la 8 son extensiones.
 const fases = [
-  ['Fase 1', 'Autenticación, roles y aislamiento', 'OK'],
-  ['Fase 2', 'Por definir', 'PENDIENTE'],
-  ['Fase 3', 'Historial y eventos', 'PENDIENTE'],
-  ['Fase 4', 'Informes PDF', 'PENDIENTE'],
-  ['Fase 5', 'Privacidad, Ley 1581', 'PENDIENTE'],
-  ['Fase 6', 'Frontend', 'PENDIENTE'],
+  ['Fase 1', 'Base y acceso', 'OK'],
+  ['Fase 2', 'Inventario', 'OK'],
+  ['Fase 3', 'Historial', 'PENDIENTE'],
+  ['Fase 4', 'Vistas y PDF', 'PENDIENTE'],
+  ['Fase 5', 'Legal y pulido', 'PENDIENTE'],
+  ['Fase 6', 'Publicación', 'PENDIENTE'],
+  ['Fase 7', 'Reportes en Power BI', 'PENDIENTE'],
+  ['Fase 8', 'Automatizaciones con n8n', 'PENDIENTE'],
 ];
 const hechas = fases.filter((f) => f[2] === 'OK').length;
 
@@ -172,44 +175,46 @@ poner(BLANCO, texto('Vitae Tech', MARGEN, 182, 128));
 poner(AMARILLO, texto('La hoja de vida de cada equipo de cómputo', MARGEN, 232, 34));
 
 const TAM = 30, columnas = 52;
-let base = 300;
+let base = 296;
 for (const [fase, nombre, estado] of fases) {
   const izquierda = `${fase}  ${nombre} `;
   const puntos = '.'.repeat(columnas - izquierda.length - estado.length - 1);
   const t = poner(GRIS, texto(izquierda + puntos + ' ', MARGEN, base, TAM));
   poner(estado === 'OK' ? BLANCO : GRIS, texto(estado, MARGEN + t.ancho, base, TAM));
-  base += 38;
+  base += 33;
 }
 
 // Detalle de la fase en curso: solo lo verificado
 const detalle = [
-  ['Login y refresh rotativo', 'OK'],
-  ['Roles admin y cliente', 'OK'],
-  ['Aislamiento por empresa', 'OK'],
-  ['Pruebas de integración', 'OK'],
-  ['Docker Compose', 'OK'],
+  ['Ficha técnica', 'OK'],
+  ['Alta y revisión del admin', 'OK'],
+  ['Línea de vida protegida', 'OK'],
+  ['Invitaciones de un uso', 'OK'],
+  ['Límite de intentos', 'OK'],
+  ['Etiqueta de activo con QR', 'OK'],
 ];
-const CAJA = { x: 752, y: 268, w: 472, h: 236 };
+const CAJA = { x: 752, y: 268, w: 472, h: 244 };
 let marco = '';
 for (const m of [0, 7]) marco += `<rect x="${CAJA.x + m}" y="${CAJA.y + m}" width="${CAJA.w - 2 * m}" height="${CAJA.h - 2 * m}" fill="none" stroke="${GRIS}" stroke-width="2"/>`;
-const tituloCaja = texto(' Fase 1 en detalle ', 0, 0, 26);
+const enDetalle = ` Fase ${hechas} en detalle `;
+const tituloCaja = texto(enDetalle, 0, 0, 26);
 const xTitulo = CAJA.x + (CAJA.w - tituloCaja.ancho) / 2;
 marco += `<rect x="${n(xTitulo)}" y="${CAJA.y - 12}" width="${n(tituloCaja.ancho)}" height="26" fill="${AZUL}"/>`;
-poner(BLANCO, texto(' Fase 1 en detalle ', xTitulo, CAJA.y + 8, 26));
-let baseD = CAJA.y + 62;
+poner(BLANCO, texto(enDetalle, xTitulo, CAJA.y + 8, 26));
+let baseD = CAJA.y + 58;
 for (const [nombre, estado] of detalle) {
   const cols = 34;
   const izq = nombre + ' ';
   const t = poner(GRIS, texto(izq + '.'.repeat(cols - izq.length - estado.length - 1) + ' ', CAJA.x + 32, baseD, 26));
   poner(BLANCO, texto(estado, CAJA.x + 32 + t.ancho, baseD, 26));
-  baseD += 36;
+  baseD += 33;
 }
 
 const BARRA = 52;
 const pie = texto(`Fase ${hechas} de ${fases.length} completa. Backend en .NET 10 con PostgreSQL 17.`, MARGEN, ALTO - 17, 30);
 capas[AZUL] += pie.d;
 
-const titulo = `Vitae Tech v${version}. Progreso: ${fases.map((f) => `${f[0]}, ${f[1]}: ${f[2] === 'OK' ? 'completa' : 'pendiente'}`).join('. ')}. Verificado en la fase 1: ${detalle.map((d) => d[0].toLowerCase()).join(', ')}.`;
+const titulo = `Vitae Tech v${version}. Progreso: ${fases.map((f) => `${f[0]}, ${f[1]}: ${f[2] === 'OK' ? 'completa' : 'pendiente'}`).join('. ')}. Verificado en la fase ${hechas}: ${detalle.map((d) => d[0][0].toLowerCase() + d[0].slice(1)).join(', ')}.`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}" viewBox="0 0 ${ANCHO} ${ALTO}" role="img" aria-labelledby="titulo">
 <title id="titulo">${titulo}</title>
 <defs>${[...defs].map(([g, d]) => `<path id="g${g}" d="${d}"/>`).join('')}</defs>
