@@ -6,6 +6,43 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-19
+
+Fase 2 de 8: inventario. Solo backend. El MVP son las fases 1 a 6; la 7 (Power BI) y la 8 (n8n) son extensiones.
+
+### Cambios incompatibles
+
+- Se eliminan `PUT /api/equipos/{id}` y `DELETE /api/equipos/{id}`. El estado de un equipo solo cambia con eventos
+  (confirmación, rechazo, baja) y ningún equipo se borra.
+- El alta de equipos ya no recibe `estado`: lo que registra el admin entra activo y lo que registra el cliente,
+  pendiente. Una empresa inexistente o ajena en el alta responde 404.
+- `GET /api/equipos`, `/api/empresas` y `/api/usuarios` responden `{elementos, pagina, tamano, total}` en lugar de un
+  arreglo, con `?pagina` (desde 1) y `?tamano` (20 por defecto, máximo 100).
+- Nueva variable obligatoria fuera de Development: `App__UrlFrontend`, la dirección pública del frontend. En
+  Production la API no arranca si falta o apunta a `localhost`.
+
+### Agregado
+
+- Ficha técnica de cada equipo, tipo de equipo y código interno para los que no tienen serial. Rechazo de valores que
+  parecen claves de licencia o contraseñas.
+- Alta de equipos por el cliente, que quedan pendientes; `POST /api/equipos/{id}/confirmacion` (exige la ficha completa
+  y permite corregir los datos), `/rechazo` y `/baja`, con motivo. Estado nuevo `rechazado`.
+- Línea de vida del equipo: eventos de alta, confirmación, rechazo y baja con fecha, autor y rol
+  (`GET /api/equipos/{id}/eventos`). La confirmación guarda la versión anterior de los datos.
+- Protección en PostgreSQL: los eventos no se editan ni se borran, y los equipos y sus fichas no se borran.
+- Control de concurrencia: si el equipo cambió al mismo tiempo, la confirmación, el rechazo o la baja responden 409.
+- Invitaciones de un solo uso para que el cliente cree su contraseña (`POST /api/usuarios/{id}/invitacion` y
+  `POST /api/invitaciones/aceptar`). Vencen en 72 horas y un enlace nuevo anula el anterior. Un usuario puede crearse
+  sin contraseña.
+- Límite de intentos con respuesta 429 y `Retry-After`: login por correo + IP y por IP, renovación de sesión y
+  aceptación de invitaciones. Cupos configurables en `LimiteIntentos`.
+- Etiqueta de activo en SVG con QR (`GET /api/equipos/{id}/etiqueta`) y búsqueda por código
+  (`GET /api/equipos/codigo/{codigo}`). La etiqueta solo lleva el código VT, el serial o código interno y la dirección
+  de la ficha.
+- Filtro `?estado=` en el listado de equipos.
+- Migraciones que completan los datos existentes: cada equipo recibe su evento de alta.
+- Banner del README con el mapa de 8 fases.
+
 ## [0.1.0] - 2026-12-15
 
 Fase 1 de 6: autenticación, roles y aislamiento entre empresas. Solo backend.
@@ -29,5 +66,6 @@ Fase 1 de 6: autenticación, roles y aislamiento entre empresas. Solo backend.
 - README con el banner de progreso por fases y su generador (`docs/banner/generar.js`).
 - Registro de decisiones en `docs/decisiones.md`.
 
-[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.1.0...HEAD
+[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Sergio-Velandia/Vitae-Tech/releases/tag/v0.1.0
