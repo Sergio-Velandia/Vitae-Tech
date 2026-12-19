@@ -11,18 +11,23 @@ namespace VitaeTech.Api.Usuarios;
 /// <param name="Activo" example="true">Si es false, no puede iniciar sesión.</param>
 /// <param name="DatosBorradosEn">Fecha de borrado de datos personales; null si no aplica.</param>
 /// <param name="EmpresaIds">Empresas a las que pertenece (solo clientes).</param>
+/// <param name="TieneContrasena" example="true">Si es false, aún no ha definido su contraseña: genera un enlace de invitación.</param>
 public sealed record UsuarioDto(
-    Guid Id, string Nombre, string Correo, Rol Rol, bool Activo, DateTimeOffset? DatosBorradosEn, IReadOnlyList<Guid> EmpresaIds);
+    Guid Id, string Nombre, string Correo, Rol Rol, bool Activo, DateTimeOffset? DatosBorradosEn, IReadOnlyList<Guid> EmpresaIds,
+    bool TieneContrasena);
 
 /// <summary>Datos para crear un usuario. No hay registro público: solo el admin crea cuentas.</summary>
 /// <param name="Nombre" example="Laura Gómez (ficticia)">Nombre completo.</param>
 /// <param name="Correo" example="laura@trebol.example">Correo de inicio de sesión (único).</param>
-/// <param name="Contrasena" example="una-clave-larga-de-ejemplo">Contraseña inicial, mínimo 12 caracteres.</param>
+/// <param name="Contrasena" example="una-clave-larga-de-ejemplo">
+/// Opcional: contraseña inicial, mínimo 12 caracteres. Si no la envías, el usuario no puede entrar hasta que defina
+/// la suya con un enlace de invitación (POST /api/usuarios/{id}/invitacion).
+/// </param>
 /// <param name="Rol" example="cliente">"admin" o "cliente". Por defecto, "cliente".</param>
 public sealed record CrearUsuario(
     [Required, StringLength(200, MinimumLength = 2)] string Nombre,
     [Required, EmailAddress, MaxLength(254)] string Correo,
-    [Required, StringLength(200, MinimumLength = 12)] string Contrasena,
+    [StringLength(200, MinimumLength = 12)] string? Contrasena,
     Rol Rol = Rol.Cliente);
 
 /// <summary>Datos para actualizar un usuario. El rol no se cambia.</summary>
@@ -35,3 +40,15 @@ public sealed record ActualizarUsuario(
     [Required, EmailAddress, MaxLength(254)] string Correo,
     [Required] bool? Activo,
     [StringLength(200, MinimumLength = 12)] string? NuevaContrasena);
+
+/// <summary>Enlace de invitación recién generado. Cópialo y compártelo con el usuario: no se vuelve a mostrar.</summary>
+/// <param name="Enlace" example="https://app.vitaetech.example/invitacion#token=q8Zr4Yt0...">Enlace de un solo uso.</param>
+/// <param name="ExpiraEn">Vencimiento del enlace (UTC).</param>
+public sealed record InvitacionDto(string Enlace, DateTimeOffset ExpiraEn);
+
+/// <summary>Contraseña nueva con el token del enlace de invitación.</summary>
+/// <param name="Token" example="q8Zr4Yt0...">Valor que va después de "#token=" en el enlace.</param>
+/// <param name="Contrasena" example="una-clave-larga-de-ejemplo">Contraseña nueva, mínimo 12 caracteres.</param>
+public sealed record AceptarInvitacion(
+    [Required(ErrorMessage = "Falta el token del enlace."), MaxLength(200)] string Token,
+    [Required(ErrorMessage = "Escribe tu contraseña."), StringLength(200, MinimumLength = 12, ErrorMessage = "La contraseña debe tener al menos 12 caracteres.")] string Contrasena);

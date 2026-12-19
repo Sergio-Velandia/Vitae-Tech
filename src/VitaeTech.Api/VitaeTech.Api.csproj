@@ -18,6 +18,12 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
+    <PackageReference Include="Net.Codecrete.QrCodeGenerator" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- IBM Plex Mono 500 (OFL), el mismo archivo de Swagger: se incrusta en la etiqueta de activo. -->
+    <EmbeddedResource Include="wwwroot/swagger-ui/fuentes/ibm-plex-mono-500.woff2" LogicalName="VitaeTech.Api.ibm-plex-mono-500.woff2" />
   </ItemGroup>
 
 </Project>

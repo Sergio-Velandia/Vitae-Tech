@@ -1,7 +1,10 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
@@ -21,13 +24,18 @@ public sealed class UsuariosController(
     VitaeDbContext db,
     IPasswordHasher<Usuario> hasher,
     ServicioAutenticacion auth,
-    IContextoUsuario contexto) : ControllerBase
+    IContextoUsuario contexto,
+    IOptions<OpcionesInvitacion> opcionesInvitacion,
+    IOptions<OpcionesApp> opcionesApp,
+    TimeProvider reloj) : ControllerBase
 {
-    /// <summary>Lista todos los usuarios con sus empresas.</summary>
+    /// <summary>Lista todos los usuarios con sus empresas, por páginas.</summary>
+    /// <response code="400">Página o tamaño fuera de rango.</response>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<UsuarioDto>>(StatusCodes.Status200OK)]
-    public async Task<IReadOnlyList<UsuarioDto>> Listar(CancellationToken ct) =>
-        await Proyectar(db.Usuarios.AsNoTracking().OrderBy(u => u.Nombre)).ToListAsync(ct);
+    [ProducesResponseType<ListaPaginada<UsuarioDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ListaPaginada<UsuarioDto>> Listar([FromQuery] Paginacion paginacion, CancellationToken ct) =>
+        await Proyectar(db.Usuarios.AsNoTracking().OrderBy(u => u.Nombre).ThenBy(u => u.Id)).PaginarAsync(paginacion, ct);
 
     /// <summary>Obtiene un usuario por su id.</summary>
     /// <response code="404">No existe.</response>
@@ -41,6 +49,10 @@ public sealed class UsuariosController(
     }
 
     /// <summary>Crea un usuario (por defecto, cliente).</summary>
+    /// <remarks>
+    /// La contraseña es opcional. Sin ella, el usuario no puede entrar hasta que defina la suya con un enlace de
+    /// invitación (POST /api/usuarios/{id}/invitacion).
+    /// </remarks>
     /// <response code="201">Creado.</response>
     /// <response code="400">Datos no válidos.</response>
     /// <response code="409">Ya existe un usuario con ese correo.</response>
@@ -56,7 +68,11 @@ public sealed class UsuariosController(
             Correo = ServicioAutenticacion.NormalizarCorreo(datos.Correo),
             Rol = datos.Rol,
         };
-        usuario.HashContrasena = hasher.HashPassword(usuario, datos.Contrasena);
+        if (datos.Contrasena is not null)
+        {
+            usuario.HashContrasena = hasher.HashPassword(usuario, datos.Contrasena);
+        }
+
         db.Usuarios.Add(usuario);
 
         try
@@ -68,8 +84,68 @@ public sealed class UsuariosController(
             return CorreoDuplicado();
         }
 
-        var dto = new UsuarioDto(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, usuario.Activo, usuario.DatosBorradosEn, []);
+        var dto = new UsuarioDto(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, usuario.Activo, usuario.DatosBorradosEn, [],
+            usuario.HashContrasena.Length > 0);
         return CreatedAtAction(nameof(Obtener), new { id = usuario.Id }, dto);
+    }
+
+    /// <summary>Genera un enlace de invitación para que el usuario defina su contraseña (RF-04).</summary>
+    /// <remarks>
+    /// Vitae Tech no envía correos: copia el enlace y compártelo con el usuario. Sirve una sola vez y vence a las 72
+    /// horas (configurable). Generar uno nuevo anula los anteriores que no se hayan usado. También sirve para que
+    /// alguien que olvidó su contraseña defina una nueva. Un cliente debe pertenecer al menos a una empresa activa.
+    /// </remarks>
+    /// <response code="200">Enlace generado. No se vuelve a mostrar.</response>
+    /// <response code="404">No existe.</response>
+    /// <response code="409">El usuario está inactivo, o es un cliente sin empresas activas.</response>
+    [HttpPost("{id:guid}/invitacion")]
+    [ProducesResponseType<InvitacionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Invitar(Guid id, CancellationToken ct)
+    {
+        var usuario = await db.Usuarios.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, ct);
+        if (usuario is null)
+        {
+            return NoEncontrado();
+        }
+
+        if (!usuario.PuedeIniciarSesion)
+        {
+            return Problem(title: "Usuario inactivo", detail: "El usuario está inactivo. Actívalo antes de invitarlo.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (usuario.Rol == Rol.Cliente && !await db.Membresias.AnyAsync(m => m.UsuarioId == id && m.Empresa.Activa, ct))
+        {
+            return Problem(title: "Cliente sin empresa",
+                detail: "Asígnale al menos una empresa activa antes de invitarlo: sin empresa no vería ningún equipo.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        var ahora = reloj.GetUtcNow();
+        var opciones = opcionesInvitacion.Value;
+        var token = Base64UrlEncoder.Encode(RandomNumberGenerator.GetBytes(32));
+        var invitacion = new Invitacion
+        {
+            UsuarioId = id,
+            HashToken = ServicioTokens.Hashear(token),
+            CreadaPor = contexto.UsuarioId!.Value,
+            CreadaEn = ahora,
+            ExpiraEn = ahora.AddHours(opciones.HorasVigencia),
+        };
+
+        await using var transaccion = await db.Database.BeginTransactionAsync(ct);
+        await db.Invitaciones
+            .Where(i => i.UsuarioId == id && i.UsadaEn == null && i.AnuladaEn == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(i => i.AnuladaEn, ahora), ct);
+        db.Invitaciones.Add(invitacion);
+        await db.SaveChangesAsync(ct);
+        await transaccion.CommitAsync(ct);
+
+        // El enlace es un secreto de un solo uso: que ningún intermediario lo guarde en caché.
+        Response.Headers.CacheControl = "no-store";
+        return Ok(new InvitacionDto($"{opcionesApp.Value.UrlFrontend.TrimEnd('/')}/invitacion#token={token}", invitacion.ExpiraEn));
     }
 
     /// <summary>Actualiza nombre, correo, estado o contraseña de un usuario.</summary>
@@ -150,7 +226,8 @@ public sealed class UsuariosController(
     private static IQueryable<UsuarioDto> Proyectar(IQueryable<Usuario> consulta) =>
         consulta.Select(u => new UsuarioDto(
             u.Id, u.Nombre, u.Correo, u.Rol, u.Activo, u.DatosBorradosEn,
-            u.Membresias.OrderBy(m => m.EmpresaId).Select(m => m.EmpresaId).ToList()));
+            u.Membresias.OrderBy(m => m.EmpresaId).Select(m => m.EmpresaId).ToList(),
+            u.HashContrasena != ""));
 
     private ObjectResult NoEncontrado() =>
         Problem(title: "Usuario no encontrado", detail: "No existe un usuario con ese id.", statusCode: StatusCodes.Status404NotFound);

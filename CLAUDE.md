@@ -12,13 +12,17 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 - Decisiones importantes, con fecha y porqué: [docs/decisiones.md](docs/decisiones.md).
 - Datos de ejemplo siempre ficticios. Nada de datos personales reales en el repo ni en el historial.
 
-## Fases (6 en total)
+## Fases (8 en total; el MVP son las fases 1 a 6)
 
 | Fase | Qué | Estado |
 |---|---|---|
-| 1 | Autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
-| 2 | Por definir con el dueño (candidatos: ficha técnica, alta y QR) | pendiente |
-| 3–6 | Historial y eventos, informes PDF, privacidad (Ley 1581), frontend | pendientes |
+| 1 | Base y acceso: autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
+| 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
+| 3 | Historial: servicios por etapas y el resto de eventos | pendiente |
+| 4 | Vistas y PDF | pendiente |
+| 5 | Legal y pulido (Ley 1581) | pendiente |
+| 6 | Publicación | pendiente |
+| 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
 
 ## Stack
 
@@ -37,14 +41,17 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 
 | Carpeta | Componente C4 | Qué hay |
 |---|---|---|
-| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo y enums |
-| `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones, seed de desarrollo |
+| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH) y enums |
+| `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
-| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo, /me, emisión y validación de JWT |
-| `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías |
-| `src/VitaeTech.Api/Inventario` | Inventario | CRUD admin de equipos y consulta para clientes |
+| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo, /me, emisión y validación de JWT, límite de intentos |
+| `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
+| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, línea de vida y etiqueta de activo en SVG |
+| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres |
+| `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
 | `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
+| `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
 
 ## Reglas técnicas que no se rompen
 
@@ -104,7 +111,7 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 - Nada de logos ni nombres de fabricantes reales de BIOS: la pantalla de arranque solo dice "Vitae Tech".
 
 **Qué se aplica en cada fase.** Fase 1: solo C (banner del README con los checks como fuente de verdad del progreso,
-insignias y tema de Swagger). A y B se aplican en las fases que construyan sus piezas (ficha, etiqueta y línea de
+insignias y tema de Swagger). Fase 2: la etiqueta de activo de A. A y B se aplican en las fases que construyan sus piezas (ficha, etiqueta y línea de
 vida; orden de servicio e informes PDF).
 
 ### Paleta (tokens)
@@ -149,3 +156,13 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
   flechas "→" decorativas, hover que eleva cada tarjeta, emojis como iconos, degradados morados).
 - Verificar con capturas reales a 375, 768, 1024 y 1440 px antes de dar algo por terminado.
 - Interfaz en español; textos según la sección 7 de la guía (CTAs con verbo, errores con qué pasó y cómo arreglarlo).
+
+## Dónde quedamos
+
+Fase 2 (Inventario) cerrada como `v0.2.0`, con 133 pruebas en verde. Lo siguiente es planear la Fase 3 (Historial)
+con el dueño. Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
+
+- Fase 3: el primer servicio al confirmar un alta ("lo que busca el cliente"), la foto del equipo con los adjuntos y
+  revisar si se paginan los eventos.
+- Fase 5: borrado de datos personales (RF-21) anonimizando al usuario sin tocar eventos.
+- Fase 6: `ForwardedHeaders` detrás de un proxy para que el límite de intentos vea la IP real.

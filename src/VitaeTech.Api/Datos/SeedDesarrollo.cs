@@ -46,17 +46,48 @@ public static class SeedDesarrollo
             new Membresia { Usuario = laura, Empresa = patitas },
             new Membresia { Usuario = andres, Empresa = rojas });
 
+        // Fechas escalonadas para que la línea de vida tenga un orden creíble.
         var ahora = DateTimeOffset.UtcNow;
+        var alta = ahora.AddDays(-30);
+        var patitas2 = Equipo(patitas, admin, alta, "VT-PATI0002", TipoEquipo.Escritorio, "Lenovo", "ThinkCentre M70", "SN-PATI-0002", EstadoEquipo.DeBaja,
+            Ficha("Intel Core i3-10105", 8, TipoAlmacenamiento.Hdd, 1000, "Windows 10 Pro", "22H2", "Inventario de farmacia", "Bodega",
+                estadoFisico: EstadoFisico.Malo));
+        patitas2.Eventos.Add(new EventoBaja
+        {
+            Fecha = ahora.AddDays(-2),
+            AutorId = laura.Id,
+            RolAutor = Rol.Cliente,
+            Motivo = "Se reemplazó por un equipo nuevo; el disco duro presentaba fallas.",
+        });
+        var rojas2 = Equipo(rojas, andres, ahora.AddDays(-3), "VT-ROJA0002", TipoEquipo.Portatil, "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Rechazado,
+            Ficha("AMD Ryzen 5 7520U", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Home", "24H2", "Diseño gráfico", "Uso personal"));
+        rojas2.Eventos.Add(new EventoRechazo
+        {
+            Fecha = ahora.AddDays(-1),
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Motivo = "Duplicado: este portátil ya está registrado como VT-ROJA0001 (mismo serial).",
+        });
+
         db.Equipos.AddRange(
-            Equipo(trebol, admin, ahora, "VT-TREB0001", "portátil", "Lenovo", "ThinkPad T14", "SN-TREB-0001", EstadoEquipo.Activo),
-            Equipo(trebol, admin, ahora, "VT-TREB0002", "escritorio", "HP", "ProDesk 400", "SN-TREB-0002", EstadoEquipo.Activo),
-            Equipo(trebol, admin, ahora, "VT-TREB0003", "impresora", "Epson", "EcoTank L3250", "SN-TREB-0003", EstadoEquipo.Pendiente),
-            Equipo(patitas, admin, ahora, "VT-PATI0001", "portátil", "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo),
-            Equipo(patitas, admin, ahora, "VT-PATI0002", "escritorio", "Lenovo", "ThinkCentre M70", "SN-PATI-0002", EstadoEquipo.DeBaja),
-            Equipo(rojas, admin, ahora, "VT-ROJA0001", "portátil", "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Activo));
+            Equipo(trebol, admin, alta, "VT-TREB0001", TipoEquipo.Portatil, "Lenovo", "ThinkPad T14", "SN-TREB-0001", EstadoEquipo.Activo,
+                Ficha("Intel Core i5-1235U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Contabilidad", "Área de contabilidad",
+                    ubicacion: "Oficina principal", licenciasAlDia: true)),
+            Equipo(trebol, admin, alta, "VT-TREB0002", TipoEquipo.Escritorio, "HP", "ProDesk 400", "SN-TREB-0002", EstadoEquipo.Activo,
+                Ficha("Intel Core i3-10100", 8, TipoAlmacenamiento.Ssd, 256, "Windows 10 Pro", "22H2", "Caja y facturación", "Caja",
+                    ubicacion: "Mostrador", licenciasAlDia: true)),
+            Equipo(trebol, laura, ahora.AddDays(-1), "VT-TREB0003", TipoEquipo.TodoEnUno, "HP", "ProOne 440 G9", null, EstadoEquipo.Pendiente,
+                Ficha("Intel Core i5-12500T", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Pro", "23H2", "Recepción", "Recepción"),
+                codigoInterno: "TREB-RECEP-01"),
+            Equipo(patitas, admin, alta, "VT-PATI0001", TipoEquipo.Portatil, "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo,
+                Ficha("Intel Core i5-1335U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Historias clínicas veterinarias", "Consultorio")),
+            patitas2,
+            Equipo(rojas, admin, alta, "VT-ROJA0001", TipoEquipo.Portatil, "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Activo,
+                Ficha("AMD Ryzen 5 7520U", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Home", "24H2", "Diseño gráfico", "Uso personal")),
+            rojas2);
 
         await db.SaveChangesAsync();
-        log.LogInformation("Seed de desarrollo aplicado: 1 admin, 3 empresas, 2 clientes y 6 equipos (todo ficticio)");
+        log.LogInformation("Seed de desarrollo aplicado: 1 admin, 3 empresas, 2 clientes y 7 equipos con sus eventos (todo ficticio)");
     }
 
     private static Usuario Usuario(IPasswordHasher<Usuario> hasher, string nombre, string correo, string contrasena, Rol rol)
@@ -66,8 +97,9 @@ public static class SeedDesarrollo
         return usuario;
     }
 
-    private static Equipo Equipo(Empresa empresa, Usuario admin, DateTimeOffset ahora, string qr, string tipo, string marca,
-        string modelo, string serial, EstadoEquipo estado) =>
+    /// <summary>Un equipo con su evento de alta, firmado por quien lo registró.</summary>
+    private static Equipo Equipo(Empresa empresa, Usuario registradoPor, DateTimeOffset fecha, string qr, TipoEquipo tipo, string marca,
+        string modelo, string? serial, EstadoEquipo estado, FichaTecnica ficha, string? codigoInterno = null) =>
         new()
         {
             Empresa = empresa,
@@ -76,8 +108,29 @@ public static class SeedDesarrollo
             Marca = marca,
             Modelo = modelo,
             Serial = serial,
+            CodigoInterno = codigoInterno,
             Estado = estado,
-            RegistradoPor = admin.Id,
-            RegistradoEn = ahora,
+            RegistradoPor = registradoPor.Id,
+            RegistradoEn = fecha,
+            Ficha = ficha,
+            Eventos = { new EventoAlta { Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol } },
+        };
+
+    private static FichaTecnica Ficha(string procesador, int ramGb, TipoAlmacenamiento almacenamiento, int almacenamientoGb,
+        string sistemaOperativo, string versionSo, string usoPrincipal, string asignadoA, string? ubicacion = null,
+        bool? licenciasAlDia = null, EstadoFisico estadoFisico = EstadoFisico.Bueno) =>
+        new()
+        {
+            Procesador = procesador,
+            RamGb = ramGb,
+            AlmacenamientoTipo = almacenamiento,
+            AlmacenamientoGb = almacenamientoGb,
+            SistemaOperativo = sistemaOperativo,
+            VersionSo = versionSo,
+            UsoPrincipal = usoPrincipal,
+            AsignadoA = asignadoA,
+            Ubicacion = ubicacion,
+            LicenciasAlDia = licenciasAlDia,
+            EstadoFisico = estadoFisico,
         };
 }

@@ -123,3 +123,160 @@ En la ficha, la línea de vida lista los eventos y solo el servicio en curso des
 - `Servicio` necesita un número de orden consecutivo (`numero_orden`, único y asignado por la base con una secuencia)
   para imprimirlo en rojo en la orden de servicio.
 - La firma del cliente al recibir el equipo puede guardarse como una `Evidencia` de tipo firma.
+
+## 2026-12-16: las fases siguen el mapa del proyecto (8 fases)
+
+El mapa del proyecto define ocho fases después de la planeación: 1 Base y acceso, 2 Inventario, 3 Historial,
+4 Vistas y PDF, 5 Legal y pulido, 6 Publicación, 7 Reportes en Power BI y 8 Automatizaciones con n8n. El README,
+el banner y CLAUDE.md usaban seis fases con otros nombres; se alinean al mapa. El MVP que se sustenta como trabajo de
+grado son las fases 1 a 6; la 7 y la 8 son extensiones posteriores.
+
+## 2026-12-16: estado `rechazado` para equipos
+
+El admin puede rechazar un equipo pendiente (RF-08). Se agrega el estado `rechazado` en lugar de reutilizar
+`de_baja`: "de baja" significa que el equipo existió y se retiró; un rechazo suele ser un registro duplicado o con
+datos que no se pudieron verificar. Un equipo rechazado no se borra (RNF-03) y conserva sus eventos.
+
+## 2026-12-16: eventos `confirmacion` y `rechazo` (ampliación del ER)
+
+El ER define los eventos Alta, Servicio, CambioComponente, Traslado, Correccion y Baja. La revisión del admin (RF-08)
+también debe quedar en la línea de vida con autor y fecha, así que se agregan dos tipos: `confirmacion` (puede
+guardar la versión anterior de los datos si el admin los corrigió al confirmar) y `rechazo` (con motivo
+obligatorio). En la Fase 2 la tabla `evento` solo tiene los tipos `alta`, `confirmacion`, `rechazo` y `baja`; los
+demás llegan en la Fase 3.
+
+## 2026-12-16: los datos de un equipo no se editan libremente
+
+El `PUT /api/equipos/{id}` de la Fase 1 permitía cambiar cualquier dato, incluido el estado, sin dejar rastro. Desde
+la Fase 2 el estado solo cambia con eventos (alta, confirmación, rechazo, baja). Las correcciones de un equipo
+pendiente se hacen al confirmarlo. Editar un equipo activo espera a la Fase 3, como evento de corrección o de cambio
+de componente.
+
+## 2026-12-16: librerías de la etiqueta QR
+
+- **Net.Codecrete.QrCodeGenerator** (MIT, sin dependencias) para generar el QR. Entrega la matriz de módulos y la
+  etiqueta SVG se dibuja a mano con el estilo de la etiqueta de activo.
+- **ZXing.Net** solo en el proyecto de pruebas, para decodificar el QR generado y comprobar su contenido.
+- Formato SVG: vectorial, nítido al imprimir a cualquier tamaño y liviano. El PDF queda para la Fase 4.
+
+## 2026-12-16: privacidad del campo "usuario o área asignada"
+
+La ficha pide a quién está asignado el equipo. Puede terminar guardando el nombre de una persona (dato personal,
+Ley 1581). Se deja como texto libre y la documentación sugiere escribir el área o el cargo, no el nombre. Queda
+pendiente para la Fase 5 (legal): aviso, autorización y borrado a solicitud.
+
+## 2026-12-16: pendientes para la Fase 3
+
+- **Lo que busca el cliente** (obligatorio en la ficha del mapa, "primera visita") se guarda como el primer servicio
+  del historial. El evento `servicio` llega en la Fase 3: ahí, confirmar un alta pedirá registrar ese primer
+  servicio.
+- **La foto del equipo** (opcional en la ficha) necesita adjuntos. Llega en la Fase 3 con la evidencia y el límite
+  y la compresión de archivos (RNF-11).
+- **Paginar los eventos de un equipo.** En la Fase 2 `GET /api/equipos/{id}/eventos` devuelve la lista completa
+  porque un equipo tiene pocos eventos. Con los servicios de la Fase 3 la línea de vida crece: revisar si se pagina.
+
+## 2026-12-16: el historial también se protege en PostgreSQL
+
+RNF-03 no depende solo de que la API no tenga un DELETE. La migración `Eventos` agrega triggers que rechazan
+modificar o borrar filas de `evento` y borrar filas de `equipo` y `ficha_tecnica`, con el error `restrict_violation`.
+Así el historial se conserva aunque alguien se conecte directo a la base. Los equipos que ya existían recibieron su
+evento de alta, y los que ya estaban de baja, un evento de baja que dice que no se guardó el motivo ni quién la hizo.
+
+## 2026-12-16: pendiente para la Fase 5, borrado de datos personales
+
+El borrado de datos personales a solicitud del titular (RF-21, Ley 1581) debe **anonimizar** al usuario: reemplazar su
+nombre, correo y demás datos personales, y marcar `datos_borrados_en`. No borra la fila del usuario ni toca sus
+eventos: los eventos siguen apuntando al mismo `autor_id`, que pasa a mostrar un nombre anónimo. El diseño de esa
+fase debe tener en cuenta los triggers de la entrada anterior: no se puede reescribir ni borrar un evento, así que
+ningún dato personal debe vivir dentro de un evento (por ejemplo, en el motivo o en la versión anterior de una
+confirmación) sin un plan para tratarlo.
+
+## 2026-12-16: el login trata igual a un usuario sin contraseña y a un correo inexistente
+
+Un usuario creado sin contraseña (espera su invitación) no tiene hash. Si el login simplemente fallara al no
+encontrar hash, respondería más rápido que con una contraseña incorrecta: verificar un hash PBKDF2 tarda a propósito.
+Esa diferencia de tiempo delataría qué correos tienen una invitación pendiente. Por eso el login, en ese caso,
+verifica la contraseña contra un hash señuelo, igual que cuando el correo no existe, y responde el mismo 401.
+
+No hay prueba automática de los tiempos: las pruebas que miden tiempos de respuesta son inestables (dependen de la
+carga de la máquina y del runner de CI) y darían falsos fallos. Lo que sí se prueba es el comportamiento: mismo 401
+y mismo mensaje.
+
+## 2026-12-16: la URL de los enlaces de invitación se exige al arrancar
+
+`Invitaciones:UrlApp` solo trae valor en Development (`http://localhost:5173`). En cualquier otro entorno llega por la
+variable `Invitaciones__UrlApp`. Si falta o no es una dirección http o https, la API no arranca. En Production
+tampoco arranca si apunta a localhost o a una IP de loopback: los enlaces no abrirían en el equipo del cliente.
+
+## 2026-12-16: la recuperación de contraseña por enlace del admin es temporal
+
+Hoy, si alguien olvida su contraseña, el admin genera un enlace de invitación nuevo y se lo comparte (Vitae Tech no
+envía correos). Es una solución temporal: la recuperación por correo, en la que el usuario la pide sin pasar por el
+técnico, llega con las automatizaciones de n8n (Fase 8).
+
+## 2026-12-16: límite de intentos por IP, con el limitador de ASP.NET Core
+
+> Reemplazada para el login por la entrada "el login se limita por correo + IP y por IP". El pendiente de la Fase 6
+> sigue vigente.
+
+Login, renovación de sesión y aceptar invitación admiten 5 peticiones por minuto por IP, cada ruta con su propio
+cupo (configurable en `LimiteIntentos`). Al pasarse, 429 con `Retry-After`. Se usa el limitador que trae ASP.NET
+Core, sin paquetes nuevos; los cupos viven en memoria, lo que basta con una sola instancia de la API.
+
+Pendiente para la Fase 6 (publicación): detrás de un proxy inverso todas las peticiones llegan con la IP del proxy y
+compartirían un solo cupo. Al publicar hay que configurar `ForwardedHeaders` con la IP del proxy de confianza, para
+que el límite use la IP real del cliente sin creerle a cualquier cabecera `X-Forwarded-For`.
+
+## 2026-12-16: los listados van por páginas (cambio incompatible)
+
+`GET /api/equipos`, `/api/empresas` y `/api/usuarios` responden `{elementos, pagina, tamano, total}` en lugar de
+un arreglo, con `?pagina` (desde 1) y `?tamano` (20 por defecto, máximo 100). Rompe a cualquier cliente que
+esperara un arreglo; como el frontend aún no existe, es el momento de hacerlo. Las listas acotadas a un recurso
+(membresías de un usuario, eventos de un equipo) no se paginan.
+
+## 2026-12-16: el login se limita por correo + IP y por IP (oficinas detrás de NAT)
+
+En las oficinas de los clientes varios computadores salen a internet con la misma IP pública (NAT). Con un solo
+límite de 5 intentos por minuto por IP, una persona que se equivoca de clave bloquearía el login de toda la oficina.
+Por eso el login tiene dos límites combinados; basta con que uno se agote para responder 429:
+
+- **Por correo + IP: 5 por minuto.** Frena a quien prueba claves contra una cuenta. Los demás correos de la misma
+  oficina no se ven afectados.
+- **Solo por IP: 30 por minuto.** Frena a quien prueba muchas cuentas desde un mismo lugar; deja margen para una
+  oficina entera que entra a la misma hora.
+
+La renovación de sesión tiene su propio límite, más alto (60 por minuto por IP), porque es tráfico de la propia app.
+Aceptar invitación sigue en 5 por minuto por IP. Todos los cupos se configuran en `LimiteIntentos`.
+
+El límite del login se aplica dentro de la acción y no en el middleware, porque necesita el correo, que viene en el
+cuerpo de la petición. Las tres rutas responden igual al pasarse: 429, `Retry-After` y el mismo mensaje.
+
+El cupo se recupera solo al terminar la ventana de 60 segundos. No hay prueba automática de esa recuperación:
+habría que esperar el minuto completo o simular el reloj del limitador.
+
+## 2026-12-16: etiqueta de activo en SVG, con fuentes livianas
+
+`GET /api/equipos/{id}/etiqueta` devuelve una placa plateada de 60 × 30 mm (concepto A) con el QR, el código VT y el
+serial, o el código interno si no hay serial. No lleva ningún otro dato: ni empresa, ni ficha, ni marca o modelo. La
+etiqueta va pegada al equipo y cualquiera puede leerla.
+
+- **Fuentes.** Se reutilizan los woff2 que ya usa Swagger, con sus licencias OFL al lado. Los textos fijos ("Vitae
+  Tech", "Activo inventariado") van convertidos a trazos una sola vez con `docs/etiqueta/generar-trazos.js`, que lee
+  la Instrument Sans variable en su peso por defecto (400). Solo se incrusta IBM Plex Mono 500, subconjunto latino,
+  para el código VT y el serial. Cada etiqueta pesa unos 32 KB.
+- **QR.** Codifica `{UrlApp}/equipos/{códigoVT}` con corrección de errores Q (25 %), para que siga leyéndose con la
+  etiqueta algo rayada. La página del frontend pide sesión y consulta `GET /api/equipos/codigo/{código}`, que respeta
+  el rol: un cliente recibe 404 para un equipo ajeno. `UrlApp` es la misma variable de las invitaciones.
+- **Solo equipos activos.** Un equipo pendiente, rechazado o de baja no tiene etiqueta (409).
+- **Textos largos.** El código y el serial se achican para caber en la columna y, si aun así no caben, se recortan
+  con "…". La fuente es monoespaciada, así que el ancho se calcula exacto.
+- **Seguridad.** El SVG se arma con un generador XML que escapa los datos del equipo, y se sirve con
+  `Content-Security-Policy: default-src 'none'`. Si alguien lo abre directamente en el navegador, no puede ejecutar
+  nada ni cargar recursos externos.
+
+## 2026-12-16: la dirección del frontend pasa a `App:UrlFrontend`
+
+`Invitaciones:UrlApp` se renombra a `App:UrlFrontend` (variable `App__UrlFrontend`), porque ya no la usan solo las
+invitaciones: también el QR de la etiqueta. Las reglas de las entradas anteriores siguen igual: solo Development
+trae valor, fuera de Development es obligatoria y en Production no puede apuntar a localhost. `Invitaciones` queda
+solo con `HorasVigencia`.

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
 
@@ -11,7 +12,7 @@ namespace VitaeTech.Api.Autenticacion;
 [Route("api/auth")]
 [Tags("Autenticación")]
 [Produces("application/json")]
-public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbContext db) : ControllerBase
+public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbContext db, LimitadorLogin limitador) : ControllerBase
 {
     private const string MensajeCredenciales = "El correo o la contraseña no son correctos.";
 
@@ -23,12 +24,24 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// </remarks>
     /// <response code="200">Sesión iniciada.</response>
     /// <response code="401">Credenciales no válidas.</response>
+    /// <response code="429">
+    /// Demasiados intentos con ese correo desde la misma IP (5 por minuto), o con cualquier correo desde la misma IP
+    /// (30 por minuto). Espera los segundos que indica Retry-After.
+    /// </response>
     [HttpPost("login")]
     [AllowAnonymous]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<RespuestaTokens>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> IniciarSesion(SolicitudLogin solicitud, CancellationToken ct)
     {
+        using var intento = limitador.Intentar(LimiteIntentos.Ip(HttpContext), ServicioAutenticacion.NormalizarCorreo(solicitud.Correo));
+        if (!intento.IsAcquired)
+        {
+            await LimiteIntentos.ResponderRechazoAsync(HttpContext, intento);
+            return new EmptyResult();
+        }
+
         var respuesta = await auth.IniciarSesionAsync(solicitud.Correo, solicitud.Contrasena, ct);
         return respuesta is null
             ? Problem(title: "Credenciales no válidas", detail: MensajeCredenciales, statusCode: StatusCodes.Status401Unauthorized)
@@ -42,8 +55,11 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// </remarks>
     /// <response code="200">Sesión renovada.</response>
     /// <response code="401">Refresh token no válido, vencido o reusado.</response>
+    /// <response code="429">Demasiadas renovaciones desde la misma IP (60 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting(LimiteIntentos.PoliticaRenovacion)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<RespuestaTokens>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Renovar(SolicitudRenovacion solicitud, CancellationToken ct)

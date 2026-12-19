@@ -30,7 +30,7 @@ public sealed class DocumentacionTests(ApiFixture api)
         // Los enums se documentan con los mismos valores que la base de datos.
         var estados = raiz.GetProperty("components").GetProperty("schemas").GetProperty("EstadoEquipo")
             .GetProperty("enum").EnumerateArray().Select(e => e.GetString());
-        Assert.Equal(["pendiente", "activo", "de_baja"], estados);
+        Assert.Equal(["pendiente", "activo", "de_baja", "rechazado"], estados);
     }
 
     [Fact]

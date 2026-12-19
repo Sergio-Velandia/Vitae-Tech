@@ -84,14 +84,15 @@ public sealed class AislamientoTests(ApiFixture api)
     [Fact]
     public async Task Admin_ve_equipos_de_todas_las_empresas()
     {
-        var (_, equiposA) = await api.Datos.CrearEmpresaConEquiposAsync();
-        var (_, equiposB) = await api.Datos.CrearEmpresaConEquiposAsync();
-        var (_, equiposInactiva) = await api.Datos.CrearEmpresaConEquiposAsync(activa: false);
+        var (a, equiposA) = await api.Datos.CrearEmpresaConEquiposAsync();
+        var (b, equiposB) = await api.Datos.CrearEmpresaConEquiposAsync();
+        var (inactiva, equiposInactiva) = await api.Datos.CrearEmpresaConEquiposAsync(activa: false);
         var http = await api.ClienteComoAsync(api.Datos.Admin);
 
-        var vistos = (await ListarAsync(http)).Select(e => e.Id).ToHashSet();
-
-        Assert.All(equiposA.Concat(equiposB).Concat(equiposInactiva), e => Assert.Contains(e.Id, vistos));
+        // Por empresa: el listado completo va por páginas y la base de pruebas es compartida.
+        Assert.Equal(Ids(equiposA), (await ListarAsync(http, a.Id)).Select(e => e.Id).Order());
+        Assert.Equal(Ids(equiposB), (await ListarAsync(http, b.Id)).Select(e => e.Id).Order());
+        Assert.Equal(Ids(equiposInactiva), (await ListarAsync(http, inactiva.Id)).Select(e => e.Id).Order());
         Assert.Equal(HttpStatusCode.OK, (await http.GetAsync($"/api/equipos/{equiposB[0].Id}")).StatusCode);
     }
 
@@ -124,10 +125,10 @@ public sealed class AislamientoTests(ApiFixture api)
         Assert.Equal(0, await db.Empresas.CountAsync());
     }
 
-    private static async Task<List<EquipoDto>> ListarAsync(HttpClient http, Guid? empresaId = null)
+    private static async Task<IReadOnlyList<EquipoDto>> ListarAsync(HttpClient http, Guid? empresaId = null)
     {
         var ruta = empresaId is null ? "/api/equipos" : $"/api/equipos?empresaId={empresaId}";
-        return await (await http.GetAsync(ruta)).LeerAsync<List<EquipoDto>>();
+        return await (await http.GetAsync(ruta)).LeerElementosAsync<EquipoDto>();
     }
 
     private static IOrderedEnumerable<Guid> Ids(IEnumerable<VitaeTech.Api.Dominio.Equipo> equipos) =>

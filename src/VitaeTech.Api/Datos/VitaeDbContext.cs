@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Usuarios;
 
 namespace VitaeTech.Api.Datos;
 
@@ -16,7 +17,10 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<Usuario> Usuarios => Set<Usuario>();
     public DbSet<Membresia> Membresias => Set<Membresia>();
     public DbSet<Equipo> Equipos => Set<Equipo>();
+    public DbSet<FichaTecnica> Fichas => Set<FichaTecnica>();
+    public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Invitacion> Invitaciones => Set<Invitacion>();
 
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
     private AlcanceDatos Alcance => contextoUsuario.Alcance;
@@ -48,6 +52,20 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
             || (Alcance == AlcanceDatos.Empresas
                 && equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == equipo.EmpresaId)));
+
+        // La ficha sigue exactamente el criterio de su equipo.
+        modelBuilder.Entity<FichaTecnica>().HasQueryFilter(ficha =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && ficha.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == ficha.Equipo.EmpresaId)));
+
+        // Los eventos también siguen el criterio de su equipo.
+        modelBuilder.Entity<Evento>().HasQueryFilter(evento =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.Equipo.EmpresaId)));
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -55,5 +73,9 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         configurationBuilder.Properties<TipoEmpresa>().HaveConversion<ConvertidorEnumSnakeCase<TipoEmpresa>>().HaveMaxLength(20);
         configurationBuilder.Properties<Rol>().HaveConversion<ConvertidorEnumSnakeCase<Rol>>().HaveMaxLength(20);
         configurationBuilder.Properties<EstadoEquipo>().HaveConversion<ConvertidorEnumSnakeCase<EstadoEquipo>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoEquipo>().HaveConversion<ConvertidorEnumSnakeCase<TipoEquipo>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoAlmacenamiento>().HaveConversion<ConvertidorEnumSnakeCase<TipoAlmacenamiento>>().HaveMaxLength(20);
+        configurationBuilder.Properties<EstadoFisico>().HaveConversion<ConvertidorEnumSnakeCase<EstadoFisico>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoEvento>().HaveConversion<ConvertidorEnumSnakeCase<TipoEvento>>().HaveMaxLength(20);
     }
 }

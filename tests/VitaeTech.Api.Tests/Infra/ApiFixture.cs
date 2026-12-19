@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
@@ -16,6 +18,9 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>Clave JWT solo para pruebas (no es un secreto: no firma nada fuera de este proceso).</summary>
     public const string ClaveJwtPruebas = "clave-de-pruebas-de-vitae-tech-con-mas-de-32-caracteres";
 
+    /// <summary>Frontend ficticio de las invitaciones y del QR (se configura con "/" al final a propósito).</summary>
+    public const string UrlFrontend = "https://app.vitae.test";
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("vitae_pruebas")
         .Build();
@@ -23,6 +28,9 @@ public sealed class ApiFixture : IAsyncLifetime
     public WebApplicationFactory<Program> Fabrica { get; private set; } = null!;
     public string CadenaConexion { get; private set; } = null!;
     public DatosDePrueba Datos { get; private set; } = null!;
+
+    /// <summary>Retiene guardados concurrentes de un equipo (ver <see cref="BarreraDeGuardado"/>).</summary>
+    public BarreraDeGuardado Barrera { get; } = new();
 
     public async ValueTask InitializeAsync()
     {
@@ -36,6 +44,13 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("Jwt:Clave", ClaveJwtPruebas);
             web.UseSetting("BaseDatos:AplicarMigraciones", "true");
             web.UseSetting("Swagger:Habilitado", "true");
+            web.UseSetting("App:UrlFrontend", UrlFrontend + "/");
+            // Todas las pruebas comparten "IP" (TestServer no tiene); el límite real se prueba en LimiteIntentosTests.
+            foreach (var cupo in new[] { "LoginPorCorreoEIp", "LoginPorIp", "RenovacionPorIp", "InvitacionPorIp" })
+            {
+                web.UseSetting($"LimiteIntentos:{cupo}", "100000");
+            }
+            web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera)));
         });
 
         // Arranca la API (aplica las migraciones) antes de la primera prueba.

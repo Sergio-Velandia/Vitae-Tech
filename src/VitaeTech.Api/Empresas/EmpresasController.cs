@@ -17,13 +17,15 @@ namespace VitaeTech.Api.Empresas;
 [ProducesResponseType(StatusCodes.Status403Forbidden)]
 public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
 {
-    /// <summary>Lista todas las empresas, activas e inactivas.</summary>
+    /// <summary>Lista todas las empresas, activas e inactivas, por páginas.</summary>
+    /// <response code="400">Página o tamaño fuera de rango.</response>
     [HttpGet]
-    [ProducesResponseType<IReadOnlyList<EmpresaDto>>(StatusCodes.Status200OK)]
-    public async Task<IReadOnlyList<EmpresaDto>> Listar(CancellationToken ct) =>
-        await db.Empresas.AsNoTracking().OrderBy(e => e.Nombre)
+    [ProducesResponseType<ListaPaginada<EmpresaDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ListaPaginada<EmpresaDto>> Listar([FromQuery] Paginacion paginacion, CancellationToken ct) =>
+        await db.Empresas.AsNoTracking().OrderBy(e => e.Nombre).ThenBy(e => e.Id)
             .Select(e => new EmpresaDto(e.Id, e.Nombre, e.Tipo, e.Contacto, e.Activa))
-            .ToListAsync(ct);
+            .PaginarAsync(paginacion, ct);
 
     /// <summary>Obtiene una empresa por su id.</summary>
     /// <response code="404">No existe.</response>
