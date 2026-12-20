@@ -3,10 +3,10 @@ import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { BotonArranque, CursorArranque, EnlaceArranque, RecuadroArranque } from './RecuadroArranque.tsx'
 
-/** Las pantallas del sistema ocupan toda la vista; el recuadro queda arriba, donde se lee primero. */
+/** Las pantallas del sistema ocupan toda la vista, con el recuadro centrado y del alto de su contenido. */
 function PantallaSistema({ children }: { children: ReactNode }) {
   return (
-    <main id="contenido" className="flex min-h-dvh justify-center px-4 pt-[12vh] pb-10">
+    <main id="contenido" className="flex min-h-dvh items-center justify-center px-4 py-10">
       {children}
     </main>
   )
@@ -46,8 +46,8 @@ export function PantallaSinConexion({ alReintentar }: { alReintentar: () => void
         titulo="Sin conexión con el servidor"
         acciones={<BotonArranque alPulsar={alReintentar}>Reintentar</BotonArranque>}
       >
-        <p>Vitae Tech no recibió respuesta del servidor.</p>
-        <p>Revisa tu conexión a internet y vuelve a intentarlo.</p>
+        <p>Vitae Tech no recibió respuesta del servidor: puede que no haya internet o que el servidor no esté disponible.</p>
+        <p>Revisa tu conexión y vuelve a intentarlo en unos minutos.</p>
       </RecuadroArranque>
     </PantallaSistema>
   )

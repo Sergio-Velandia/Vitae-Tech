@@ -60,7 +60,15 @@ async function enviar(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
+/**
+ * 502, 503 y 504 los responde un intermediario (el proxy de Vite en desarrollo, el proxy inverso al publicar) cuando la
+ * API no contesta: para quien usa la app es lo mismo que no tener conexión. La API nunca los usa (su límite de intentos
+ * responde 429).
+ */
+const SIN_RESPUESTA_DE_LA_API = new Set([502, 503, 504])
+
 async function errorDe(respuesta: Response): Promise<Error> {
+  if (SIN_RESPUESTA_DE_LA_API.has(respuesta.status)) return new ErrorSinConexion()
   if (respuesta.status >= 500) return new ErrorDelSistema(respuesta.status)
   let problema: DetalleProblema = {}
   if (respuesta.headers.get('Content-Type')?.includes('json')) {

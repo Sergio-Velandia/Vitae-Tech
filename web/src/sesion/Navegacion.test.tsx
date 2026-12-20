@@ -27,6 +27,41 @@ describe('navegación con y sin sesión', () => {
     await waitFor(() => expect(direccion()).toBe('/equipos'))
   })
 
+  describe('al iniciar la aplicación', () => {
+    it('sin sesión (la renovación responde 401) va directo a iniciar sesión', async () => {
+      sinSesion()
+      const { direccion } = renderizarApp('/')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
+      expect(direccion()).toBe('/entrar')
+      expect(screen.queryByRole('heading', { name: 'El sistema tuvo un error' })).toBeNull()
+    })
+
+    it('con la API caída y sin red (fetch no obtiene respuesta) muestra sin conexión', async () => {
+      simularApi({ 'POST /api/auth/refresh': () => Promise.reject(new TypeError('Failed to fetch')) })
+      renderizarApp('/')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Sin conexión con el servidor' })).toBeTruthy()
+    })
+
+    it.each([502, 503, 504])('con la API caída detrás del proxy (%i) muestra sin conexión', async (status) => {
+      simularApi({ 'POST /api/auth/refresh': () => new Response('', { status }) })
+      renderizarApp('/')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Sin conexión con el servidor' })).toBeTruthy()
+    })
+
+    it.each([
+      [500, 'un error real de la API'],
+      [415, 'una respuesta que no corresponde (por ejemplo, una API desactualizada)'],
+    ])('con %i (%s) muestra el error del sistema', async (status) => {
+      simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error', status }, status) })
+      renderizarApp('/')
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'El sistema tuvo un error' })).toBeTruthy()
+    })
+  })
+
   it('sin conexión al cargar muestra el recuadro del sistema y reintenta', async () => {
     let intentos = 0
     simularApi({

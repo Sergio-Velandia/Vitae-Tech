@@ -74,9 +74,14 @@ describe('cliente de la API', () => {
     await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorSinConexion)
   })
 
-  it('un 5xx es ErrorDelSistema', async () => {
-    simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error' }, 503) })
+  it('un 500 de la API es ErrorDelSistema', async () => {
+    simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error' }, 500) })
     await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorDelSistema)
+  })
+
+  it.each([502, 503, 504])('un %i del proxy (la API no contesta) es ErrorSinConexion', async (status) => {
+    simularApi({ 'POST /api/auth/refresh': () => new Response('', { status }) })
+    await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorSinConexion)
   })
 
   it('un 429 trae los segundos de Retry-After', async () => {

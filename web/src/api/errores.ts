@@ -31,7 +31,10 @@ export class ErrorApi extends Error {
   }
 }
 
-/** No hubo respuesta: el servidor no está al alcance o no hay internet. Lo dice el recuadro de arranque. */
+/**
+ * No hubo respuesta de la API: no hay internet, o la API está caída y el proxy respondió 502, 503 o 504. Lo dice el
+ * recuadro de arranque.
+ */
 export class ErrorSinConexion extends Error {
   constructor() {
     super('No hubo respuesta del servidor.')
