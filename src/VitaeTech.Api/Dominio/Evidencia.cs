@@ -38,7 +38,10 @@ public class Adjunto
     /// <summary>"br" si el contenido va comprimido con Brotli (solo texto); nulo si va tal cual.</summary>
     public string? Codificacion { get; set; }
 
+    /// <summary>Bytes del archivo tal como se entrega (antes de comprimirlo, si se comprime).</summary>
     public int TamanoOriginal { get; set; }
+
+    /// <summary>Bytes de <see cref="Contenido"/>.</summary>
     public int TamanoGuardado { get; set; }
 
     /// <summary>SHA-256 de lo guardado, para comprobar que el archivo no se dañó.</summary>
