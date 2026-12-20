@@ -11,13 +11,19 @@ namespace VitaeTech.Api.Inventario;
 /// </summary>
 public static class DatosEquipo
 {
+    /// <summary>Clave de "asignado a" en el JSON de la ficha. Nunca entra en una versión guardada (Ley 1581).</summary>
+    public const string ClaveAsignadoA = "asignadoA";
+
     /// <summary>Como la API: camelCase y enums en snake_case. Los null se escriben (una corrección puede vaciar un campo).</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
     };
 
-    /// <summary>Identificación y ficha como JSON, para compararlas y guardar la versión anterior.</summary>
+    /// <summary>
+    /// Identificación y ficha como JSON, sin "asignado a", para compararlas y guardar la versión anterior. Ese dato
+    /// personal no entra en las versiones porque son inmutables y la Fase 5 debe poder borrarlo.
+    /// </summary>
     public static string Instantanea(Equipo e) => new JsonObject
     {
         ["identificacion"] = Identificacion(e),
@@ -28,9 +34,18 @@ public static class DatosEquipo
     public static JsonObject Identificacion(Equipo e) => JsonSerializer.SerializeToNode(
         new { tipo = e.Tipo, marca = e.Marca, modelo = e.Modelo, serial = e.Serial, codigoInterno = e.CodigoInterno }, Json)!.AsObject();
 
-    /// <summary>La ficha como JSON, o null si el equipo no tiene ficha.</summary>
-    public static JsonObject? Ficha(FichaTecnica? ficha) =>
-        ficha is null ? null : JsonSerializer.SerializeToNode(AFichaDto(ficha), Json)!.AsObject();
+    /// <summary>La ficha sin "asignado a", o null si el equipo no tiene ficha.</summary>
+    public static JsonObject? Ficha(FichaTecnica? ficha)
+    {
+        if (ficha is null)
+        {
+            return null;
+        }
+
+        var json = JsonSerializer.SerializeToNode(AFichaDto(ficha), Json)!.AsObject();
+        json.Remove(ClaveAsignadoA);
+        return json;
+    }
 
     public static FichaTecnicaDto AFichaDto(FichaTecnica f) => new(
         f.Procesador, f.RamGb, f.AlmacenamientoTipo, f.AlmacenamientoGb, f.SistemaOperativo, f.VersionSo, f.UsoPrincipal,

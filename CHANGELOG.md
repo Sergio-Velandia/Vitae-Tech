@@ -33,6 +33,11 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   `GET /api/eventos/{id}/interno` da todas las versiones y `GET /api/equipos/{id}/interno`, la vigente de cada evento.
   El cliente nunca la recibe, por ninguna ruta.
 
+### Cambiado
+
+- La versión anterior que guarda una confirmación ya no incluye "asignado a": es un dato personal y las versiones del
+  historial no se pueden borrar (Ley 1581). La migración lo quita también de las confirmaciones ya guardadas.
+
 ## [0.2.0] - 2026-12-19
 
 Fase 2 de 8: inventario. Solo backend. El MVP son las fases 1 a 6; la 7 (Power BI) y la 8 (n8n) son extensiones.

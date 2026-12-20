@@ -190,6 +190,26 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(JsonValueKind.Null, anterior.GetProperty("ficha").ValueKind);
     }
 
+    /// <summary>"Asignado a" es un dato personal: no entra en la versión anterior, que es inmutable (Ley 1581).</summary>
+    [Fact]
+    public async Task La_confirmacion_no_guarda_asignado_a_en_la_version_anterior()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var pendiente = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.Pendiente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+
+        var confirmado = await admin.PostAsJsonAsync($"/api/equipos/{pendiente.Id}/confirmacion",
+            Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha().Con("asignadoA", "Gerencia (ficticia)")), Http.Json);
+
+        Assert.Equal(HttpStatusCode.OK, confirmado.StatusCode);
+        var historial = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        var anterior = historial.Single(e => e.Tipo == TipoEvento.Confirmacion).VersionAnterior!.Value;
+        Assert.Equal(8, anterior.GetProperty("ficha").GetProperty("ramGb").GetInt32());
+        Assert.False(anterior.GetProperty("ficha").TryGetProperty(DatosEquipo.ClaveAsignadoA, out _));
+        Assert.DoesNotContain("Área de pruebas", anterior.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Object, anterior.GetProperty("identificacion").ValueKind);
+    }
+
     [Fact]
     public async Task Solo_se_revisa_un_equipo_pendiente()
     {

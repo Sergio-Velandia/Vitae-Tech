@@ -344,6 +344,37 @@ public class HistorialModeloTests(ApiFixture api)
         await AssertCodigoAsync(() => db.SaveChangesAsync(), codigo);
     }
 
+    [Fact]
+    public async Task La_base_de_datos_rechaza_corregir_un_evento_que_no_es_servicio_ni_cambio_o_de_otro_equipo()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var equipo = await api.Datos.CrearEquipoAsync(empresa);
+        var otro = await api.Datos.CrearEquipoAsync(empresa);
+        var servicioAjeno = await api.Datos.CrearServicioAsync(otro, Etapa.Diagnostico, DateTimeOffset.UtcNow.AddDays(-1));
+
+        foreach (var corregido in new[] { equipo.Eventos.Single().Id, servicioAjeno.Id })
+        {
+            await using var db = api.Datos.NuevoContexto();
+            db.Eventos.Add(new EventoCorreccion
+            {
+                EquipoId = equipo.Id,
+                Fecha = DateTimeOffset.UtcNow,
+                AutorId = api.Datos.Admin.Id,
+                RolAutor = Rol.Admin,
+                Correccion = new Correccion
+                {
+                    Objetivo = ObjetivoCorreccion.Evento,
+                    EventoCorregidoId = corregido,
+                    Motivo = "Motivo de prueba",
+                    VersionAnterior = "{}",
+                    VersionNueva = "{}",
+                },
+            });
+            var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+            Assert.True(error.EsRestriccion("correccion_valida"), error.ToString());
+        }
+    }
+
     /// <summary>
     /// El error de PostgreSQL puede llegar solo (trigger diferido, al confirmar) o envuelto en DbUpdateException (CHECK,
     /// UNIQUE): se busca en la cadena de excepciones.
