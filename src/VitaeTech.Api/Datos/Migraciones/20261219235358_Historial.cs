@@ -450,21 +450,26 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                     IF cantidad = 0 OR cantidad <> mayor THEN
                         RAISE EXCEPTION 'Las etapas del servicio % deben empezar en Ingreso y seguir en orden, sin saltos.', id_servicio
-                            USING ERRCODE = 'check_violation';
+                            USING ERRCODE = 'check_violation', CONSTRAINT = 'etapas_del_servicio';
                     END IF;
                     IF NOT fechas_en_orden THEN
                         RAISE EXCEPTION 'Las fechas de las etapas del servicio % no pueden retroceder.', id_servicio
-                            USING ERRCODE = 'check_violation';
+                            USING ERRCODE = 'check_violation', CONSTRAINT = 'etapas_del_servicio';
                     END IF;
 
                     SELECT equipo_id INTO id_equipo FROM evento WHERE id = id_servicio;
+                    -- Bloquea el equipo hasta el fin de la transacción: si otra abre un servicio a la vez, espera aquí
+                    -- y, al seguir, ve el servicio ya confirmado de la primera. NO KEY UPDATE y no UPDATE: las dos
+                    -- transacciones ya tienen el KEY SHARE que toma la llave foránea del evento, y FOR UPDATE choca con
+                    -- él (cada una esperaría a la otra).
+                    PERFORM 1 FROM equipo WHERE id = id_equipo FOR NO KEY UPDATE;
                     SELECT count(*) INTO abiertos
                       FROM servicio s JOIN evento ev ON ev.id = s.evento_id
                      WHERE ev.equipo_id = id_equipo
                        AND NOT EXISTS (SELECT 1 FROM etapa_servicio e WHERE e.servicio_id = s.evento_id AND e.etapa = 'entrega');
                     IF abiertos > 1 THEN
                         RAISE EXCEPTION 'El equipo % ya tiene un servicio abierto: registra su entrega antes de abrir otro.', id_equipo
-                            USING ERRCODE = 'check_violation';
+                            USING ERRCODE = 'check_violation', CONSTRAINT = 'un_servicio_abierto';
                     END IF;
                     RETURN NULL;
                 END;
