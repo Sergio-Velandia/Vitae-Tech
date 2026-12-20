@@ -30,6 +30,10 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 JWT con refresh token rotativo · Swashbuckle · xUnit v3 + WebApplicationFactory + Testcontainers ·
 Docker Compose · GitHub Actions.
 
+Frontend en `web/`: React 19 + TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 8 · lucide-react · Vitest +
+Testing Library + jsdom · oxlint. Versiones fijadas sin `^` en `web/package.json`, cuya `version` sigue a la del
+proyecto. Node 24 LTS (`web/.nvmrc`).
+
 Versiones de paquetes centralizadas en `Directory.Packages.props`. La versión del proyecto vive en
 `Directory.Build.props` (`<Version>`) y se sincroniza con `CHANGELOG.md`, el tag y el banner del README. El banner es la fuente de verdad del progreso: al
 cambiar la versión o el estado de una fase se edita `docs/banner/generar.js`, se ejecuta `node docs/banner/generar.js`
@@ -59,6 +63,11 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
 | `scripts/certificado-local.mjs`, `docker-compose.red-local.yml` | — | https en la red local para probar desde un celular (`docs/probar-desde-el-celular.md`) |
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
+| `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
+| `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos, botones, avisos y marcos; páginas; tema oscuro y claro |
+| `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
+| `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
 ## Reglas técnicas que no se rompen
 
@@ -77,7 +86,11 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   corrección con motivo, que guarda la versión anterior y la nueva. "Asignado a" nunca va en las versiones (Ley 1581).
 - Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
   llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
-- Advertencias = errores; `dotnet format --verify-no-changes` debe pasar.
+- Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
+  advertencias y `npm run build` incluye el typecheck.
+- **Frontend: el token de acceso solo en memoria y nunca dos renovaciones a la vez.** La API revoca todas las sesiones
+  si recibe dos veces el mismo refresh: toda petición con sesión pasa por `pedir` o `renovarSesion` de
+  `web/src/api/cliente.ts`, que comparten la renovación en curso y se turnan entre pestañas con Web Locks.
 
 ## Comandos
 
@@ -89,6 +102,10 @@ dotnet ef migrations add <Nombre> -p src/VitaeTech.Api -o Datos/Migraciones
 docker compose up --build                       # requiere .env (copiar .env.example)
 node scripts/certificado-local.mjs              # certificado https para probar desde el celular
 docker compose -f docker-compose.yml -f docker-compose.red-local.yml up --build -d
+cd web && npm ci                                # frontend (Node 24 LTS)
+npm run dev                                     # http://localhost:5173, reenvía /api a localhost:8080
+npm run dev:red                                 # https en la red local con el certificado de .certs/
+npm test && npm run lint && npm run build       # pruebas (API simulada), lint y build con typecheck
 ```
 
 ## Diseño
@@ -179,10 +196,11 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
 
 1. API para el frontend: refresh en cookie HttpOnly, logout, CORS y https en la red local para probar desde el
    celular. **Hecho**; el dueño lo prueba en su celular en el bloque 4, cuando el QR abra la ficha.
-2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas. **Hecho**, 234 pruebas, verificado en
-   Docker y en Linux con la imagen del SDK; falta la CI, que corre con el push de la rama.
+2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas, y la orden con los datos del técnico
+   (`App__Tecnico__*`) y el nombre del cliente. **Hecho**: 243 pruebas, CI en verde en la rama.
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
-   invitación, trabajo de Node en la CI.
+   invitación, trabajo de Node en la CI. **Hecho** en local (63 pruebas del frontend, verificado contra la API en
+   Docker por http y por https en la red); sin push todavía. Las capturas las toma el dueño.
 4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF.
 5. Trabajo del técnico.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0.

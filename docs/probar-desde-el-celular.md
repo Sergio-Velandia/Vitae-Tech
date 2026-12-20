@@ -18,8 +18,9 @@ Solo es para desarrollo. Nunca uses este certificado ni esta autoridad en un ser
 | Pieza | Estado |
 |---|---|
 | La API por https en la IP de la red (`https://IP:8443`), con Swagger | Disponible |
-| Login, renovación con la cookie y cierre de sesión desde el navegador del celular | Disponible, desde Swagger |
-| El frontend por https en la IP de la red (`https://IP:5173`) y el QR que lo abre | Llega con el frontend, en la Fase 4 |
+| Login, renovación con la cookie y cierre de sesión desde el navegador del celular | Disponible, desde Swagger y desde el frontend |
+| El frontend por https en la IP de la red (`https://IP:5173`): inicio de sesión, invitación y tema | Disponible (`npm run dev:red`) |
+| El QR de la etiqueta abre la ficha del equipo | Llega con la ficha, en el bloque 4 de la Fase 4 |
 
 ## 1. Requisitos
 
@@ -66,6 +67,18 @@ docker compose -f docker-compose.yml -f docker-compose.red-local.yml up --build 
   en el celular, y CORS acepta ese origen.
 
 Para volver a lo normal, levanta sin el archivo adicional: `docker compose up -d`.
+
+Luego levanta el frontend con el mismo certificado (necesitas Node.js 24 LTS):
+
+```bash
+cd web
+npm ci
+npm run dev:red
+```
+
+Sirve `https://IP:5173` en todas las interfaces de red del computador y reenvía `/api` a la API en
+`http://localhost:8080`. Así el celular habla con un solo origen y la cookie de la sesión viaja por https. Si falta
+el certificado, Vite se detiene y dice cómo crearlo.
 
 ## 4. Dejar pasar las conexiones en el firewall
 
@@ -118,6 +131,13 @@ certificados de mkcert no publican lista de revocación (la cadena se sigue veri
 ```bash
 curl --ssl-no-revoke --cacert "$(mkcert -CAROOT)/rootCA.pem" -I https://IP:8443/swagger/index.html
 ```
+
+Con el frontend levantado, la misma prueba desde la aplicación:
+
+1. Abre `https://IP:5173` en el celular: muestra "Iniciar sesión", sin advertencia de seguridad.
+2. Inicia sesión con un usuario de prueba: llegas a "Equipos".
+3. Recarga la página: sigues dentro. El token de acceso se perdió al recargar y la cookie recuperó la sesión.
+4. Pulsa "Cerrar sesión" y recarga: vuelve a pedir el inicio de sesión.
 
 ## Si la IP cambia
 

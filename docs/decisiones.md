@@ -550,3 +550,45 @@ Pedido del dueño: la orden la firman el técnico y el cliente, así que debe de
 - **Las personas siguen fuera**: ni quién registró cada etapa ni "asignado a". El historial no cambia.
 - "Vitae Tech" pasa del encabezado al pie ("Generada con Vitae Tech"): el documento es del técnico.
 - Teléfono y correo van en una línea para que una orden completa siga cabiendo en una hoja por copia.
+
+## 2026-12-20: base del frontend
+
+Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
+
+- **Dependencias.** Las aprobadas, fijadas sin `^`. `@testing-library/dom` 10.4.2 entra sola como dependencia par de
+  Testing Library (no se lista aparte). Sin `@types/node`: por eso `vite.config.js` es JavaScript y no TypeScript.
+  `@playwright/test` se instala cuando se use, para las capturas y la prueba de punta a punta. Node 24 LTS en la CI;
+  react-router y jsdom piden `^22.22.2 || ^24.15.0 || >=26`.
+- **Sesión.** El token de acceso vive en una variable del cliente de la API y se recupera al recargar con
+  `POST /api/auth/refresh`. La API rota el refresh sin margen y trata un refresh repetido como robo (revoca todas las
+  sesiones). Por eso nunca hay dos renovaciones a la vez:
+  - en una pestaña, las peticiones comparten la que esté en curso (también las dos del modo estricto de React);
+  - entre pestañas, se turnan con un candado de Web Locks (`vitae-sesion`), así cada una manda la cookie que dejó la
+    anterior;
+  - el cierre de sesión usa el mismo candado, para no cerrar una cookie que otra pestaña acaba de rotar.
+- **Reloj.** El vencimiento del token se mide con la cabecera `Date` del servidor: un celular con la hora corrida no
+  renueva antes de cada petición ni usa un token vencido.
+- **Regreso después de iniciar sesión.** Una ruta que pide sesión manda a `/entrar?volver=…`, y al entrar se vuelve ahí.
+  `volver` solo acepta rutas de esta aplicación (nada de `//otro-sitio`, `https:` ni `javascript:`). Si el destino es
+  la ficha de un equipo, la página dice cuál ("Inicia sesión para ver el equipo VT-…"): es el camino del QR.
+- **Enlace de invitación.** El token se lee del fragmento (`#token=`), que nunca llega al servidor, y se quita de la
+  dirección apenas se lee: no queda en el historial del navegador ni en una captura.
+- **Tokens y temas.** La paleta de CLAUDE.md va en variables CSS, y encima, tokens semánticos por tema (`fondo`,
+  `panel`, `texto`, `secundario`, `borde`, `acento`, `sobre-acento`, `bios-*`). Se quitó la paleta por defecto de
+  Tailwind: no existe `bg-red-500` ni otro color fuera de los tokens. El oscuro es el tema de siempre; el claro queda
+  guardado en el navegador. `public/tema.js` lo aplica antes de pintar, como archivo y no como script en línea, para que
+  la política de contenido de la Fase 6 pueda prohibir los scripts en línea.
+- **Fuentes.** woff2 recortados al latín: Instrument Sans variable (400 a 700) y VT323, con fonttools desde sus TTF
+  oficiales; IBM Plex Mono Medium es el recorte que publica IBM, sin tocar, porque "Plex" es un nombre reservado de su
+  licencia OFL. Pesan 30, 18 y 18 KB. Solo se precarga Instrument Sans.
+- **Capa C.** El recuadro azul con VT323 aparece en la carga, sin conexión, error del sistema, página que no existe y
+  estados vacíos. Si falla el sistema mientras se envía un formulario (sin conexión al iniciar sesión, por ejemplo), el
+  recuadro aparece compacto encima del formulario, no dentro de sus campos, y lo escrito se conserva. Los errores de
+  validación y de credenciales van en la base: icono, texto y borde, ligados al campo y anunciados.
+- **Reglas de diseño con prueba.** `src/diseno.test.ts` falla si un componente usa un color suelto o una clase de
+  color arbitraria, si la capa C sale de `src/arranque`, si el rojo del consecutivo entra a la aplicación, si algo usa
+  `transition: all` o si una animación no tiene su versión con movimiento reducido.
+- **Movimiento.** Solo dos animaciones: el cursor de bloque de la pantalla de carga (el único movimiento que nadie
+  dispara, quieto con movimiento reducido) y el icono que gira en un botón que espera respuesta (también quieto; el
+  texto del botón cambia a "Iniciando sesión…"). La carga aparece después de 300 ms, para que no parpadee si la
+  respuesta llega antes.

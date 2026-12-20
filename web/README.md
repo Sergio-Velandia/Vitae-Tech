@@ -1,0 +1,53 @@
+# Frontend de Vitae Tech
+
+React 19 con TypeScript, Vite, Tailwind CSS 4 y React Router. Las versiones están fijadas en `package.json` (ver
+[docs/decisiones.md](../docs/decisiones.md)).
+
+## Trabajar en local
+
+Necesitas Node.js 24 LTS (24.15 o posterior; también sirve 22.22.2 o posterior) y la API corriendo (`docker compose up` en la raíz).
+
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+```
+
+Vite reenvía `/api` a la API en `http://localhost:8080`, así el navegador ve un solo origen y la cookie de la sesión
+viaja sin CORS. Si la API está en otro puerto, crea `web/.env.local` con `API_DESTINO=http://localhost:8093` (el archivo
+no se sube). Los usuarios de prueba están en `src/VitaeTech.Api/Datos/SeedDesarrollo.cs`.
+
+Para abrirlo desde un celular en la misma red Wi-Fi: `npm run dev:red`, que sirve por https con el certificado de
+`.certs/`. La guía completa está en [docs/probar-desde-el-celular.md](../docs/probar-desde-el-celular.md).
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo en `http://localhost:5173` |
+| `npm run dev:red` | Lo mismo por https en la red local |
+| `npm test` | Pruebas con Vitest y Testing Library (sin red: la API se simula) |
+| `npm run lint` | oxlint; las advertencias también fallan |
+| `npm run build` | Typecheck y build de producción en `dist/` |
+| `npm run preview` | Sirve el build en `http://localhost:4173`, con el mismo reenvío de `/api` |
+
+## Estructura
+
+| Carpeta | Qué hay |
+|---|---|
+| `src/api` | Cliente de la API: token en memoria, renovación con la cookie y errores tipados |
+| `src/sesion` | Estado de la sesión, rutas que piden sesión y el regreso seguro después de iniciar sesión |
+| `src/arranque` | La voz del sistema (capa C): carga, sin conexión, error del sistema, página que no existe y estados vacíos |
+| `src/componentes` | Piezas de la base: campos, botones, avisos y los marcos de las páginas |
+| `src/paginas` | Iniciar sesión, crear la contraseña de una invitación y la lista de equipos |
+| `src/tema` | Tema oscuro (el de siempre) y claro |
+| `src/estilos.css` | Paleta, tokens por tema y fuentes |
+| `public/fuentes` | Fuentes autoalojadas en woff2 con sus licencias |
+
+## Fuentes
+
+Las tres tienen licencia SIL Open Font License 1.1 (el texto está junto a cada una) y se sirven desde aquí, sin pedir
+nada a servicios de terceros. Están recortadas al latín (rango Latin1 de IBM Plex), que cubre el español completo.
+
+| Archivo | Familia | Origen | Cambios |
+|---|---|---|---|
+| `InstrumentSans-Latin.woff2` | Instrument Sans, peso variable de 400 a 700 | `fonts/variable/InstrumentSans[wdth,wght].ttf` de github.com/Instrument/instrument-sans | Ancho fijado en 100 y recorte al latín con fonttools |
+| `VT323-Latin.woff2` | VT323 | `ofl/vt323/VT323-Regular.ttf` de github.com/google/fonts | Recorte al latín con fonttools |
+| `IBMPlexMono-Medium-Latin1.woff2` | IBM Plex Mono Medium | `packages/plex-mono/fonts/split/woff2` de github.com/IBM/plex | Ninguno: es el recorte que publica IBM. "Plex" es un nombre reservado de la licencia y una versión modificada no podría llevarlo |

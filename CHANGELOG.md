@@ -32,6 +32,18 @@ Fase 4 de 8: vistas y PDF (en curso).
 - La orden de servicio identifica a las dos partes: arriba el técnico (nombre comercial, teléfono, correo y NIT/RUT
   opcional) y el nombre de la empresa o persona natural cliente. Los datos del técnico se configuran con las variables
   `App__Tecnico__*`; fuera de Development son obligatorios y la API no arranca sin ellos.
+- Frontend en `web/` (React, TypeScript, Vite, Tailwind CSS 4 y React Router), con su propio trabajo en la CI (lint,
+  pruebas y build). Por ahora trae:
+  - inicio de sesión que, al entrar, vuelve a la página pedida (por ejemplo, la del QR de un equipo);
+  - la página para crear la contraseña con un enlace de invitación;
+  - cierre de sesión;
+  - tema oscuro (el de siempre) y claro;
+  - las pantallas del sistema en el recuadro de arranque: carga, sin conexión, error del sistema y página que no existe.
+- La sesión del frontend guarda el token de acceso solo en memoria y la recupera al recargar con la cookie. Nunca
+  manda dos renovaciones a la vez, ni desde dos pestañas, porque la API revoca todas las sesiones si recibe dos veces
+  el mismo refresh.
+- `npm run dev:red` sirve el frontend por https en la red local con el certificado de mkcert, para probar desde un
+  celular.
 
 ## [0.3.0] - 2026-12-20
 

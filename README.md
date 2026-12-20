@@ -141,9 +141,20 @@ Abre <http://localhost:8080/swagger>. La documentación explica el recorrido: `P
 `tokenAcceso` de la respuesta, pulsar **Authorize** y pegarlo. En desarrollo la base se llena con datos ficticios;
 los usuarios de prueba están en [`SeedDesarrollo.cs`](src/VitaeTech.Api/Datos/SeedDesarrollo.cs).
 
-Para abrir la API desde un celular en la misma red Wi-Fi (y escanear el QR de una etiqueta), sigue
-[Probar desde el celular](docs/probar-desde-el-celular.md): certificado https local con mkcert y
-`docker-compose.red-local.yml`.
+El frontend (en construcción en la Fase 4) se levanta aparte, con Node.js 24 LTS:
+
+```bash
+cd web
+npm ci
+npm run dev                 # http://localhost:5173; reenvía /api a la API en http://localhost:8080
+```
+
+Por ahora tiene el inicio de sesión, la invitación para crear la contraseña y las pantallas del sistema (carga, sin
+conexión, error y página que no existe). Más detalles en [web/README.md](web/README.md).
+
+Para abrir la API y el frontend desde un celular en la misma red Wi-Fi (y escanear el QR de una etiqueta), sigue
+[Probar desde el celular](docs/probar-desde-el-celular.md): certificado https local con mkcert,
+`docker-compose.red-local.yml` y `npm run dev:red`.
 
 ![Swagger de Vitae Tech en tema oscuro: encabezado azul tipo pantalla de arranque con el título Vitae Tech API 0.3.0, el texto "Fase 3 de 8: historial" y los pasos para probarla, el botón Authorize con la sesión iniciada y los grupos Autenticación, Empresas y usuarios, Inventario, Historial y Parte interna.](docs/img/swagger.png)
 
@@ -175,6 +186,7 @@ datos del técnico ya traen valores (los del técnico, ficticios). Con Docker Co
 
 ```bash
 dotnet test --solution VitaeTech.slnx   # levanta PostgreSQL 17 con Testcontainers: requiere Docker corriendo
+cd web && npm test && npm run lint && npm run build   # frontend: pruebas (la API se simula), lint y build
 ```
 
 ## Stack
@@ -182,6 +194,9 @@ dotnet test --solution VitaeTech.slnx   # levanta PostgreSQL 17 con Testcontaine
 API en ASP.NET Core sobre .NET 10 (LTS), con EF Core 10 y Npgsql contra PostgreSQL 17. Autenticación con JWT y
 documentación con Swashbuckle. Pruebas con xUnit v3, WebApplicationFactory y Testcontainers. Se ejecuta con Docker
 Compose y se verifica en GitHub Actions.
+
+Frontend en React 19 con TypeScript, Vite, Tailwind CSS 4 y React Router; pruebas con Vitest y Testing Library, y lint
+con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IBM Plex Mono.
 
 ## Estructura
 
@@ -198,6 +213,7 @@ Compose y se verifica en GitHub Actions.
 | `src/VitaeTech.Api/Informes` | PDF del historial del equipo y de la orden de servicio |
 | `src/VitaeTech.Api/Validacion` | Regla que rechaza claves de licencia y contraseñas |
 | `tests/VitaeTech.Api.Tests` | Pruebas de integración |
+| `web/` | Frontend: cliente de la API, sesión, pantallas, tema y fuentes ([web/README.md](web/README.md)) |
 | `scripts/` | Certificado https de desarrollo para probar desde un celular |
 | `docs/` | Decisiones, el banner de progreso, el generador de los textos de la etiqueta y la guía para probar desde el celular |
 
