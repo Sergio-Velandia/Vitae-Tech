@@ -1,0 +1,131 @@
+import { describe, expect, it, vi } from 'vitest'
+import { json, noAutorizado, simularApi, tokens, usuarioCliente } from '../pruebas/apiSimulada.ts'
+import { cerrarSesion, escucharFinDeSesion, iniciarSesion, obtenerUsuario, pedir, renovarSesion } from './cliente.ts'
+import { ErrorApi, ErrorDelSistema, ErrorSinConexion, SesionTerminada } from './errores.ts'
+
+describe('cliente de la API', () => {
+  it('renueva una sola vez aunque varias peticiones necesiten token a la vez', async () => {
+    // La API revoca todas las sesiones si recibe dos veces el mismo refresh: nunca puede haber dos renovaciones juntas.
+    const api = simularApi({
+      'POST /api/auth/refresh': () => json(tokens()),
+      'GET /api/auth/me': () => json(usuarioCliente),
+    })
+
+    await Promise.all([obtenerUsuario(), obtenerUsuario(), pedir('/api/auth/me'), renovarSesion()])
+
+    expect(api.contar('POST /api/auth/refresh')).toBe(1)
+    expect(api.contar('GET /api/auth/me')).toBe(3)
+  })
+
+  it('manda el token en Authorization y la cookie solo a /api/auth', async () => {
+    const respuesta = tokens()
+    const api = simularApi({
+      'POST /api/auth/refresh': () => json(respuesta),
+      'GET /api/auth/me': () => json(usuarioCliente),
+    })
+
+    await obtenerUsuario()
+
+    const [refresh, me] = api.peticiones
+    expect(refresh?.credenciales).toBe('include')
+    expect(me?.cabeceras.get('Authorization')).toBe(`Bearer ${respuesta.tokenAcceso}`)
+    expect(me?.credenciales).toBeUndefined()
+  })
+
+  it('ante un 401 renueva el token y reintenta una vez', async () => {
+    let llamadasMe = 0
+    const api = simularApi({
+      'POST /api/auth/refresh': () => json(tokens()),
+      'GET /api/auth/me': () => (++llamadasMe === 1 ? noAutorizado() : json(usuarioCliente)),
+    })
+
+    expect(await obtenerUsuario()).toEqual(usuarioCliente)
+    expect(api.contar('POST /api/auth/refresh')).toBe(2)
+    expect(api.contar('GET /api/auth/me')).toBe(2)
+  })
+
+  it('si la cookie ya no sirve, la sesión termina y se avisa', async () => {
+    simularApi({ 'POST /api/auth/refresh': noAutorizado })
+    const aviso = vi.fn<() => void>()
+    const dejarDeEscuchar = escucharFinDeSesion(aviso)
+
+    await expect(obtenerUsuario()).rejects.toBeInstanceOf(SesionTerminada)
+    expect(aviso).toHaveBeenCalledOnce()
+    dejarDeEscuchar()
+  })
+
+  it('no renueva en cada petición aunque el reloj del equipo esté corrido', async () => {
+    // El servidor dice que son las 00:00 del 1 de enero y el token vence 15 minutos después. Sin corregir con la hora
+    // del servidor, este equipo (con otra fecha) lo vería vencido y renovaría antes de cada petición.
+    const horaServidor = new Date('2026-01-01T00:00:00Z')
+    const api = simularApi({
+      'POST /api/auth/refresh': () => json(tokens(15, horaServidor), 200, { Date: horaServidor.toUTCString() }),
+      'GET /api/auth/me': () => json(usuarioCliente),
+    })
+
+    await obtenerUsuario()
+    await obtenerUsuario()
+
+    expect(api.contar('POST /api/auth/refresh')).toBe(1)
+  })
+
+  it('sin respuesta del servidor es ErrorSinConexion', async () => {
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(() => Promise.reject(new TypeError('Failed to fetch'))))
+    await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorSinConexion)
+  })
+
+  it('un 5xx es ErrorDelSistema', async () => {
+    simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error' }, 503) })
+    await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorDelSistema)
+  })
+
+  it('un 429 trae los segundos de Retry-After', async () => {
+    simularApi({ 'POST /api/auth/login': () => json({ title: 'Demasiados intentos' }, 429, { 'Retry-After': '42' }) })
+
+    const error = await iniciarSesion('persona@ejemplo.test', 'clave').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ErrorApi)
+    expect((error as ErrorApi).reintentarEnSegundos).toBe(42)
+  })
+
+  it('los errores de un campo se encuentran sin importar las mayúsculas', () => {
+    const error = new ErrorApi(400, { errors: { Contrasena: ['Muy corta.'] } })
+    expect(error.erroresDe('contrasena')).toEqual(['Muy corta.'])
+    expect(error.erroresDe('token')).toEqual([])
+  })
+
+  it('la renovación y el cierre de sesión se turnan con el mismo candado entre pestañas', async () => {
+    const candados: string[] = []
+    vi.stubGlobal('navigator', {
+      locks: {
+        request: (nombre: string, tarea: () => Promise<unknown>) => {
+          candados.push(nombre)
+          return tarea()
+        },
+      },
+    })
+    simularApi({
+      'POST /api/auth/refresh': () => json(tokens()),
+      'POST /api/auth/logout': () => new Response(null, { status: 204 }),
+    })
+
+    await renovarSesion()
+    await cerrarSesion()
+
+    expect(candados).toEqual(['vitae-sesion', 'vitae-sesion'])
+  })
+
+  it('cerrar sesión borra el token de la memoria: lo que sigue pide una renovación', async () => {
+    const api = simularApi({
+      'POST /api/auth/refresh': () => json(tokens()),
+      'POST /api/auth/logout': () => new Response(null, { status: 204 }),
+      'GET /api/auth/me': () => json(usuarioCliente),
+    })
+
+    await obtenerUsuario()
+    await cerrarSesion()
+    await obtenerUsuario()
+
+    expect(api.contar('POST /api/auth/refresh')).toBe(2)
+  })
+})

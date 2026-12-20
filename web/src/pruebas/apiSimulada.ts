@@ -1,0 +1,84 @@
+// Simula la API con un fetch falso: cada ruta ("MÉTODO /ruta") responde con lo que diga su manejador. Una petición sin
+// manejador hace fallar la prueba, para que nada llegue a la red sin que la prueba lo diga.
+import { vi } from 'vitest'
+import type { RespuestaTokens, Usuario } from '../api/tipos.ts'
+
+export interface PeticionSimulada {
+  metodo: string
+  ruta: string
+  cuerpo: unknown
+  cabeceras: Headers
+  credenciales: RequestCredentials | undefined
+}
+
+type Manejador = (peticion: PeticionSimulada) => Response | Promise<Response>
+
+export function json(cuerpo: unknown, status = 200, cabeceras: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'Content-Type': status >= 400 ? 'application/problem+json' : 'application/json', ...cabeceras },
+  })
+}
+
+export const sinContenido = () => new Response(null, { status: 204 })
+
+export const noAutorizado = () =>
+  json({ title: 'Sesión no válida', detail: 'Tu sesión terminó. Inicia sesión de nuevo.', status: 401 }, 401)
+
+export function tokens(minutos = 15, ahora = new Date()): RespuestaTokens {
+  return {
+    tokenAcceso: `token-${Math.random().toString(36).slice(2)}`,
+    expiraEn: new Date(ahora.getTime() + minutos * 60_000).toISOString(),
+    refreshExpiraEn: new Date(ahora.getTime() + 7 * 24 * 3_600_000).toISOString(),
+    tipoToken: 'Bearer',
+  }
+}
+
+/** Usuario ficticio, como los del seed. */
+export const usuarioCliente: Usuario = {
+  id: '0b8a1f7e-0000-4000-8000-000000000001',
+  nombre: 'Persona de Prueba',
+  correo: 'persona@ejemplo.test',
+  rol: 'cliente',
+  empresas: [{ id: '0b8a1f7e-0000-4000-8000-0000000000e1', nombre: 'Papelería de Prueba', tipo: 'empresa' }],
+}
+
+export function simularApi(manejadores: Record<string, Manejador>) {
+  const peticiones: PeticionSimulada[] = []
+  const fetchFalso = vi.fn<typeof fetch>(async (entrada, init = {}) => {
+    const url = new URL(String(entrada), 'http://localhost')
+    const metodo = (init.method ?? 'GET').toUpperCase()
+    const texto = typeof init.body === 'string' ? init.body : undefined
+    const peticion: PeticionSimulada = {
+      metodo,
+      ruta: url.pathname,
+      cuerpo: texto ? JSON.parse(texto) : undefined,
+      cabeceras: new Headers(init.headers),
+      credenciales: init.credentials,
+    }
+    peticiones.push(peticion)
+    const manejador = manejadores[`${metodo} ${url.pathname}`]
+    if (!manejador) throw new Error(`Petición sin simular: ${metodo} ${url.pathname}`)
+    return manejador(peticion)
+  })
+  vi.stubGlobal('fetch', fetchFalso)
+  return {
+    peticiones,
+    /** Cuántas veces se pidió "MÉTODO /ruta". */
+    contar: (clave: string) => peticiones.filter((p) => `${p.metodo} ${p.ruta}` === clave).length,
+  }
+}
+
+/** Sesión abierta: la cookie sirve y /me responde. */
+export function conSesion(extra: Record<string, Manejador> = {}) {
+  return simularApi({
+    'POST /api/auth/refresh': () => json(tokens()),
+    'GET /api/auth/me': () => json(usuarioCliente),
+    ...extra,
+  })
+}
+
+/** Sin sesión: no hay cookie o ya no sirve. */
+export function sinSesion(extra: Record<string, Manejador> = {}) {
+  return simularApi({ 'POST /api/auth/refresh': noAutorizado, ...extra })
+}
