@@ -33,6 +33,7 @@ builder.Services.AddOptions<OpcionesInvitacion>()
     .Bind(builder.Configuration.GetSection(OpcionesInvitacion.Seccion))
     .ValidateDataAnnotations()
     .ValidateOnStart();
+builder.Services.AddCorsVitae();
 builder.Services.AddProblemDetails();
 builder.Services.AddSwaggerVitae();
 builder.Services.AddControllers().AddJsonOptions(o =>
@@ -49,6 +50,8 @@ if (app.Configuration.GetValue("Swagger:Habilitado", false))
     app.UseSwaggerVitae();
 }
 
+// Antes del límite de intentos y la autenticación: una petición de comprobación (OPTIONS) se responde aquí.
+app.UseCors(PoliticaCors.Nombre);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
