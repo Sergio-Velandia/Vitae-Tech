@@ -381,3 +381,10 @@ en desarrollo y pruebas, así que la migración las limpia.
 
 El ER tiene el evento Traslado, pero RF-10 a RF-14 no lo piden. Implica decidir qué parte del historial ve la empresa
 nueva y cuál deja de ver la anterior. Va en la Fase 5 (RF-20, "Legal y pulido"), como dice el mapa.
+
+## 2026-12-19: pendiente para la Fase 6, Swagger en producción
+
+`swagger.json` documenta los DTOs de la parte interna, así que nombra sus campos (notas, precio, minutos invertidos).
+No expone datos, pero sí revela qué guarda el técnico. Pendiente para la Fase 6 (publicación): decidir si Swagger se
+desactiva en producción o queda detrás de autenticación. Hoy lo enciende `Swagger:Habilitado`: falso en
+`appsettings.json` y verdadero en `appsettings.Development.json`.
