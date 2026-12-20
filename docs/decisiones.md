@@ -388,3 +388,26 @@ nueva y cuál deja de ver la anterior. Va en la Fase 5 (RF-20, "Legal y pulido")
 No expone datos, pero sí revela qué guarda el técnico. Pendiente para la Fase 6 (publicación): decidir si Swagger se
 desactiva en producción o queda detrás de autenticación. Hoy lo enciende `Swagger:Habilitado`: falso en
 `appsettings.json` y verdadero en `appsettings.Development.json`.
+
+## 2026-12-19: cómo se corrige (RF-13)
+
+Una sola ruta, `POST /api/equipos/{id}/correcciones`, y una cosa por vez: el texto de una etapa, un cambio de
+componente, o la identificación y la ficha del equipo.
+
+- **Se envía el contenido completo**, como debe quedar, y la corrección guarda solo los campos que cambian (versión
+  anterior y nueva). Así no hay ambigüedad entre "no lo envié" y "lo dejé vacío". Si nada cambia, responde 400.
+- **El historial muestra la versión vigente:** las versiones nuevas de las correcciones se aplican en orden sobre el
+  registro original, que no cambia nunca. Las etapas y los cambios corregidos van marcados.
+- **No se corrigen:** las fechas de las etapas; la clase, el campo de la ficha y los equipos de origen o destino de un
+  cambio; ni el alta, la confirmación, el rechazo, la baja u otra corrección. PostgreSQL exige que una corrección de
+  evento apunte a un servicio o a un cambio de componente de su mismo equipo. Corregir un cambio no toca la ficha: si
+  quedó mal, se corrige aparte.
+- **Estados:** se corrigen los equipos activos y los dados de baja. Uno pendiente se corrige al confirmarlo; uno
+  rechazado, no.
+- **Concurrencia:** toda corrección pasa por el control de concurrencia del equipo, así que de dos a la vez la segunda
+  recibe 409 en lugar de guardar una versión anterior que ya no era la vigente.
+- **"Asignado a"** queda en `correccion_dato_personal` y el cliente lo ve en `datosPersonales`. En la confirmación, su
+  cambio no queda registrado en ninguna parte (la ficha guarda el valor vigente): es el admin ajustando lo que propuso
+  el cliente antes de activar el equipo.
+- PostgreSQL guarda las versiones como `jsonb`, que ordena las claves a su manera: se comparan por contenido, no como
+  texto.

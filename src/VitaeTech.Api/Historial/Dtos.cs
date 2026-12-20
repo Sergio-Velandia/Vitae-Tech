@@ -193,9 +193,10 @@ public sealed record ServicioDto(
 /// <param name="LoQueSeHizo">Solo en Tratamiento.</param>
 /// <param name="Motivo">Por qué se hizo; solo en Tratamiento.</param>
 /// <param name="Observacion">Opcional en cualquier etapa.</param>
+/// <param name="Corregida">Si el texto se corrigió: se muestra la versión vigente y la anterior está en la corrección.</param>
 public sealed record EtapaDto(
     Etapa Etapa, DateTimeOffset Fecha, Guid AutorId, string AutorNombre, string? Diagnostico, string? SolucionPropuesta,
-    string? LoQueSeHizo, string? Motivo, string? Observacion);
+    string? LoQueSeHizo, string? Motivo, string? Observacion, bool Corregida = false);
 
 /// <summary>Un cambio de componente o de software.</summary>
 /// <param name="Id">Id del evento del cambio.</param>
@@ -210,9 +211,11 @@ public sealed record EtapaDto(
 /// <param name="EquipoOrigenCodigo" example="VT-TREB0002">Su código VT.</param>
 /// <param name="EquipoDestinoId">Equipo al que fue la pieza retirada, si alguno.</param>
 /// <param name="EquipoDestinoCodigo" example="VT-TREB0002">Su código VT.</param>
+/// <param name="Corregido">Si se corrigió: se muestra la versión vigente y la anterior está en la corrección.</param>
 public sealed record CambioDto(
     Guid Id, Guid ServicioId, long NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
-    CampoFicha? CampoFicha, Guid? EquipoOrigenId, string? EquipoOrigenCodigo, Guid? EquipoDestinoId, string? EquipoDestinoCodigo);
+    CampoFicha? CampoFicha, Guid? EquipoOrigenId, string? EquipoOrigenCodigo, Guid? EquipoDestinoId, string? EquipoDestinoCodigo,
+    bool Corregido = false);
 
 /// <summary>Una corrección: qué se corrigió, por qué, y la versión anterior y la nueva.</summary>
 /// <param name="Objetivo" example="evento">"evento" o "equipo".</param>
@@ -220,8 +223,15 @@ public sealed record CambioDto(
 /// <param name="Motivo">Por qué se corrigió.</param>
 /// <param name="VersionAnterior">Los campos corregidos tal como estaban.</param>
 /// <param name="VersionNueva">Los mismos campos ya corregidos.</param>
+/// <param name="DatosPersonales">Cambios de datos personales ("asignado a"), que van aparte de las versiones.</param>
 public sealed record CorreccionDto(ObjetivoCorreccion Objetivo, Guid? EventoCorregidoId, string Motivo, JsonElement VersionAnterior,
-    JsonElement VersionNueva);
+    JsonElement VersionNueva, IReadOnlyList<DatoPersonalCorregidoDto> DatosPersonales);
+
+/// <summary>El cambio de un dato personal dentro de una corrección. La Fase 5 podrá anonimizarlo.</summary>
+/// <param name="Campo" example="asignado_a">Hoy solo "asignado_a".</param>
+/// <param name="ValorAnterior">Lo que había.</param>
+/// <param name="ValorNuevo">Lo que quedó.</param>
+public sealed record DatoPersonalCorregidoDto(string Campo, string? ValorAnterior, string? ValorNuevo);
 
 /// <summary>Un evento de la línea de vida del equipo, con su detalle según el tipo.</summary>
 /// <param name="Id">Identificador.</param>
