@@ -1,7 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -31,11 +29,6 @@ public sealed class EquiposController(
     IOptions<OpcionesApp> opcionesApp,
     RegistroServicios registroServicios) : ControllerBase
 {
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
-    };
-
     private bool EsAdmin => User.IsInRole(ValoresRol.Admin);
 
     private Rol RolActual => EsAdmin ? Rol.Admin : Rol.Cliente;
@@ -189,7 +182,7 @@ public sealed class EquiposController(
             Estado = EsAdmin ? EstadoEquipo.Activo : EstadoEquipo.Pendiente,
             RegistradoPor = contexto.UsuarioId!.Value,
             RegistradoEn = ahora,
-            Ficha = NuevaFicha(datos.Ficha!),
+            Ficha = DatosEquipo.NuevaFicha(datos.Ficha!),
         };
         equipo.Eventos.Add(new EventoAlta { Fecha = ahora, AutorId = equipo.RegistradoPor, RolAutor = RolActual });
         db.Equipos.Add(equipo);
@@ -250,29 +243,25 @@ public sealed class EquiposController(
             return ValidationProblem(ModelState);
         }
 
-        var antes = Instantanea(equipo);
+        var antes = DatosEquipo.Instantanea(equipo);
         if (datos.Identificacion is { } identificacion)
         {
-            equipo.Tipo = identificacion.Tipo!.Value;
-            equipo.Marca = identificacion.Marca.Trim();
-            equipo.Modelo = identificacion.Modelo.Trim();
-            equipo.Serial = ValidacionEquipo.Opcional(identificacion.Serial);
-            equipo.CodigoInterno = ValidacionEquipo.Opcional(identificacion.CodigoInterno);
+            DatosEquipo.AplicarIdentificacion(equipo, identificacion);
         }
 
         if (datos.Ficha is { } ficha)
         {
             if (equipo.Ficha is null)
             {
-                equipo.Ficha = NuevaFicha(ficha);
+                equipo.Ficha = DatosEquipo.NuevaFicha(ficha);
             }
             else
             {
-                AplicarFicha(equipo.Ficha, ficha);
+                DatosEquipo.AplicarFicha(equipo.Ficha, ficha);
             }
         }
 
-        var despues = Instantanea(equipo);
+        var despues = DatosEquipo.Instantanea(equipo);
         var ahora = reloj.GetUtcNow();
         equipo.Estado = EstadoEquipo.Activo;
         db.Eventos.Add(new EventoConfirmacion
@@ -386,13 +375,6 @@ public sealed class EquiposController(
         return await Obtener(id, ct);
     }
 
-    /// <summary>Datos corregibles del equipo como JSON, para compararlos y guardar la versión anterior.</summary>
-    private static string Instantanea(Equipo e) => JsonSerializer.Serialize(new
-    {
-        identificacion = new { tipo = e.Tipo, marca = e.Marca, modelo = e.Modelo, serial = e.Serial, codigoInterno = e.CodigoInterno },
-        ficha = e.Ficha is null ? null : AFichaDto(e.Ficha),
-    }, _json);
-
     private static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
         consulta.Select(e => new EquipoDto(
             e.Id, e.EmpresaId, e.Empresa.Nombre, e.CodigoQr, e.Tipo, e.Marca, e.Modelo,
@@ -403,50 +385,6 @@ public sealed class EquiposController(
                 e.Ficha.FechaCompra, e.Ficha.GarantiaHasta, e.Ficha.PlacaBase, e.Ficha.Grafica, e.Ficha.Fuente,
                 e.Ficha.Red, e.Ficha.Perifericos, e.Ficha.EstadoFisico, e.Ficha.SoftwarePrincipal, e.Ficha.Antivirus,
                 e.Ficha.LicenciasAlDia, e.Ficha.Ubicacion, e.Ficha.HorarioUso)));
-
-    private static FichaTecnicaDto AFichaDto(FichaTecnica f) => new(
-        f.Procesador, f.RamGb, f.AlmacenamientoTipo, f.AlmacenamientoGb, f.SistemaOperativo, f.VersionSo, f.UsoPrincipal,
-        f.AsignadoA, f.FechaCompra, f.GarantiaHasta, f.PlacaBase, f.Grafica, f.Fuente, f.Red, f.Perifericos, f.EstadoFisico,
-        f.SoftwarePrincipal, f.Antivirus, f.LicenciasAlDia, f.Ubicacion, f.HorarioUso);
-
-    private static FichaTecnica NuevaFicha(DatosFicha d)
-    {
-        var ficha = new FichaTecnica
-        {
-            Procesador = d.Procesador.Trim(),
-            SistemaOperativo = d.SistemaOperativo.Trim(),
-            VersionSo = d.VersionSo.Trim(),
-            UsoPrincipal = d.UsoPrincipal.Trim(),
-            AsignadoA = d.AsignadoA.Trim(),
-        };
-        AplicarFicha(ficha, d);
-        return ficha;
-    }
-
-    private static void AplicarFicha(FichaTecnica f, DatosFicha d)
-    {
-        f.Procesador = d.Procesador.Trim();
-        f.RamGb = d.RamGb;
-        f.AlmacenamientoTipo = d.AlmacenamientoTipo!.Value;
-        f.AlmacenamientoGb = d.AlmacenamientoGb;
-        f.SistemaOperativo = d.SistemaOperativo.Trim();
-        f.VersionSo = d.VersionSo.Trim();
-        f.UsoPrincipal = d.UsoPrincipal.Trim();
-        f.AsignadoA = d.AsignadoA.Trim();
-        f.FechaCompra = d.FechaCompra;
-        f.GarantiaHasta = d.GarantiaHasta;
-        f.PlacaBase = ValidacionEquipo.Opcional(d.PlacaBase);
-        f.Grafica = ValidacionEquipo.Opcional(d.Grafica);
-        f.Fuente = ValidacionEquipo.Opcional(d.Fuente);
-        f.Red = ValidacionEquipo.Opcional(d.Red);
-        f.Perifericos = ValidacionEquipo.Opcional(d.Perifericos);
-        f.EstadoFisico = d.EstadoFisico;
-        f.SoftwarePrincipal = ValidacionEquipo.Opcional(d.SoftwarePrincipal);
-        f.Antivirus = ValidacionEquipo.Opcional(d.Antivirus);
-        f.LicenciasAlDia = d.LicenciasAlDia;
-        f.Ubicacion = ValidacionEquipo.Opcional(d.Ubicacion);
-        f.HorarioUso = ValidacionEquipo.Opcional(d.HorarioUso);
-    }
 
     /// <summary>"VT-" + 8 caracteres sin ambigüedad (sin 0/O ni 1/I).</summary>
     private static string GenerarCodigoQr() =>
