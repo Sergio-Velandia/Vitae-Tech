@@ -440,3 +440,66 @@ componente, o la identificación y la ficha del equipo.
   el cliente antes de activar el equipo.
 - PostgreSQL guarda las versiones como `jsonb`, que ordena las claves a su manera: se comparan por contenido, no como
   texto.
+
+## 2026-12-20: plan de la Fase 4 (vistas y PDF)
+
+Aprobado por el dueño el 2026-12-20:
+
+- **El frontend vive en el mismo repositorio**, en `web/`, con su propio trabajo en la CI (lint, pruebas y build).
+- **Dependencias del frontend:** React, React Router, Vite, TypeScript, Tailwind 4 con `@tailwindcss/vite`,
+  lucide-react, Vitest, Testing Library (react y user-event), jsdom y oxlint; `@playwright/test` como dependencia de
+  desarrollo para las capturas y la prueba de punta a punta. Sin librería de animación: el movimiento va en CSS. El
+  dueño pidió confirmar en npm que cada versión fuera estable y tuviera al menos dos semanas publicada; quedaron
+  fijadas (sin `^`): react y react-dom 19.3.1, react-router 8.5.3, vite 8.4.1, @vitejs/plugin-react 6.3.1,
+  typescript 7.0.2, tailwindcss y @tailwindcss/vite 4.3.5, lucide-react 1.88.0, vitest 5.1.2,
+  @testing-library/react 16.3.3, @testing-library/user-event 14.6.14, jsdom 31.0.1, oxlint 1.96.0,
+  @playwright/test 1.65.2, @types/react 19.3.3 y @types/react-dom 19.3.0. Todas MIT, salvo TypeScript y Playwright
+  (Apache-2.0) y lucide (ISC).
+- **PDF con SkiaSharp** (`SKDocument.CreatePdf`), que ya es dependencia y es MIT. Se descartaron PDFsharp y MigraDoc,
+  que desde la 6.5 son AGPL-3.0, y QuestPDF, cuya licencia comunitaria depende de los ingresos de quien la usa. Las
+  fuentes van en el repositorio como TTF con licencia OFL: Instrument Sans e IBM Plex Mono.
+- **PdfPig** (Apache-2.0) solo en el proyecto de pruebas, para extraer el texto de los PDF y comprobar que no lleven
+  nada de la parte interna.
+- **Orden de servicio:** tres copias en papel blanco para no gastar tinta, distinguidas por una franja delgada de color
+  y el texto "Copia: cliente", "Copia: técnico" y "Copia: archivo". Se puede imprimir solo la copia del cliente o las
+  tres. N.º en rojo, sello EN REVISIÓN (borde simple) o ENTREGADO (borde doble), dos espacios de firma y sin precio.
+  La descargan el admin y el cliente.
+- **En desarrollo, Vite reenvía `/api`** a la API, así el navegador ve un solo origen. Aun así la API trae una
+  política CORS limitada a `App:UrlFrontend`, lista para la Fase 6.
+- **Versiones:** si la fase se alarga, no se salta a 0.5.0. Se publica `v0.4.0-beta.1` con los bloques 1 a 4 y
+  `v0.4.0` al cerrar, para que la versión siga coincidiendo con la fase.
+
+## 2026-12-20: el refresh token va en una cookie HttpOnly (cambio incompatible)
+
+Con un frontend en el navegador, guardar el refresh en `localStorage` lo deja al alcance de cualquier script que se
+cuele en la página. Ahora:
+
+- **El token de acceso vive solo en memoria** del frontend (dura 15 minutos y se pierde al recargar).
+- **El refresh va en la cookie `vitae_sesion`:** HttpOnly (el JavaScript no la lee), Secure (solo por https),
+  SameSite=Strict (no viaja en peticiones que nacen en otro sitio) y con ruta `/api/auth` (no viaja con el resto de
+  la API). Al recargar, el frontend pide `POST /api/auth/refresh` y recupera la sesión.
+- **Sin el prefijo `__Secure-`** en el nombre: los navegadores tratan `http://localhost` como seguro para las cookies
+  Secure, pero no hay garantía de que todos acepten el prefijo ahí. Los atributos son los mismos.
+- **CSRF:** SameSite=Strict impide que otro sitio dispare la renovación con la cookie; además, refresh y logout solo
+  devuelven un token en el cuerpo, que otro origen no puede leer por CORS.
+- **Cierre de sesión:** `POST /api/auth/logout` revoca ese refresh (motivo `cierre_de_sesion`) y borra la cookie.
+  Responde 204 siempre, para no revelar si la sesión existía. El token de acceso sigue valiendo hasta que vence; es el
+  costo de no consultar una lista negra en cada petición, y la consulta de vigencia del usuario ya corta a los
+  desactivados.
+- **Si un refresh cerrado se vuelve a presentar**, cuenta como reuso: se revocan todas las sesiones del usuario, como
+  con uno ya rotado.
+
+## 2026-12-20: https en la red local para probar desde un celular
+
+El criterio de salida de la Fase 4 pide escanear el QR con el celular. El celular no abre `localhost`, y una cookie
+Secure no se guarda por http en una IP de la red. Se resuelve solo en desarrollo:
+
+- **mkcert** (BSD-3-Clause, herramienta del computador, no dependencia del proyecto) crea una autoridad local y un
+  certificado para `localhost` y la IP de la red. Lo genera `scripts/certificado-local.mjs` en `.certs/`, que está en
+  `.gitignore`.
+- **`docker-compose.red-local.yml`** se suma al compose normal: la API escucha además por https en el puerto 8443,
+  publicado solo en esa IP, y `App__UrlFrontend` apunta a la dirección del frontend en la red, así el QR y los enlaces
+  de invitación abren en el celular. El compose normal sigue publicando solo en `127.0.0.1`.
+- El servidor de Vite usará el mismo certificado (bloque 3 de la fase).
+- La guía para instalar la autoridad en Android y en iPhone está en `docs/probar-desde-el-celular.md`. La llave de la
+  autoridad (`rootCA-key.pem`) nunca sale del computador.

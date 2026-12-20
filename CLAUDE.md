@@ -19,7 +19,7 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 | 1 | Base y acceso: autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
 | 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
 | 3 | Historial: servicios por etapas, cambios de componente, correcciones, evidencias, foto y parte interna | hecha, `v0.3.0` |
-| 4 | Vistas y PDF | pendiente |
+| 4 | Vistas y PDF | en curso |
 | 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas | pendiente |
 | 6 | Publicación | pendiente |
 | 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
@@ -45,15 +45,17 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
-| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo, /me, emisión y validación de JWT, límite de intentos |
+| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
 | `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
+| `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
 | `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
 | `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
+| `scripts/certificado-local.mjs`, `docker-compose.red-local.yml` | — | https en la red local para probar desde un celular (`docs/probar-desde-el-celular.md`) |
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
 
 ## Reglas técnicas que no se rompen
@@ -83,6 +85,8 @@ dotnet test --solution VitaeTech.slnx          # requiere Docker corriendo (Test
 dotnet format VitaeTech.slnx --verify-no-changes
 dotnet ef migrations add <Nombre> -p src/VitaeTech.Api -o Datos/Migraciones
 docker compose up --build                       # requiere .env (copiar .env.example)
+node scripts/certificado-local.mjs              # certificado https para probar desde el celular
+docker compose -f docker-compose.yml -f docker-compose.red-local.yml up --build -d
 ```
 
 ## Diseño
@@ -168,9 +172,20 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 3 (Historial) cerrada como `v0.3.0` en la rama `feat/fase-3-historial`, con 215 pruebas en verde (incluida la
-del criterio de salida de punta a punta). Faltan, con el OK del dueño: las capturas nuevas de Swagger (las toma él),
-merge a `main`, tag `v0.3.0`, push y release en GitHub. Lo siguiente es planear la Fase 4 (Vistas y PDF). Los
+Fase 3 publicada: `v0.3.0` en `main`, con su release en GitHub (215 pruebas, CI en verde). Fase 4 (Vistas y PDF) en
+curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md):
+
+1. API para el frontend: refresh en cookie HttpOnly, logout, CORS y https en la red local para probar desde el
+   celular. **Hecho**, 224 pruebas; falta probarlo en un celular de verdad (lo hace el dueño con
+   [la guía](docs/probar-desde-el-celular.md)).
+2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas.
+3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
+   invitación, trabajo de Node en la CI.
+4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF.
+5. Trabajo del técnico.
+6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0.
+
+Si la fase se alarga: `v0.4.0-beta.1` con los bloques 1 a 4 y `v0.4.0` al cerrar. Los
 pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar

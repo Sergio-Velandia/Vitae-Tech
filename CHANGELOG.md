@@ -6,6 +6,23 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+Fase 4 de 8: vistas y PDF (en curso).
+
+### Cambios incompatibles
+
+- El refresh token ya no viaja en el cuerpo: `POST /api/auth/login` lo entrega en la cookie `vitae_sesion` (HttpOnly,
+  Secure, SameSite=Strict, ruta `/api/auth`) y su respuesta deja de traer `refreshToken`. `POST /api/auth/refresh` no
+  lleva cuerpo: lee la cookie y la reemplaza por una nueva. Si la sesión no es válida responde 401 y borra la cookie.
+
+### Agregado
+
+- `POST /api/auth/logout`: revoca el refresh token de la cookie y la borra. Responde 204 aunque no haya sesión. El token
+  de acceso sigue valiendo hasta que vence (15 minutos).
+- CORS solo para el origen de `App:UrlFrontend`, con credenciales. Expone `Content-Disposition`, `Location` y
+  `Retry-After`.
+- https en la red local para probar desde un celular: `scripts/certificado-local.mjs` (certificado de desarrollo con
+  mkcert), `docker-compose.red-local.yml` y la guía `docs/probar-desde-el-celular.md`.
+
 ## [0.3.0] - 2026-12-20
 
 Fase 3 de 8: historial. Solo backend. Trae tres migraciones nuevas, que en Development se aplican al arrancar.

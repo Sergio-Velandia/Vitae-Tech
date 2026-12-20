@@ -34,7 +34,8 @@ como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posterior
 Solo backend: la base de seguridad sobre la que se monta todo lo demás.
 
 - **Inicio de sesión con JWT** y refresh token rotativo. Si alguien reutiliza un refresh token ya usado, se cierran
-  todas las sesiones de ese usuario.
+  todas las sesiones de ese usuario. Desde la Fase 4 el refresh viaja en una cookie HttpOnly que el JavaScript de la
+  página no puede leer, y hay cierre de sesión.
 - **Dos roles.** El admin (el técnico) administra empresas, usuarios, membresías y equipos. El cliente solo consulta
   los equipos de las empresas a las que pertenece.
 - **Aislamiento entre empresas** en un único lugar: filtros globales de EF Core. Un equipo de otra empresa responde
@@ -140,6 +141,10 @@ Abre <http://localhost:8080/swagger>. La documentación explica el recorrido: `P
 `tokenAcceso` de la respuesta, pulsar **Authorize** y pegarlo. En desarrollo la base se llena con datos ficticios;
 los usuarios de prueba están en [`SeedDesarrollo.cs`](src/VitaeTech.Api/Datos/SeedDesarrollo.cs).
 
+Para abrir la API desde un celular en la misma red Wi-Fi (y escanear el QR de una etiqueta), sigue
+[Probar desde el celular](docs/probar-desde-el-celular.md): certificado https local con mkcert y
+`docker-compose.red-local.yml`.
+
 ![Swagger de Vitae Tech en tema oscuro: encabezado azul tipo pantalla de arranque con el título Vitae Tech API 0.3.0, el texto "Fase 3 de 8: historial" y los pasos para probarla, el botón Authorize con la sesión iniciada y los grupos Autenticación, Empresas y usuarios, Inventario, Historial y Parte interna.](docs/img/swagger.png)
 
 ![Respuesta 200 de GET /api/equipos/{id}/historial en Swagger, con la sesión de una clienta ficticia: dentro de un servicio se ven la etapa Diagnóstico, marcada como corregida, con el diagnóstico y la solución propuesta, y la etapa Tratamiento con lo que se hizo y por qué. No aparece ningún campo de la parte interna.](docs/img/swagger-respuesta.png)
@@ -152,7 +157,7 @@ La API se configura con variables de entorno; los secretos nunca van en el repos
 |---|---|
 | `ConnectionStrings__Postgres` | Cadena de conexión a PostgreSQL. |
 | `Jwt__Clave` | Clave para firmar los JWT, mínimo 32 caracteres aleatorios. |
-| `App__UrlFrontend` | Dirección pública del frontend. Con ella se arman los enlaces de invitación y el QR de la etiqueta. Obligatoria fuera de Development; en Production la API no arranca si falta o apunta a `localhost`. En Development vale `http://localhost:5173`. |
+| `App__UrlFrontend` | Dirección pública del frontend. Con ella se arman los enlaces de invitación y el QR de la etiqueta, y es el único origen que CORS acepta. Obligatoria fuera de Development; en Production la API no arranca si falta o apunta a `localhost`. En Development vale `http://localhost:5173`. |
 | `Invitaciones__HorasVigencia` | Opcional. Horas que dura un enlace de invitación (72 por defecto). |
 | `LimiteIntentos__*` | Opcional. Ventana y cupos del límite de intentos; los valores por defecto están en `appsettings.json`. |
 | `Adjuntos__*` | Opcional. Tamaño máximo de un archivo, evidencias por servicio, lado máximo y megapíxeles de las imágenes; los valores por defecto están en `appsettings.json`. |
@@ -178,19 +183,21 @@ Compose y se verifica en GitHub Actions.
 | `src/VitaeTech.Api/Dominio` | Entidades: empresa, usuario, membresía, equipo, eventos, etapas, evidencias y adjuntos |
 | `src/VitaeTech.Api/Datos` | DbContext con los filtros de aislamiento, migraciones y datos de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Qué puede ver cada usuario (alcance por empresa) |
-| `src/VitaeTech.Api/Autenticacion` | Login, refresh y `/api/auth/me` |
+| `src/VitaeTech.Api/Autenticacion` | Login, refresh con cookie, cierre de sesión y `/api/auth/me` |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas, usuarios, membresías e invitaciones |
 | `src/VitaeTech.Api/Inventario` | Equipos, ficha técnica y etiqueta de activo |
 | `src/VitaeTech.Api/Historial` | Servicios, cambios de componente, correcciones, historial y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Evidencias y foto del equipo: validación, normalización y descarga |
 | `src/VitaeTech.Api/Validacion` | Regla que rechaza claves de licencia y contraseñas |
 | `tests/VitaeTech.Api.Tests` | Pruebas de integración |
-| `docs/` | Decisiones, el banner de progreso y el generador de los textos de la etiqueta |
+| `scripts/` | Certificado https de desarrollo para probar desde un celular |
+| `docs/` | Decisiones, el banner de progreso, el generador de los textos de la etiqueta y la guía para probar desde el celular |
 
 ## Documentación
 
 - [Decisiones del proyecto](docs/decisiones.md): qué se decidió, cuándo y por qué.
 - [Registro de cambios](CHANGELOG.md).
+- [Probar desde el celular](docs/probar-desde-el-celular.md): https en la red local.
 - El banner se regenera con `node docs/banner/generar.js` después de cambiar el estado de una fase en ese archivo.
 
 ## Licencia
