@@ -168,6 +168,7 @@ public sealed class FichaTecnicaTests(ApiFixture api)
     [InlineData(typeof(DatosIdentificacion))]
     [InlineData(typeof(DatosMotivo))]
     [InlineData(typeof(DatosFicha))]
+    [InlineData(typeof(ConfirmarEquipo))]
     [InlineData(typeof(NuevoServicio))]
     [InlineData(typeof(DatosDiagnostico))]
     [InlineData(typeof(DatosTratamiento))]

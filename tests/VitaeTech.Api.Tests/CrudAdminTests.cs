@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Empresas;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
 using VitaeTech.Api.Usuarios;
@@ -128,7 +129,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         // Su historial sigue: la compañera de empresa ve el equipo y los eventos firmados por el cliente desactivado.
         var vista = await api.ClienteComoAsync(companera);
         Assert.Equal(EstadoEquipo.DeBaja, (await (await vista.GetAsync($"/api/equipos/{equipo.Id}")).LeerAsync<EquipoDto>()).Estado);
-        var eventos = await (await vista.GetAsync($"/api/equipos/{equipo.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await vista.GetAsync($"/api/equipos/{equipo.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Equal([TipoEvento.Alta, TipoEvento.Baja], eventos.Select(e => e.Tipo));
         Assert.All(eventos, e => Assert.Equal(cliente.Nombre, e.AutorNombre));
 

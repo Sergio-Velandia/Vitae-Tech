@@ -4,13 +4,13 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Historial;
 
 namespace VitaeTech.Api.Inventario;
 
@@ -28,7 +28,8 @@ public sealed class EquiposController(
     VitaeDbContext db,
     IContextoUsuario contexto,
     TimeProvider reloj,
-    IOptions<OpcionesApp> opcionesApp) : ControllerBase
+    IOptions<OpcionesApp> opcionesApp,
+    RegistroServicios registroServicios) : ControllerBase
 {
     private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
     {
@@ -140,7 +141,8 @@ public sealed class EquiposController(
     /// <remarks>
     /// Un cliente solo puede registrarlo en una de sus empresas y queda <b>pendiente</b> hasta que el admin lo revise.
     /// Si lo registra el admin, queda <b>activo</b>. En los dos casos se crea el evento "alta".
-    /// El código VT lo genera el servidor; solo el admin puede proponer uno.
+    /// El código VT lo genera el servidor; solo el admin puede proponer uno. El admin puede además abrir el primer
+    /// servicio con lo que busca el cliente; el cliente no envía ese campo: el técnico lo registra al confirmar.
     /// </remarks>
     /// <response code="201">Registrado.</response>
     /// <response code="400">Datos no válidos (incluye textos que parecen claves o contraseñas).</response>
@@ -156,6 +158,13 @@ public sealed class EquiposController(
         if (!EsAdmin && !string.IsNullOrWhiteSpace(datos.CodigoQr))
         {
             ModelState.AddModelError(nameof(datos.CodigoQr), "El código VT lo asigna el técnico. Deja este campo vacío.");
+            return ValidationProblem(ModelState);
+        }
+
+        if (!EsAdmin && !string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
+        {
+            ModelState.AddModelError(nameof(datos.LoQueBuscaCliente),
+                "Lo que buscas lo registra el técnico al confirmar el equipo. Deja este campo vacío.");
             return ValidationProblem(ModelState);
         }
 
@@ -184,6 +193,10 @@ public sealed class EquiposController(
         };
         equipo.Eventos.Add(new EventoAlta { Fecha = ahora, AutorId = equipo.RegistradoPor, RolAutor = RolActual });
         db.Equipos.Add(equipo);
+        if (!string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
+        {
+            registroServicios.Abrir(equipo.Id, datos.LoQueBuscaCliente, ahora);
+        }
 
         try
         {
@@ -199,11 +212,11 @@ public sealed class EquiposController(
         return CreatedAtAction(nameof(Obtener), new { id = equipo.Id }, dto);
     }
 
-    /// <summary>Confirma un equipo pendiente: pasa a activo (RF-08). Solo admin.</summary>
+    /// <summary>Confirma un equipo pendiente: pasa a activo y abre su primer servicio (RF-08). Solo admin.</summary>
     /// <remarks>
-    /// El cuerpo es opcional. Si trae la identificación o la ficha, corrige esos datos y el evento "confirmacion"
-    /// guarda la versión anterior. La ficha completa es obligatoria (RF-06): si el equipo no tiene una, hay que
-    /// enviarla aquí.
+    /// Lo que busca el cliente es obligatorio: abre el primer servicio del equipo, en Ingreso. Si el cuerpo trae la
+    /// identificación o la ficha, corrige esos datos y el evento "confirmacion" guarda la versión anterior. La ficha
+    /// completa es obligatoria (RF-06): si el equipo no tiene una, hay que enviarla aquí.
     /// </remarks>
     /// <response code="200">Confirmado; devuelve el equipo actualizado.</response>
     /// <response code="400">Datos no válidos, o el equipo no tiene ficha y no se envió.</response>
@@ -217,8 +230,7 @@ public sealed class EquiposController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Confirmar(Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ConfirmarEquipo? datos,
-        CancellationToken ct)
+    public async Task<IActionResult> Confirmar(Guid id, ConfirmarEquipo datos, CancellationToken ct)
     {
         var equipo = await db.Equipos.Include(e => e.Ficha).SingleOrDefaultAsync(e => e.Id == id, ct);
         if (equipo is null)
@@ -231,7 +243,7 @@ public sealed class EquiposController(
             return NoPendiente(equipo.Estado);
         }
 
-        if (equipo.Ficha is null && datos?.Ficha is null)
+        if (equipo.Ficha is null && datos.Ficha is null)
         {
             ModelState.AddModelError(nameof(ConfirmarEquipo.Ficha),
                 "El equipo no tiene ficha técnica. Envía la ficha completa en esta confirmación.");
@@ -239,7 +251,7 @@ public sealed class EquiposController(
         }
 
         var antes = Instantanea(equipo);
-        if (datos?.Identificacion is { } identificacion)
+        if (datos.Identificacion is { } identificacion)
         {
             equipo.Tipo = identificacion.Tipo!.Value;
             equipo.Marca = identificacion.Marca.Trim();
@@ -248,7 +260,7 @@ public sealed class EquiposController(
             equipo.CodigoInterno = ValidacionEquipo.Opcional(identificacion.CodigoInterno);
         }
 
-        if (datos?.Ficha is { } ficha)
+        if (datos.Ficha is { } ficha)
         {
             if (equipo.Ficha is null)
             {
@@ -261,15 +273,17 @@ public sealed class EquiposController(
         }
 
         var despues = Instantanea(equipo);
+        var ahora = reloj.GetUtcNow();
         equipo.Estado = EstadoEquipo.Activo;
         db.Eventos.Add(new EventoConfirmacion
         {
             EquipoId = equipo.Id,
-            Fecha = reloj.GetUtcNow(),
+            Fecha = ahora,
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = Rol.Admin,
             VersionAnterior = antes == despues ? null : antes,
         });
+        registroServicios.Abrir(equipo.Id, datos.LoQueBuscaCliente, ahora);
 
         return await GuardarRevisionAsync(id, ct);
     }
@@ -354,39 +368,6 @@ public sealed class EquiposController(
         });
 
         return await GuardarRevisionAsync(id, ct);
-    }
-
-    /// <summary>Línea de vida del equipo: sus eventos en orden cronológico.</summary>
-    /// <remarks>Los eventos siguen firmados con el nombre de su autor aunque hoy esté desactivado.</remarks>
-    /// <response code="404">El equipo no existe o no es visible para el usuario.</response>
-    [HttpGet("{id:guid}/eventos")]
-    [ProducesResponseType<IReadOnlyList<EventoDto>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Eventos(Guid id, CancellationToken ct)
-    {
-        if (!await db.Equipos.AnyAsync(e => e.Id == id, ct))
-        {
-            return NoEncontrado();
-        }
-
-        var filas = await db.Eventos.AsNoTracking()
-            .Where(e => e.EquipoId == id)
-            .OrderBy(e => e.Fecha).ThenBy(e => e.Id)
-            .Select(e => new
-            {
-                e.Id,
-                e.Tipo,
-                e.Fecha,
-                e.AutorId,
-                AutorNombre = db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).Single(),
-                e.RolAutor,
-                Motivo = e is EventoBaja ? ((EventoBaja)e).Motivo : e is EventoRechazo ? ((EventoRechazo)e).Motivo : null,
-                VersionAnterior = e is EventoConfirmacion ? ((EventoConfirmacion)e).VersionAnterior : null,
-            })
-            .ToListAsync(ct);
-
-        return Ok(filas.Select(f => new EventoDto(f.Id, f.Tipo, f.Fecha, f.AutorId, f.AutorNombre, f.RolAutor, f.Motivo,
-            f.VersionAnterior is null ? null : JsonDocument.Parse(f.VersionAnterior).RootElement.Clone())).ToList());
     }
 
     private async Task<IActionResult> GuardarRevisionAsync(Guid id, CancellationToken ct)

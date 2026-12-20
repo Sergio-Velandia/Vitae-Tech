@@ -6,6 +6,12 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Cambios incompatibles
+
+- `POST /api/equipos/{id}/confirmacion` exige un cuerpo con `loQueBuscaCliente` (de 5 a 4000 caracteres): confirmar un
+  equipo abre su primer servicio, en Ingreso.
+- Se elimina `GET /api/equipos/{id}/eventos`; lo reemplaza `GET /api/equipos/{id}/historial`, que es paginado.
+
 ### Añadido
 
 - Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega): `POST /api/equipos/{id}/servicios`,
@@ -19,6 +25,8 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   misma empresa.
 - `GET /api/equipos/{id}/historial`: la línea de vida paginada, del evento más antiguo al más reciente, con el detalle
   de cada servicio, cambio y corrección. Es la misma respuesta para el admin y para el cliente.
+- El admin puede abrir el primer servicio en el alta de un equipo enviando `loQueBuscaCliente`. El cliente no envía
+  ese campo (400): lo registra el técnico al confirmar.
 
 ## [0.2.0] - 2026-12-19
 

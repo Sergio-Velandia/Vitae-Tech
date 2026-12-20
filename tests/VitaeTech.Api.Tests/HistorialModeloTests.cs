@@ -1,11 +1,9 @@
-using System.Net;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
-using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
 
 namespace VitaeTech.Api.Tests;
@@ -330,22 +328,6 @@ public class HistorialModeloTests(ApiFixture api)
             db.Adjuntos.Add(invalido);
             await AssertCodigoAsync(() => db.SaveChangesAsync(), PostgresErrorCodes.CheckViolation);
         }
-    }
-
-    [Fact]
-    public async Task La_linea_de_vida_actual_sigue_respondiendo_con_los_tipos_nuevos()
-    {
-        // GET /eventos se reemplaza por /historial en el bloque 2; mientras tanto no debe romperse con los tipos nuevos.
-        var empresa = await api.Datos.CrearEmpresaAsync();
-        var equipo = await api.Datos.CrearEquipoAsync(empresa);
-        await api.Datos.CrearHistorialCompletoAsync(equipo);
-        var admin = await api.ClienteComoAsync(api.Datos.Admin);
-
-        var respuesta = await admin.GetAsync($"/api/equipos/{equipo.Id}/eventos");
-
-        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
-        var tipos = (await respuesta.LeerAsync<List<EventoDto>>()).Select(e => e.Tipo);
-        Assert.Equal([TipoEvento.Alta, TipoEvento.Servicio, TipoEvento.CambioComponente, TipoEvento.Correccion], tipos.Order());
     }
 
     private async Task AssertRechazadoAsync(EventoServicio servicio, string codigo)

@@ -10,8 +10,8 @@ using VitaeTech.Api.Tests.Infra;
 namespace VitaeTech.Api.Tests;
 
 /// <summary>
-/// Servicios por etapas (RF-10), cambios de componente con actualización de la ficha (RF-11) y la línea de vida
-/// paginada (RF-14).
+/// Servicios por etapas (RF-10), cambios de componente con actualización de la ficha (RF-11), el primer servicio que
+/// abre la confirmación y la línea de vida paginada (RF-14).
 /// </summary>
 [Collection(ColeccionApi.Nombre)]
 public class ServiciosTests(ApiFixture api)
@@ -316,6 +316,56 @@ public class ServiciosTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Confirmar_un_equipo_exige_lo_que_busca_el_cliente_y_abre_su_primer_servicio()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var pendiente = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.Pendiente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var ruta = $"/api/equipos/{pendiente.Id}/confirmacion";
+
+        var sinCuerpo = await admin.PostAsync(ruta, JsonContent.Create<object?>(null, options: Http.Json));
+        var vacio = await admin.PostAsJsonAsync(ruta, new { }, Http.Json);
+        var corto = await admin.PostAsJsonAsync(ruta, new { loQueBuscaCliente = "ok" }, Http.Json);
+        Assert.Equal(HttpStatusCode.BadRequest, sinCuerpo.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, vacio.StatusCode);
+        Assert.Contains("abre el primer servicio", await vacio.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, corto.StatusCode);
+
+        var confirmado = await admin.PostAsJsonAsync(ruta, new { loQueBuscaCliente = LoQueBusca }, Http.Json);
+        Assert.Equal(HttpStatusCode.OK, confirmado.StatusCode);
+        var historial = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        Assert.Equal([TipoEvento.Alta, TipoEvento.Confirmacion, TipoEvento.Servicio], historial.Select(e => e.Tipo));
+        var servicio = historial[2].Servicio!;
+        Assert.Equal(LoQueBusca, servicio.LoQueBuscaCliente);
+        Assert.Equal(Etapa.Ingreso, Assert.Single(servicio.Etapas).Etapa);
+        Assert.Equal(historial[1].Fecha, historial[2].Fecha);
+    }
+
+    [Fact]
+    public async Task En_el_alta_solo_el_admin_puede_abrir_el_primer_servicio()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        var http = await api.ClienteComoAsync(cliente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+
+        var delCliente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id).Con("loQueBuscaCliente", LoQueBusca), Http.Json);
+        Assert.Equal(HttpStatusCode.BadRequest, delCliente.StatusCode);
+        Assert.Contains("lo registra el técnico al confirmar", await delCliente.Content.ReadAsStringAsync());
+
+        var delAdmin = await admin.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id).Con("loQueBuscaCliente", LoQueBusca), Http.Json);
+        var conServicio = await delAdmin.LeerAsync<EquipoDto>();
+        var sinServicio = await (await admin.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
+
+        var historial = await (await admin.GetAsync($"/api/equipos/{conServicio.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        Assert.Equal([TipoEvento.Alta, TipoEvento.Servicio], historial.Select(e => e.Tipo));
+        Assert.Equal(LoQueBusca, historial[1].Servicio!.LoQueBuscaCliente);
+        historial = await (await admin.GetAsync($"/api/equipos/{sinServicio.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        Assert.Equal(TipoEvento.Alta, Assert.Single(historial).Tipo);
+    }
+
+    [Fact]
     public async Task El_historial_va_del_evento_mas_antiguo_al_mas_reciente_por_paginas()
     {
         var (_, equipo, admin) = await EquipoActivoAsync();
@@ -339,5 +389,13 @@ public class ServiciosTests(ApiFixture api)
         Assert.Equal([TipoEvento.Servicio, TipoEvento.Servicio, TipoEvento.Servicio, TipoEvento.Alta], todos.Select(e => e.Tipo));
         Assert.All(todos.Take(3), e => Assert.True(e.Servicio!.Entregado));
         Assert.Equal(HttpStatusCode.BadRequest, fueraDeRango.StatusCode);
+    }
+
+    [Fact]
+    public async Task La_ruta_eventos_de_la_fase_2_ya_no_existe()
+    {
+        var (_, equipo, admin) = await EquipoActivoAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/api/equipos/{equipo.Id}/eventos")).StatusCode);
     }
 }

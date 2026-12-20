@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
 using VitaeTech.Api.Datos.Configuraciones;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Validacion;
@@ -123,6 +122,7 @@ public sealed record DatosFicha(
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante. Obligatorio si no hay código interno.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, para equipos sin serial visible.</param>
 /// <param name="Ficha">Ficha técnica.</param>
+/// <param name="LoQueBuscaCliente" example="Instalar el programa contable y revisar por qué se calienta.">Opcional y solo para el admin: abre el primer servicio del equipo en Ingreso.</param>
 public sealed record CrearEquipo(
     [Required] Guid? EmpresaId,
     [StringLength(100, MinimumLength = 4), RegularExpression("^[A-Za-z0-9-]+$", ErrorMessage = "Usa solo letras, números y guiones."), SinSecretos] string? CodigoQr,
@@ -131,7 +131,8 @@ public sealed record CrearEquipo(
     [Required, StringLength(100, MinimumLength = 1), SinSecretos] string Modelo,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? Serial,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? CodigoInterno,
-    [Required] DatosFicha? Ficha) : IValidatableObject
+    [Required] DatosFicha? Ficha,
+    [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que busca el cliente debe tener entre 5 y 4000 caracteres."), SinSecretos] string? LoQueBuscaCliente = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         ValidacionEquipo.SerialOCodigoInterno(Serial, CodigoInterno);
@@ -155,30 +156,22 @@ public sealed record DatosIdentificacion(
 }
 
 /// <summary>
-/// Confirmación de un equipo pendiente. Las dos partes son opcionales: si vienen, corrigen los datos y la versión
-/// anterior queda guardada en el evento. La ficha es obligatoria si el equipo aún no tiene una (RF-06).
+/// Confirmación de un equipo pendiente. Lo que busca el cliente es obligatorio: abre el primer servicio del equipo.
+/// La identificación y la ficha son opcionales: si vienen, corrigen los datos y la versión anterior queda guardada en
+/// el evento. La ficha es obligatoria si el equipo aún no tiene una (RF-06).
 /// </summary>
+/// <param name="LoQueBuscaCliente" example="Instalar el programa contable y revisar por qué se calienta.">Lo que pide el cliente en esta primera visita, de 5 a 4000 caracteres.</param>
 /// <param name="Identificacion">Opcional: tipo, marca, modelo, serial y código interno corregidos.</param>
 /// <param name="Ficha">Opcional: ficha técnica completa corregida. Obligatoria si el equipo no tiene ficha.</param>
-public sealed record ConfirmarEquipo(DatosIdentificacion? Identificacion, DatosFicha? Ficha);
+public sealed record ConfirmarEquipo(
+    [Required(ErrorMessage = "Escribe lo que busca el cliente: abre el primer servicio del equipo."), StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que busca el cliente debe tener entre 5 y 4000 caracteres."), SinSecretos] string LoQueBuscaCliente,
+    DatosIdentificacion? Identificacion = null,
+    DatosFicha? Ficha = null);
 
 /// <summary>Motivo de un rechazo o de una baja.</summary>
 /// <param name="Motivo" example="El equipo se dañó sin reparación posible y se reemplazó.">Obligatorio, de 5 a 500 caracteres.</param>
 public sealed record DatosMotivo(
     [Required(ErrorMessage = "Escribe el motivo."), StringLength(500, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos] string Motivo);
-
-/// <summary>Un evento de la línea de vida del equipo.</summary>
-/// <param name="Id">Identificador.</param>
-/// <param name="Tipo" example="alta">"alta", "confirmacion", "rechazo" o "baja".</param>
-/// <param name="Fecha">Fecha del evento (UTC).</param>
-/// <param name="AutorId">Id de quien lo registró.</param>
-/// <param name="AutorNombre" example="Técnico Vitae">Nombre de quien lo registró, aunque hoy esté desactivado.</param>
-/// <param name="RolAutor" example="admin">"admin" o "cliente".</param>
-/// <param name="Motivo">Motivo de un rechazo o de una baja.</param>
-/// <param name="VersionAnterior">Datos anteriores, si el admin los corrigió al confirmar.</param>
-public sealed record EventoDto(
-    Guid Id, TipoEvento Tipo, DateTimeOffset Fecha, Guid AutorId, string AutorNombre, Rol RolAutor, string? Motivo,
-    JsonElement? VersionAnterior);
 
 internal static class ValidacionEquipo
 {
