@@ -31,8 +31,9 @@ JWT con refresh token rotativo · Swashbuckle · xUnit v3 + WebApplicationFactor
 Docker Compose · GitHub Actions.
 
 Frontend en `web/`: React 19 + TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 8 · lucide-react · Vitest +
-Testing Library + jsdom · oxlint. Versiones fijadas sin `^` en `web/package.json`, cuya `version` sigue a la del
-proyecto. Node 24 LTS (`web/.nvmrc`).
+Testing Library + jsdom · oxlint · Playwright (capturas y punta a punta). Versiones fijadas sin `^` en
+`web/package.json`, cuya `version` sigue a la del proyecto. Node 24 LTS fijado en `web/.nvmrc` y `engines`
+(`^24.15.0`), con `engine-strict` en `web/.npmrc`.
 
 Versiones de paquetes centralizadas en `Directory.Packages.props`. La versión del proyecto vive en
 `Directory.Build.props` (`<Version>`) y se sincroniza con `CHANGELOG.md`, el tag y el banner del README. El banner es la fuente de verdad del progreso: al
@@ -199,7 +200,7 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
 2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas, y la orden con los datos del técnico
    (`App__Tecnico__*`) y el nombre del cliente. **Hecho**: 243 pruebas, CI en verde en la rama.
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
-   invitación, trabajo de Node en la CI. **Hecho** en local (63 pruebas del frontend, verificado contra la API en
+   invitación, trabajo de Node en la CI. **Hecho** en local (73 pruebas del frontend, verificado contra la API en
    Docker por http y por https en la red); sin push todavía. Las capturas las toma el dueño.
 4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF.
 5. Trabajo del técnico.

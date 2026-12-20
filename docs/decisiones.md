@@ -592,3 +592,25 @@ Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
   dispara, quieto con movimiento reducido) y el icono que gira en un botón que espera respuesta (también quieto; el
   texto del botón cambia a "Iniciando sesión…"). La carga aparece después de 300 ms, para que no parpadee si la
   respuesta llega antes.
+
+## 2026-12-20: ajustes del bloque 3 tras la revisión del dueño
+
+- **Al iniciar, cada falla con su pantalla.** El dueño vio "El sistema tuvo un error" al abrir la app. La causa: su
+  contenedor de la API era anterior al bloque 1 y respondía 415 a `POST /api/auth/refresh` sin cuerpo. Eso sigue
+  siendo un error del sistema (la API no responde lo esperado), pero de paso apareció un caso real mal clasificado:
+  con la API caída, el proxy de Vite responde 502 y la app mostraba el error genérico. Ahora 502, 503 y 504 (los
+  responde un intermediario cuando la API no contesta; la API nunca los usa) cuentan como "sin conexión", igual que
+  un fetch sin respuesta. Un 401 al renovar va directo a iniciar sesión, y un 500 sigue siendo error del sistema. Hay
+  prueba de cada caso al iniciar.
+- **El recuadro de arranque es un panel compacto y centrado,** del alto de su contenido. Antes el azul se estiraba hasta
+  el final de la pantalla (el contenedor flex no centraba en vertical) y parecía que no había cargado. Se comparó con
+  la pantalla completa en azul, con capturas: se eligió el panel porque es la misma pieza que aparece dentro de otras
+  páginas (estados vacíos, el error al enviar un formulario) y porque la carga a pantalla completa destellaría en azul
+  en cada arranque, sobre todo en el tema claro.
+- **Node 24 LTS fijado:** `web/.nvmrc` (24), `engines` en `^24.15.0` y `engine-strict=true` en `web/.npmrc`, así
+  npm se niega a instalar con otra versión.
+- **`@testing-library/dom` 10.4.2 fijada** en `package.json`, a pedido del dueño. **`@playwright/test` 1.65.2**
+  instalada (aprobada en el plan) para tomar las capturas a 375 px, con el Chrome del sistema (`channel: 'chrome'`),
+  sin descargar navegadores.
+- **Acciones de la CI alineadas:** `actions/checkout@v7` en los dos trabajos, `actions/setup-node@v7` y
+  `actions/setup-dotnet@v6` (la última versión mayor que existe; no hay v7). Todas corren sobre Node 24.

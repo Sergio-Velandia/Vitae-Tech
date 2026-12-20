@@ -38,7 +38,8 @@ Fase 4 de 8: vistas y PDF (en curso).
   - la página para crear la contraseña con un enlace de invitación;
   - cierre de sesión;
   - tema oscuro (el de siempre) y claro;
-  - las pantallas del sistema en el recuadro de arranque: carga, sin conexión, error del sistema y página que no existe.
+  - las pantallas del sistema en el recuadro de arranque: carga, sin conexión (también si la API está caída), error del
+    sistema y página que no existe.
 - La sesión del frontend guarda el token de acceso solo en memoria y la recupera al recargar con la cookie. Nunca
   manda dos renovaciones a la vez, ni desde dos pestañas, porque la API revoca todas las sesiones si recibe dos veces
   el mismo refresh.

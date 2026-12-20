@@ -5,7 +5,8 @@ React 19 con TypeScript, Vite, Tailwind CSS 4 y React Router. Las versiones est�
 
 ## Trabajar en local
 
-Necesitas Node.js 24 LTS (24.15 o posterior; también sirve 22.22.2 o posterior) y la API corriendo (`docker compose up` en la raíz).
+Necesitas Node.js 24 LTS (24.15 o posterior) y la API corriendo (`docker compose up --build` en la raíz). La versión de
+Node está fijada en `.nvmrc` y en `engines`, y `.npmrc` activa `engine-strict`: con otra versión, `npm ci` se detiene.
 
 ```bash
 npm ci
@@ -27,6 +28,10 @@ Para abrirlo desde un celular en la misma red Wi-Fi: `npm run dev:red`, que sirv
 | `npm run lint` | oxlint; las advertencias también fallan |
 | `npm run build` | Typecheck y build de producción en `dist/` |
 | `npm run preview` | Sirve el build en `http://localhost:4173`, con el mismo reenvío de `/api` |
+
+Si al abrir la app aparece "El sistema tuvo un error", revisa que la API esté al día con la rama (`docker compose up
+--build`): una API anterior al bloque 1 de la Fase 4 responde 415 a la renovación de la sesión. Si está caída, la app
+muestra "Sin conexión con el servidor".
 
 ## Estructura
 

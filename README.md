@@ -141,7 +141,9 @@ Abre <http://localhost:8080/swagger>. La documentación explica el recorrido: `P
 `tokenAcceso` de la respuesta, pulsar **Authorize** y pegarlo. En desarrollo la base se llena con datos ficticios;
 los usuarios de prueba están en [`SeedDesarrollo.cs`](src/VitaeTech.Api/Datos/SeedDesarrollo.cs).
 
-El frontend (en construcción en la Fase 4) se levanta aparte, con Node.js 24 LTS:
+El frontend (en construcción en la Fase 4) se levanta aparte. Necesita Node.js 24 LTS, 24.15 o posterior: la versión
+está fijada en `web/.nvmrc` y en `engines` de `web/package.json`, y npm se niega a instalar con otra (`nvm use` o
+`fnm use` dentro de `web/` la toman del `.nvmrc`).
 
 ```bash
 cd web
