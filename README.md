@@ -1,14 +1,14 @@
-<img src="docs/img/banner.svg" width="100%" alt="Vitae Tech v0.2.0. Progreso: Fase 1, Base y acceso: completa. Fase 2, Inventario: completa. Fase 3, Historial: pendiente. Fase 4, Vistas y PDF: pendiente. Fase 5, Legal y pulido: pendiente. Fase 6, Publicación: pendiente. Fase 7, Reportes en Power BI: pendiente. Fase 8, Automatizaciones con n8n: pendiente. Verificado en la fase 2: ficha técnica, alta y revisión del admin, línea de vida protegida, invitaciones de un uso, límite de intentos, etiqueta de activo con QR.">
+<img src="docs/img/banner.svg" width="100%" alt="Vitae Tech v0.3.0. Progreso: Fase 1, Base y acceso: completa. Fase 2, Inventario: completa. Fase 3, Historial: completa. Fase 4, Vistas y PDF: pendiente. Fase 5, Legal y pulido: pendiente. Fase 6, Publicación: pendiente. Fase 7, Reportes en Power BI: pendiente. Fase 8, Automatizaciones con n8n: pendiente. Verificado en la fase 3: servicios por etapas, cambios de componente, correcciones con motivo, evidencias y foto, parte interna solo admin, historial paginado.">
 
 [![CI](https://github.com/Sergio-Velandia/Vitae-Tech/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergio-Velandia/Vitae-Tech/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10_LTS-0018A8)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-0018A8)
-![Versión 0.2.0](https://img.shields.io/badge/versi%C3%B3n-0.2.0-0018A8)
+![Versión 0.3.0](https://img.shields.io/badge/versi%C3%B3n-0.3.0-0018A8)
 
 # Vitae Tech
 
 Vitae Tech es la hoja de vida digital de cada equipo de cómputo que atiende un técnico independiente. Registra qué
-equipo es, a quién pertenece y todo lo que le ha pasado: alta, servicios, cambios de componente, traslados y baja.
+equipo es, a quién pertenece y todo lo que le ha pasado: alta, servicios, cambios de componente, correcciones y baja.
 
 El técnico administra a sus clientes, que pueden ser empresas o personas naturales, y su inventario. Cada cliente entra
 a ver solo sus propios equipos. Ese aislamiento entre empresas es la base de seguridad del proyecto: vive en un solo
@@ -22,9 +22,9 @@ como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posterior
 |---|---|---|
 | 1. Base y acceso | Autenticación, roles y aislamiento entre empresas | hecha, v0.1.0 |
 | 2. Inventario | Ficha técnica, alta revisada por el técnico, invitaciones y etiqueta de activo con QR | hecha, v0.2.0 |
-| 3. Historial | Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega) y el resto de eventos del equipo | pendiente |
+| 3. Historial | Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente, correcciones, evidencias y parte interna | hecha, v0.3.0 |
 | 4. Vistas y PDF | Las pantallas de la aplicación y los informes en PDF | pendiente |
-| 5. Legal y pulido | Privacidad según la Ley 1581 de protección de datos | pendiente |
+| 5. Legal y pulido | Privacidad según la Ley 1581 de protección de datos y traslado de equipos entre empresas | pendiente |
 | 6. Publicación | Despliegue | pendiente |
 | 7. Reportes en Power BI | Extensión | pendiente |
 | 8. Automatizaciones con n8n | Extensión: por ejemplo, la recuperación de contraseña por correo | pendiente |
@@ -63,8 +63,8 @@ El inventario: cada equipo entra con su ficha técnica y cada cambio de estado q
   o contraseñas.
 - **Alta revisada por el técnico.** El cliente registra un equipo y queda pendiente; el admin lo confirma con la ficha
   completa o lo rechaza con un motivo. Los equipos que registra el admin entran activos. La baja también pide motivo.
-- **Línea de vida.** Alta, confirmación, rechazo y baja quedan como eventos con fecha, autor y rol
-  (`GET /api/equipos/{id}/eventos`). PostgreSQL impide editar o borrar eventos, y borrar equipos o fichas. Si dos
+- **Línea de vida.** Alta, confirmación, rechazo y baja quedan como eventos con fecha, autor y rol. Desde la Fase 3 se
+  leen en `GET /api/equipos/{id}/historial`. PostgreSQL impide editar o borrar eventos, y borrar equipos o fichas. Si dos
   personas revisan el mismo equipo a la vez, la segunda recibe 409.
 - **Invitaciones.** El admin genera un enlace de un solo uso para que el cliente cree su contraseña; vence en 72 horas
   y generar uno nuevo anula el anterior. Por ahora el técnico comparte el enlace; el envío por correo llega con n8n.
@@ -89,6 +89,43 @@ stateDiagram-v2
 Texto del diagrama: un equipo que registra el cliente queda pendiente y uno que registra el admin entra activo. El
 admin confirma un pendiente (pasa a activo) o lo rechaza. Un equipo pendiente o activo puede darse de baja con un
 motivo. Rechazado y de baja son estados finales.
+
+## Qué hace la Fase 3
+
+El historial: todo lo que le pasa a un equipo queda en su línea de vida, en orden y sin que nada se pueda borrar.
+
+- **Servicios por etapas.** Cada servicio pasa por Ingreso, Diagnóstico, Tratamiento y Entrega, en ese orden y una vez
+  cada una; "Registrar entrega" lo cierra. Lleva un número de orden consecutivo y empieza con lo que busca el cliente.
+  Un equipo tiene como máximo un servicio abierto. Confirmar un equipo que registró el cliente abre su primer
+  servicio. Un servicio que ya terminó se puede registrar completo de una vez.
+- **Cambios de componente y de software** dentro del Tratamiento. Cada uno es un evento de la línea de vida y, si toca
+  la ficha (memoria, disco, sistema operativo…), la ficha se actualiza en la misma operación.
+- **Historial paginado** (`GET /api/equipos/{id}/historial`): la misma respuesta para el técnico y para el cliente,
+  del evento más antiguo al más reciente.
+- **Correcciones con motivo.** Lo registrado no se edita: una corrección guarda la versión anterior y la nueva del
+  texto o la fecha de una etapa, de un cambio de componente o de los datos del equipo. El cliente ve qué se corrigió y
+  por qué. "Asignado a" se guarda aparte, para poder anonimizarlo en la Fase 5.
+- **Evidencias y foto.** Resultados de herramientas (PDF o texto), fotos y capturas en cada servicio, y una foto del
+  equipo en su ficha. El tipo se comprueba por el contenido del archivo; las imágenes se reducen y pierden sus
+  metadatos, incluido el GPS. Hasta 10 MB por archivo y 20 evidencias por servicio.
+- **Parte interna solo para el técnico.** Notas, precio en pesos y minutos invertidos de cada evento, con versiones.
+  Una prueba recorre todas las rutas de la API con la sesión de un cliente y falla si alguna la deja ver.
+
+```mermaid
+flowchart TB
+    subgraph Linea["Línea de vida del equipo"]
+        direction LR
+        Alta --> Servicio --> Cambio["Cambio de componente"] --> Correccion["Corrección"] --> Baja
+    end
+    subgraph Etapas["Etapas de un servicio"]
+        direction LR
+        Ingreso --> Diagnostico["Diagnóstico"] --> Tratamiento --> Entrega
+    end
+    Servicio -.-> Etapas
+```
+
+Texto del diagrama: la línea de vida del equipo lista sus eventos en el tiempo: alta, servicios, cambios de componente,
+correcciones y baja. Cada servicio tiene dentro sus etapas: Ingreso, Diagnóstico, Tratamiento y Entrega.
 
 ## Probarlo en local
 
@@ -118,6 +155,7 @@ La API se configura con variables de entorno; los secretos nunca van en el repos
 | `App__UrlFrontend` | Dirección pública del frontend. Con ella se arman los enlaces de invitación y el QR de la etiqueta. Obligatoria fuera de Development; en Production la API no arranca si falta o apunta a `localhost`. En Development vale `http://localhost:5173`. |
 | `Invitaciones__HorasVigencia` | Opcional. Horas que dura un enlace de invitación (72 por defecto). |
 | `LimiteIntentos__*` | Opcional. Ventana y cupos del límite de intentos; los valores por defecto están en `appsettings.json`. |
+| `Adjuntos__*` | Opcional. Tamaño máximo de un archivo, evidencias por servicio, lado máximo y megapíxeles de las imágenes; los valores por defecto están en `appsettings.json`. |
 
 Docker Compose arranca en Development y arma las dos primeras a partir de `.env`.
 
@@ -137,12 +175,14 @@ Compose y se verifica en GitHub Actions.
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/VitaeTech.Api/Dominio` | Entidades: empresa, usuario, membresía, equipo |
+| `src/VitaeTech.Api/Dominio` | Entidades: empresa, usuario, membresía, equipo, eventos, etapas, evidencias y adjuntos |
 | `src/VitaeTech.Api/Datos` | DbContext con los filtros de aislamiento, migraciones y datos de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Qué puede ver cada usuario (alcance por empresa) |
 | `src/VitaeTech.Api/Autenticacion` | Login, refresh y `/api/auth/me` |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas, usuarios, membresías e invitaciones |
-| `src/VitaeTech.Api/Inventario` | Equipos, ficha técnica, eventos y etiqueta de activo |
+| `src/VitaeTech.Api/Inventario` | Equipos, ficha técnica y etiqueta de activo |
+| `src/VitaeTech.Api/Historial` | Servicios, cambios de componente, correcciones, historial y parte interna |
+| `src/VitaeTech.Api/Adjuntos` | Evidencias y foto del equipo: validación, normalización y descarga |
 | `src/VitaeTech.Api/Validacion` | Regla que rechaza claves de licencia y contraseñas |
 | `tests/VitaeTech.Api.Tests` | Pruebas de integración |
 | `docs/` | Decisiones, el banner de progreso y el generador de los textos de la etiqueta |

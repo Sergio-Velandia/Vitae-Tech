@@ -175,6 +175,10 @@ pendiente para la Fase 5 (legal): aviso, autorización y borrado a solicitud.
 - **Paginar los eventos de un equipo.** En la Fase 2 `GET /api/equipos/{id}/eventos` devuelve la lista completa
   porque un equipo tiene pocos eventos. Con los servicios de la Fase 3 la línea de vida crece: revisar si se pagina.
 
+> Los tres quedaron resueltos en la Fase 3 (`v0.3.0`): confirmar un alta exige `loQueBuscaCliente` y abre el primer
+> servicio; la foto llega con los adjuntos (`POST /api/equipos/{id}/foto`); y `/historial`, paginado, reemplaza a
+> `/eventos`. Ver las entradas del 2026-12-19.
+
 ## 2026-12-16: el historial también se protege en PostgreSQL
 
 RNF-03 no depende solo de que la API no tenga un DELETE. La migración `Eventos` agrega triggers que rechazan

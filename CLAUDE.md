@@ -18,9 +18,9 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 |---|---|---|
 | 1 | Base y acceso: autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
 | 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
-| 3 | Historial: servicios por etapas y el resto de eventos | pendiente |
+| 3 | Historial: servicios por etapas, cambios de componente, correcciones, evidencias, foto y parte interna | hecha, `v0.3.0` |
 | 4 | Vistas y PDF | pendiente |
-| 5 | Legal y pulido (Ley 1581) | pendiente |
+| 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas | pendiente |
 | 6 | Publicación | pendiente |
 | 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
 
@@ -41,12 +41,14 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 
 | Carpeta | Componente C4 | Qué hay |
 |---|---|---|
-| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH) y enums |
+| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
 | `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo, /me, emisión y validación de JWT, límite de intentos |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
-| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, línea de vida y etiqueta de activo en SVG |
+| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
+| `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
+| `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
@@ -64,6 +66,12 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 - Secretos solo por variables de entorno o user-secrets (`Jwt__Clave`, `ConnectionStrings__Postgres`).
   Las credenciales de prueba viven solo en `Datos/SeedDesarrollo.cs`, nunca en el README.
 - Toda regla de acceso nueva lleva su prueba que falle si se rompe (ver `AislamientoTests`).
+- **La parte interna (notas, precio, minutos) solo la ve el admin**, por el filtro global de `EventoInterno`. Toda ruta
+  nueva se agrega a `RecorridoDeRutasTests`, que falla si alguna no tiene llamada o si un cliente ve un centinela.
+- **Lo registrado no se edita ni se borra**: los triggers de PostgreSQL lo impiden. Un error se arregla con una
+  corrección con motivo, que guarda la versión anterior y la nueva. "Asignado a" nunca va en las versiones (Ley 1581).
+- Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
+  llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
 - Advertencias = errores; `dotnet format --verify-no-changes` debe pasar.
 
 ## Comandos
@@ -111,7 +119,7 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 - Nada de logos ni nombres de fabricantes reales de BIOS: la pantalla de arranque solo dice "Vitae Tech".
 
 **Qué se aplica en cada fase.** Fase 1: solo C (banner del README con los checks como fuente de verdad del progreso,
-insignias y tema de Swagger). Fase 2: la etiqueta de activo de A. A y B se aplican en las fases que construyan sus piezas (ficha, etiqueta y línea de
+insignias y tema de Swagger). Fase 2: la etiqueta de activo de A. Fase 3: solo el vocabulario de A (nombres de las etapas en la API). A y B se aplican en las fases que construyan sus piezas (ficha, etiqueta y línea de
 vida; orden de servicio e informes PDF).
 
 ### Paleta (tokens)
@@ -159,23 +167,12 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 3 (Historial) en curso en la rama `feat/fase-3-historial` (subida a GitHub, sin merge ni tag). Bloques 1 a 5
-terminados, con 214 pruebas en verde:
+Fase 3 (Historial) cerrada como `v0.3.0` en la rama `feat/fase-3-historial`, con 215 pruebas en verde (incluida la
+del criterio de salida de punta a punta). Faltan, con el OK del dueño: las capturas nuevas de Swagger (las toma él),
+merge a `main`, tag `v0.3.0`, push y release en GitHub. Lo siguiente es planear la Fase 4 (Vistas y PDF). Los
+pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 
-1. Modelo y migración: servicios por etapas, cambios, correcciones, evidencias, adjuntos y parte interna, con sus
-   triggers.
-2. Servicios, cambios de componente e historial paginado (`/historial` reemplaza a `/eventos`).
-3. Parte interna solo para el admin y la prueba que recorre todas las rutas como cliente.
-4. Correcciones (también de fechas de etapa) y "asignado a" fuera de las versiones.
-5. Evidencias y foto del equipo con SkiaSharp.
-
-La CI de la rama pasó el 2026-12-20 (run 50661213838, `ubuntu-latest` = Ubuntu 26.04, 214 de 214), lo que confirma
-los binarios nativos de SkiaSharp en Linux junto con la imagen Docker.
-
-Falta el bloque 6: la prueba del criterio de salida de punta a punta, banner "Fase 3 de 8", README, CHANGELOG 0.3.0,
-este archivo y `docs/decisiones.md`, versión 0.3.0, capturas de Swagger (las toma el dueño), y luego merge, tag
-`v0.3.0` y release con su OK. Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
-
-- Fase 5: traslado entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar eventos.
+- Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar
+  eventos.
 - Fase 6: `ForwardedHeaders` detrás de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger
-  en producción.
+  en producción (`swagger.json` nombra los campos internos).
