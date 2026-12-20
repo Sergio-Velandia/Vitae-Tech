@@ -503,3 +503,37 @@ Secure no se guarda por http en una IP de la red. Se resuelve solo en desarrollo
 - El servidor de Vite usará el mismo certificado (bloque 3 de la fase).
 - La guía para instalar la autoridad en Android y en iPhone está en `docs/probar-desde-el-celular.md`. La llave de la
   autoridad (`rootCA-key.pem`) nunca sale del computador.
+
+## 2026-12-20: informes en PDF con SkiaSharp
+
+`GET /api/equipos/{id}/historial.pdf` y `GET /api/servicios/{id}/orden.pdf`, en la carpeta `Informes` (el componente
+"Informes, servicio de PDF" del C4).
+
+- **Maquetación propia.** SkiaSharp dibuja el PDF pero no reparte texto en líneas ni en páginas. `MaquetaPdf` lo hace:
+  parte por palabras (y por caracteres una palabra más ancha que la hoja), pasa de página cuando algo no cabe, no deja
+  un título solo al pie y dibuja el encabezado y el pie al final, cuando ya sabe el total de páginas. Hoja carta, la
+  habitual en Colombia, con márgenes de 19 mm.
+- **Fuentes.** TTF estáticos de los repositorios oficiales: Instrument Sans Regular y SemiBold, e IBM Plex Mono Medium
+  (unos 350 KB dentro del ensamblado). SkiaSharp las incrusta enteras aunque las nombre como subconjunto, así que cada
+  PDF pesa unos 175 KB. Lo que las fuentes no tienen (emojis, otros alfabetos) sale como "?"; el español está completo.
+- **Fechas en hora de Colombia** con desfase fijo de UTC−5 (sin horario de verano desde 1993) y meses escritos a mano:
+  el resultado no depende de la base de zonas horarias ni de la cultura del contenedor.
+- **Qué no llevan.** La parte interna, nunca, tampoco cuando los descarga el admin: se arman solo con los DTO del
+  historial. Tampoco "asignado a" ni nombres de personas (dicen "el técnico" o "el cliente"), ni las imágenes de las
+  evidencias: el documento circula impreso o por correo (Ley 1581, circulación restringida). Todo eso está en la app y
+  el historial enlaza a la ficha.
+- **Sellos derechos.** Girados parecían más de sello, pero su texto se extraía letra por letra y al revés: así lo
+  recibirían un lector de pantalla y quien copie el texto.
+- **Accesibilidad.** El texto es real (se selecciona, se busca y se extrae con su mapa Unicode) y el orden de lectura
+  sigue el visual, pero el PDF no va etiquetado (PDF/UA): SkiaSharp 4.159 no expone el árbol de estructura. La misma
+  información está en HTML accesible en la app. Si algún cliente lo exige, se revisa.
+- **Copias de la orden.** Papel blanco con una franja dentro del área imprimible (a sangre se perdería en muchas
+  impresoras): azul Vitae para el cliente, y dos tokens nuevos para el técnico (`#8F6A00`, 4,97:1 sobre blanco) y el
+  archivo (`#A3346B`, 6,44:1). Reemplazan al papel amarillo y rosado, que gastaba tinta. La franja no es la única
+  señal: cada página dice "Copia: cliente", "técnico" o "archivo".
+- **Cambios de componente.** En el historial aparecen una sola vez, como eventos de la línea de vida (el Tratamiento
+  dice cuántos hubo); en la orden van dentro del Tratamiento. Una corrección muestra su motivo y, por campo, cómo estaba
+  y cómo quedó; los campos que no cambiaron no se listan.
+- **Cómo se prueba.** PdfPig extrae el texto en las pruebas; el recorrido de rutas busca los centinelas de la parte
+  interna también dentro de los PDF, y una prueba de control comprueba que el detector sí los ve dentro de uno. Además
+  se verificó en Docker contra el seed, con `pdftotext` de poppler como segundo lector.

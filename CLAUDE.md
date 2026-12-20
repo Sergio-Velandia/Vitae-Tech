@@ -50,6 +50,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
+| `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas) y `TextosPdf` (fechas en hora de Colombia) |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
@@ -108,7 +109,7 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 |---|---|---|
 | **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
 | **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, estados vacíos, errores del sistema (500, sin conexión). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, errores de validación, documentos impresos. |
-| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Papel con copias (blanca, amarilla, rosada). | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
+| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
 | **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 
 - A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
@@ -139,7 +140,7 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS | `#FFFF55` con el azul 11,61:1 |
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
-| Papel | `#FFFFFF`, `#FFF4C2`, `#FBD9E3`; tinta `#1A1C1F`, secundaria `#4A4F57` | Solo documentos de B | Tinta 13,12:1 y secundaria 6,33:1 en la copia rosada |
+| Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
 | Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo | Texto 7,91:1 en la zona más oscura |
 
 - El rojo no se usa para errores ni alertas. Los errores de validación van con icono, texto y borde en los colores de
@@ -176,9 +177,9 @@ Fase 3 publicada: `v0.3.0` en `main`, con su release en GitHub (215 pruebas, CI 
 curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md):
 
 1. API para el frontend: refresh en cookie HttpOnly, logout, CORS y https en la red local para probar desde el
-   celular. **Hecho**, 224 pruebas; falta probarlo en un celular de verdad (lo hace el dueño con
-   [la guía](docs/probar-desde-el-celular.md)).
-2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas.
+   celular. **Hecho**; el dueño lo prueba en su celular en el bloque 4, cuando el QR abra la ficha.
+2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas. **Hecho**, 234 pruebas, verificado en
+   Docker y en Linux con la imagen del SDK; falta la CI, que corre con el push de la rama.
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
    invitación, trabajo de Node en la CI.
 4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF.

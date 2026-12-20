@@ -188,6 +188,7 @@ Compose y se verifica en GitHub Actions.
 | `src/VitaeTech.Api/Inventario` | Equipos, ficha técnica y etiqueta de activo |
 | `src/VitaeTech.Api/Historial` | Servicios, cambios de componente, correcciones, historial y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Evidencias y foto del equipo: validación, normalización y descarga |
+| `src/VitaeTech.Api/Informes` | PDF del historial del equipo y de la orden de servicio |
 | `src/VitaeTech.Api/Validacion` | Regla que rechaza claves de licencia y contraseñas |
 | `tests/VitaeTech.Api.Tests` | Pruebas de integración |
 | `scripts/` | Certificado https de desarrollo para probar desde un celular |

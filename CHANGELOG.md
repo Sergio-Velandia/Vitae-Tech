@@ -22,6 +22,13 @@ Fase 4 de 8: vistas y PDF (en curso).
   `Retry-After`.
 - https en la red local para probar desde un celular: `scripts/certificado-local.mjs` (certificado de desarrollo con
   mkcert), `docker-compose.red-local.yml` y la guía `docs/probar-desde-el-celular.md`.
+- `GET /api/equipos/{id}/historial.pdf`: el historial del equipo en PDF (identificación, ficha técnica y línea de vida
+  completa), con las fechas en hora de Colombia y un enlace a la ficha en la app.
+- `GET /api/servicios/{id}/orden.pdf`: la orden de servicio para imprimir y firmar, con el N.º en rojo, el sello EN
+  REVISIÓN o ENTREGADO, lo registrado en cada etapa y dos espacios de firma. Por defecto trae la copia del cliente; con
+  `?copias=todas`, también la del técnico y la de archivo, en papel blanco y con una franja de color cada una.
+- Los dos PDF los descargan el admin y el cliente. Nunca llevan la parte interna, ni "asignado a", ni nombres de personas.
+  Nuevo grupo "Informes" en Swagger.
 
 ## [0.3.0] - 2026-12-20
 
