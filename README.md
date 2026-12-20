@@ -168,8 +168,8 @@ La API se configura con variables de entorno; los secretos nunca van en el repos
 
 Docker Compose arranca en Development y arma las dos primeras a partir de `.env`. Si falta una variable obligatoria o
 tiene un valor no válido, la API no arranca y el mensaje dice cuál corregir. En Development, `App__UrlFrontend` y los
-datos del técnico ya traen valores (los del técnico, ficticios); para ver los tuyos en la orden, agrégalos en
-`environment` del servicio `api`.
+datos del técnico ya traen valores (los del técnico, ficticios). Con Docker Compose, tus datos de técnico van en `.env`
+(ver `.env.example`), que nunca se sube al repositorio.
 
 ## Pruebas
 
