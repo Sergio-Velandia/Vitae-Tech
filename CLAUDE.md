@@ -159,10 +159,23 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 2 (Inventario) cerrada como `v0.2.0`, con 133 pruebas en verde. Lo siguiente es planear la Fase 3 (Historial)
-con el dueño. Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
+Fase 3 (Historial) en curso en la rama `feat/fase-3-historial` (subida a GitHub, sin merge ni tag). Bloques 1 a 5
+terminados, con 214 pruebas en verde:
 
-- Fase 3: el primer servicio al confirmar un alta ("lo que busca el cliente"), la foto del equipo con los adjuntos y
-  revisar si se paginan los eventos.
-- Fase 5: borrado de datos personales (RF-21) anonimizando al usuario sin tocar eventos.
-- Fase 6: `ForwardedHeaders` detrás de un proxy para que el límite de intentos vea la IP real.
+1. Modelo y migración: servicios por etapas, cambios, correcciones, evidencias, adjuntos y parte interna, con sus
+   triggers.
+2. Servicios, cambios de componente e historial paginado (`/historial` reemplaza a `/eventos`).
+3. Parte interna solo para el admin y la prueba que recorre todas las rutas como cliente.
+4. Correcciones (también de fechas de etapa) y "asignado a" fuera de las versiones.
+5. Evidencias y foto del equipo con SkiaSharp.
+
+La CI de la rama pasó el 2026-12-20 (run 50661213838, `ubuntu-latest` = Ubuntu 26.04, 214 de 214), lo que confirma
+los binarios nativos de SkiaSharp en Linux junto con la imagen Docker.
+
+Falta el bloque 6: la prueba del criterio de salida de punta a punta, banner "Fase 3 de 8", README, CHANGELOG 0.3.0,
+este archivo y `docs/decisiones.md`, versión 0.3.0, capturas de Swagger (las toma el dueño), y luego merge, tag
+`v0.3.0` y release con su OK. Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
+
+- Fase 5: traslado entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar eventos.
+- Fase 6: `ForwardedHeaders` detrás de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger
+  en producción.

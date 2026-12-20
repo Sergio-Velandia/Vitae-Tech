@@ -354,9 +354,10 @@ HTML, ejecutables, ZIP y Office. No hay antivirus: lo mitigan la lista blanca y 
 Librería de imágenes: **SkiaSharp 4.159.0** con **SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0**, ambas MIT.
 Se descarta SixLabors.ImageSharp 4.1.4: su licencia (Six Labors Split License) es Apache 2.0 solo bajo condiciones
 (software open source o ingresos menores a 1 millón de dólares al año) y la licencia del repo sigue por decidir.
-Verificado el 2026-12-19: las pruebas del normalizador pasan en un contenedor `sdk:10.0` (Ubuntu 24.04, la misma base
-que `ubuntu-latest` en la CI), y la imagen de la API (`aspnet:10.0`, también Ubuntu 24.04) trae `libSkiaSharp.so`
-y recibe, reduce y entrega fotos por HTTP. La CI lo comprueba en cada push al correr la suite completa.
+Verificado el 2026-12-19 y el 2026-12-20: las pruebas del normalizador pasan en un contenedor `sdk:10.0` (Ubuntu
+24.04); la imagen de la API (`aspnet:10.0`, también Ubuntu 24.04) trae `libSkiaSharp.so` y recibe, reduce y entrega
+fotos por HTTP; y la CI (`ubuntu-latest`, que ya es Ubuntu 26.04) pasa las 214 pruebas. La CI lo vuelve a comprobar en
+cada push.
 
 Cómo quedó (bloque 5):
 
