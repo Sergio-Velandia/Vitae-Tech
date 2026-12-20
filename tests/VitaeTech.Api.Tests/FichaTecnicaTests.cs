@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
 using VitaeTech.Api.Validacion;
@@ -167,6 +168,11 @@ public sealed class FichaTecnicaTests(ApiFixture api)
     [InlineData(typeof(DatosIdentificacion))]
     [InlineData(typeof(DatosMotivo))]
     [InlineData(typeof(DatosFicha))]
+    [InlineData(typeof(NuevoServicio))]
+    [InlineData(typeof(DatosDiagnostico))]
+    [InlineData(typeof(DatosTratamiento))]
+    [InlineData(typeof(DatosEntrega))]
+    [InlineData(typeof(DatosCambio))]
     public void Todos_los_textos_que_se_guardan_pasan_por_la_validacion_sin_secretos(Type tipo)
     {
         var constructor = tipo.GetConstructors().Single();

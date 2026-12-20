@@ -6,12 +6,15 @@ using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Documentacion;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Usuarios;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoUsuario, ContextoUsuarioHttp>();
+builder.Services.AddScoped<RegistroServicios>();
+builder.Services.AddScoped<LectorHistorial>();
 builder.Services.AddDatosVitae();
 builder.Services.AddAutenticacionVitae(builder.Configuration);
 builder.Services.AddLimiteIntentosVitae(builder.Configuration);

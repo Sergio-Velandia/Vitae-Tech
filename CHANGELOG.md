@@ -6,6 +6,20 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Añadido
+
+- Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega): `POST /api/equipos/{id}/servicios`,
+  `GET /api/servicios/{id}` y `POST /api/servicios/{id}/etapas`, solo el admin registra. Cada servicio recibe un
+  número de orden consecutivo; las etapas van en orden, una vez cada una, y sus fechas no retroceden ni van al futuro.
+  Un servicio ya terminado se puede registrar completo en una sola petición.
+- Como máximo un servicio abierto por equipo, y solo en equipos activos. PostgreSQL revisa también las reglas de las
+  etapas: dos peticiones a la vez no dejan dos servicios abiertos ni la misma etapa dos veces (la segunda recibe 409).
+- Cambios de componente y de software en el Tratamiento: cada uno queda como evento de la línea de vida y, si toca un
+  campo de la ficha, la ficha se actualiza. Pueden indicar el equipo de origen o de destino de la pieza, siempre de la
+  misma empresa.
+- `GET /api/equipos/{id}/historial`: la línea de vida paginada, del evento más antiguo al más reciente, con el detalle
+  de cada servicio, cambio y corrección. Es la misma respuesta para el admin y para el cliente.
+
 ## [0.2.0] - 2026-12-19
 
 Fase 2 de 8: inventario. Solo backend. El MVP son las fases 1 a 6; la 7 (Power BI) y la 8 (n8n) son extensiones.
