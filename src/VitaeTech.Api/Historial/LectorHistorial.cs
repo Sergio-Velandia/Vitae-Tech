@@ -109,6 +109,10 @@ public sealed class LectorHistorial(VitaeDbContext db)
                 Etapas = s.Etapas.Select(e => new EtapaDto(
                     e.Etapa, e.Fecha, e.AutorId, db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).First(),
                     e.Diagnostico, e.SolucionPropuesta, e.LoQueSeHizo, e.Motivo, e.Observacion, false)).ToList(),
+                // Solo los datos del adjunto, nunca su contenido.
+                Evidencias = s.Evidencias.OrderBy(e => e.Fecha).ThenBy(e => e.Id).Select(e => new EvidenciaDto(
+                    e.Id, e.Tipo, e.Descripcion, e.Adjunto.TipoContenido, e.Adjunto.TamanoOriginal, e.Fecha, e.AutorId,
+                    db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).First())).ToList(),
             })
             .ToListAsync(ct);
 
@@ -134,7 +138,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
 
             var actual = etapas[^1].Etapa;
             return new ServicioDto(f.EventoId, f.EquipoId, f.NumeroOrden, f.Fecha, f.AutorId, f.AutorNombre, loQueBusca,
-                actual, actual == Etapa.Entrega, etapas, [.. cambios[f.EventoId]]);
+                actual, actual == Etapa.Entrega, etapas, [.. cambios[f.EventoId]], f.Evidencias);
         });
     }
 

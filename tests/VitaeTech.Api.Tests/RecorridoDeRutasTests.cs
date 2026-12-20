@@ -58,6 +58,9 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
         // Control: el detector sí encuentra los centinelas donde deben estar (el admin, en la parte interna).
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         var deAdmin = await admin.GetAsync($"/api/equipos/{equipo.Id}/interno?tamano=100");
+
+        // La foto del equipo, para que su descarga también se recorra con contenido.
+        (await admin.PostAsync($"/api/equipos/{equipo.Id}/foto", AdjuntosTests.Foto())).EnsureSuccessStatusCode();
         Assert.Equal(["notas o motivo centinela", "precio centinela", "minutos centinela", "campo interno \"notas\""],
             Fugas(await deAdmin.Content.ReadAsStringAsync()).Take(4));
 
@@ -93,6 +96,13 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
                 HttpStatusCode.Forbidden, new { loQueBuscaCliente = "Lo que busca el cliente (prueba)" }),
             ["POST api/equipos/{equipoId:guid}/correcciones"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/correcciones",
                 HttpStatusCode.Forbidden, new { motivo = "Lo corrijo yo (prueba).", equipo = new { ficha = Cuerpos.Ficha() } }),
+            ["POST api/servicios/{id:guid}/evidencias"] = new(HttpMethod.Post, $"/api/servicios/{historial.Servicio.Id}/evidencias",
+                HttpStatusCode.Forbidden, AdjuntosTests.Formulario("resultado_herramienta", "Informe de prueba"u8.ToArray())),
+            ["GET api/evidencias/{id:guid}/contenido"] = new(HttpMethod.Get, $"/api/evidencias/{historial.Evidencia.Id}/contenido",
+                HttpStatusCode.OK),
+            ["POST api/equipos/{id:guid}/foto"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/foto", HttpStatusCode.Forbidden,
+                AdjuntosTests.Foto()),
+            ["GET api/equipos/{id:guid}/foto"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/foto", HttpStatusCode.OK),
             ["POST api/servicios/{id:guid}/etapas"] = new(HttpMethod.Post, $"/api/servicios/{historial.Servicio.Id}/etapas",
                 HttpStatusCode.Forbidden, new { entrega = new { } }),
 
@@ -136,10 +146,13 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
         foreach (var (ruta, llamada) in llamadas)
         {
             using var peticion = new HttpRequestMessage(llamada.Metodo, llamada.Ruta);
-            if (llamada.Cuerpo is not null)
+            // Un formulario multipart se manda tal cual; lo demás, como JSON.
+            peticion.Content = llamada.Cuerpo switch
             {
-                peticion.Content = JsonContent.Create(llamada.Cuerpo, options: Http.Json);
-            }
+                null => null,
+                HttpContent contenido => contenido,
+                var cuerpo => JsonContent.Create(cuerpo, options: Http.Json),
+            };
 
             using var respuesta = await (llamada.Anonima ? anonimo : http).SendAsync(peticion);
             if (respuesta.StatusCode != llamada.Esperado)

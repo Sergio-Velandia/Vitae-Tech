@@ -179,9 +179,24 @@ internal static class ValidacionFechas
 /// <param name="Entregado">True si ya llegó a Entrega.</param>
 /// <param name="Etapas">Etapas alcanzadas, en orden.</param>
 /// <param name="Cambios">Cambios de componente o de software registrados en este servicio.</param>
+/// <param name="Evidencias">Evidencias del servicio, de la más antigua a la más reciente.</param>
 public sealed record ServicioDto(
     Guid Id, Guid EquipoId, long NumeroOrden, DateTimeOffset Fecha, Guid AutorId, string AutorNombre, string LoQueBuscaCliente,
-    Etapa EtapaActual, bool Entregado, IReadOnlyList<EtapaDto> Etapas, IReadOnlyList<CambioDto> Cambios);
+    Etapa EtapaActual, bool Entregado, IReadOnlyList<EtapaDto> Etapas, IReadOnlyList<CambioDto> Cambios,
+    IReadOnlyList<EvidenciaDto> Evidencias);
+
+/// <summary>Una evidencia del servicio: resultado de una herramienta, foto o captura. El archivo se descarga aparte.</summary>
+/// <param name="Id">Identificador; el archivo está en <c>GET /api/evidencias/{id}/contenido</c>.</param>
+/// <param name="Tipo" example="foto">"resultado_herramienta", "foto" o "captura".</param>
+/// <param name="Descripcion" example="Temperatura del procesador antes de limpiar el ventilador.">Qué muestra.</param>
+/// <param name="TipoContenido" example="image/jpeg">"image/jpeg", "image/png", "application/pdf" o "text/plain".</param>
+/// <param name="Tamano" example="245760">Bytes del archivo.</param>
+/// <param name="Fecha">Cuándo se subió (UTC).</param>
+/// <param name="AutorId">Quién la subió.</param>
+/// <param name="AutorNombre" example="Técnico Vitae">Su nombre.</param>
+public sealed record EvidenciaDto(
+    Guid Id, TipoEvidencia Tipo, string? Descripcion, string TipoContenido, int Tamano, DateTimeOffset Fecha, Guid AutorId,
+    string AutorNombre);
 
 /// <summary>Una etapa alcanzada por un servicio.</summary>
 /// <param name="Etapa" example="diagnostico">"ingreso", "diagnostico", "tratamiento" o "entrega".</param>

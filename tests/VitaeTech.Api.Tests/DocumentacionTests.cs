@@ -31,6 +31,15 @@ public sealed class DocumentacionTests(ApiFixture api)
         var estados = raiz.GetProperty("components").GetProperty("schemas").GetProperty("EstadoEquipo")
             .GetProperty("enum").EnumerateArray().Select(e => e.GetString());
         Assert.Equal(["pendiente", "activo", "de_baja", "rechazado"], estados);
+
+        // Los formularios de subida usan los mismos nombres en camelCase que el JSON, y el archivo va como binario.
+        var formulario = rutas.GetProperty("/api/servicios/{id}/evidencias").GetProperty("post").GetProperty("requestBody")
+            .GetProperty("content").GetProperty("multipart/form-data").GetProperty("schema");
+        Assert.Equal(["tipo", "descripcion", "archivo"], formulario.GetProperty("properties").EnumerateObject().Select(p => p.Name));
+        Assert.Equal("binary", formulario.GetProperty("properties").GetProperty("archivo").GetProperty("format").GetString());
+        var descarga = rutas.GetProperty("/api/evidencias/{id}/contenido").GetProperty("get").GetProperty("responses").GetProperty("200")
+            .GetProperty("content");
+        Assert.Equal(["image/jpeg", "image/png", "application/pdf", "text/plain"], descarga.EnumerateObject().Select(p => p.Name));
     }
 
     [Fact]

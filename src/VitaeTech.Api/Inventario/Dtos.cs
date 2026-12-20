@@ -19,10 +19,11 @@ namespace VitaeTech.Api.Inventario;
 /// <param name="RegistradoPor">Id del usuario que lo registró.</param>
 /// <param name="RegistradoEn">Fecha de registro (UTC).</param>
 /// <param name="Ficha">Ficha técnica. Vacía solo en equipos registrados antes de la Fase 2.</param>
+/// <param name="TieneFoto">Si la ficha tiene foto: se descarga en <c>GET /api/equipos/{id}/foto</c>.</param>
 public sealed record EquipoDto(
     Guid Id, Guid EmpresaId, string EmpresaNombre, string CodigoQr, TipoEquipo Tipo, string Marca, string Modelo,
     string? Serial, string? CodigoInterno, EstadoEquipo Estado, Guid RegistradoPor, DateTimeOffset RegistradoEn,
-    FichaTecnicaDto? Ficha);
+    FichaTecnicaDto? Ficha, bool TieneFoto);
 
 /// <summary>Ficha técnica de un equipo. Nunca incluye claves de licencia ni contraseñas.</summary>
 /// <param name="Procesador" example="Intel Core i5-1235U">Procesador.</param>
