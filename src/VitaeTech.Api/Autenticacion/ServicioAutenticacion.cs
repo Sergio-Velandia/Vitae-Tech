@@ -18,7 +18,7 @@ public sealed class ServicioAutenticacion(
     private static readonly Lazy<string> _hashSenuelo = new(() =>
         new PasswordHasher<Usuario>().HashPassword(null!, Guid.NewGuid().ToString("N")));
 
-    public async Task<RespuestaTokens?> IniciarSesionAsync(string correo, string contrasena, CancellationToken ct)
+    public async Task<SesionEmitida?> IniciarSesionAsync(string correo, string contrasena, CancellationToken ct)
     {
         var correoNormalizado = NormalizarCorreo(correo);
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Correo == correoNormalizado, ct);
@@ -47,7 +47,7 @@ public sealed class ServicioAutenticacion(
         return respuesta;
     }
 
-    public async Task<RespuestaTokens?> RenovarAsync(string refreshToken, CancellationToken ct)
+    public async Task<SesionEmitida?> RenovarAsync(string refreshToken, CancellationToken ct)
     {
         var ahora = reloj.GetUtcNow();
         var hash = ServicioTokens.Hashear(refreshToken);
@@ -86,6 +86,22 @@ public sealed class ServicioAutenticacion(
         return respuesta;
     }
 
+    /// <summary>
+    /// Cierra la sesión de este refresh token: lo revoca si sigue activo. Un token desconocido, vencido o ya revocado
+    /// no hace nada; cerrar sesión no es una forma de detectar reusos, y responder igual en todos los casos no delata
+    /// nada.
+    /// </summary>
+    public async Task CerrarSesionAsync(string refreshToken, CancellationToken ct)
+    {
+        var ahora = reloj.GetUtcNow();
+        var hash = ServicioTokens.Hashear(refreshToken);
+        await db.RefreshTokens
+            .Where(r => r.HashToken == hash && r.RevocadoEn == null && r.ExpiraEn > ahora)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.RevocadoEn, ahora)
+                .SetProperty(r => r.MotivoRevocacion, "cierre_de_sesion"), ct);
+    }
+
     /// <summary>Revoca todos los refresh tokens activos de un usuario (reuso, desactivación).</summary>
     public async Task RevocarTodosAsync(Guid usuarioId, string motivo, CancellationToken ct)
     {
@@ -99,9 +115,9 @@ public sealed class ServicioAutenticacion(
 
     public static string NormalizarCorreo(string correo) => correo.Trim().ToLowerInvariant();
 
-    private RespuestaTokens EmitirSesion(Usuario usuario) => EmitirSesion(usuario, out _);
+    private SesionEmitida EmitirSesion(Usuario usuario) => EmitirSesion(usuario, out _);
 
-    private RespuestaTokens EmitirSesion(Usuario usuario, out RefreshToken nuevo)
+    private SesionEmitida EmitirSesion(Usuario usuario, out RefreshToken nuevo)
     {
         var (tokenAcceso, expiraAcceso) = tokens.CrearTokenAcceso(usuario);
         var (valor, hash, expiraRefresh) = tokens.CrearRefreshToken();
@@ -113,6 +129,6 @@ public sealed class ServicioAutenticacion(
             ExpiraEn = expiraRefresh,
         };
         db.RefreshTokens.Add(nuevo);
-        return new RespuestaTokens(tokenAcceso, expiraAcceso, valor, expiraRefresh);
+        return new SesionEmitida(new RespuestaTokens(tokenAcceso, expiraAcceso, expiraRefresh), valor);
     }
 }

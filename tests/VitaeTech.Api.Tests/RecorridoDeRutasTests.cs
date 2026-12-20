@@ -24,7 +24,8 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
     internal const long PrecioCentinela = 987_654_321;
     internal const int MinutosCentinela = 4321;
 
-    private sealed record Llamada(HttpMethod Metodo, string Ruta, HttpStatusCode Esperado, object? Cuerpo = null, bool Anonima = false);
+    private sealed record Llamada(HttpMethod Metodo, string Ruta, HttpStatusCode Esperado, object? Cuerpo = null, bool Anonima = false,
+        string? Cookie = null);
 
     [Fact]
     public async Task Ninguna_ruta_entrega_la_parte_interna_a_un_cliente()
@@ -69,8 +70,10 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             // Autenticación (login y refresh sin sesión).
             ["POST api/auth/login"] = new(HttpMethod.Post, "/api/auth/login", HttpStatusCode.OK,
                 new { correo = cliente.Correo, contrasena = DatosDePrueba.Contrasena }, Anonima: true),
-            ["POST api/auth/refresh"] = new(HttpMethod.Post, "/api/auth/refresh", HttpStatusCode.OK,
-                new { refreshToken = tokens.RefreshToken }, Anonima: true),
+            ["POST api/auth/refresh"] = new(HttpMethod.Post, "/api/auth/refresh", HttpStatusCode.OK, Anonima: true,
+                Cookie: (await api.IniciarSesionAsync(cliente)).RefreshToken),
+            ["POST api/auth/logout"] = new(HttpMethod.Post, "/api/auth/logout", HttpStatusCode.NoContent, Anonima: true,
+                Cookie: (await api.IniciarSesionAsync(cliente)).RefreshToken),
             ["GET api/auth/me"] = new(HttpMethod.Get, "/api/auth/me", HttpStatusCode.OK),
             ["POST api/invitaciones/aceptar"] = new(HttpMethod.Post, "/api/invitaciones/aceptar", HttpStatusCode.BadRequest,
                 new { token = "enlace-que-no-existe", contrasena = "contrasena-larga-de-prueba" }, Anonima: true),
@@ -153,6 +156,10 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
                 HttpContent contenido => contenido,
                 var cuerpo => JsonContent.Create(cuerpo, options: Http.Json),
             };
+            if (llamada.Cookie is not null)
+            {
+                peticion.Headers.Add("Cookie", $"{VitaeTech.Api.Autenticacion.CookieSesion.Nombre}={llamada.Cookie}");
+            }
 
             using var respuesta = await (llamada.Anonima ? anonimo : http).SendAsync(peticion);
             if (respuesta.StatusCode != llamada.Esperado)

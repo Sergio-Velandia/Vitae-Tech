@@ -120,8 +120,9 @@ public sealed class AutenticacionTests(ApiFixture api)
         var usuario = await api.Datos.CrearUsuarioAsync();
         var inicial = await api.IniciarSesionAsync(usuario);
 
-        var renovada = await (await RenovarAsync(inicial.RefreshToken)).LeerAsync<RespuestaTokens>();
-        Assert.NotEqual(inicial.RefreshToken, renovada.RefreshToken);
+        var respuesta = await api.RenovarAsync(inicial.RefreshToken);
+        var renovada = await respuesta.LeerAsync<RespuestaTokens>();
+        Assert.NotEqual(inicial.RefreshToken, Http.RefreshDe(respuesta));
 
         var me = await api.ClienteConToken(renovada.TokenAcceso).GetAsync("/api/auth/me");
         Assert.Equal(HttpStatusCode.OK, me.StatusCode);
@@ -134,14 +135,14 @@ public sealed class AutenticacionTests(ApiFixture api)
         var sesionA = await api.IniciarSesionAsync(usuario);   // por ejemplo, el portátil
         var sesionB = await api.IniciarSesionAsync(usuario);   // por ejemplo, el celular
 
-        var rotada = await (await RenovarAsync(sesionA.RefreshToken)).LeerAsync<RespuestaTokens>();
+        var rotada = Http.RefreshDe(await api.RenovarAsync(sesionA.RefreshToken));
 
         // Alguien presenta el refresh token viejo (ya rotado): reuso.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await RenovarAsync(sesionA.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(sesionA.RefreshToken)).StatusCode);
 
         // Se revocó todo: ni el sucesor legítimo ni la otra sesión pueden renovar.
-        Assert.Equal(HttpStatusCode.Unauthorized, (await RenovarAsync(rotada.RefreshToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await RenovarAsync(sesionB.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(rotada)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(sesionB.RefreshToken)).StatusCode);
 
         await using var db = api.Datos.NuevoContexto();
         var activos = await db.RefreshTokens.CountAsync(r => r.UsuarioId == usuario.Id && r.RevocadoEn == null);
@@ -151,11 +152,8 @@ public sealed class AutenticacionTests(ApiFixture api)
     [Fact]
     public async Task Refresh_token_inventado_responde_401()
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, (await RenovarAsync("esto-no-es-un-refresh-token")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync("esto-no-es-un-refresh-token")).StatusCode);
     }
-
-    private Task<HttpResponseMessage> RenovarAsync(string refreshToken) =>
-        api.ClienteAnonimo().PostAsJsonAsync("/api/auth/refresh", new { refreshToken }, Http.Json);
 
     private async Task<string?> MensajeDeCredencialesMalasAsync()
     {

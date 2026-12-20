@@ -123,7 +123,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         // Sin acceso: ni el token vigente, ni renovar, ni iniciar sesión.
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/equipos")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
-            (await api.ClienteAnonimo().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = sesion.RefreshToken }, Http.Json)).StatusCode);
+            (await api.RenovarAsync(sesion.RefreshToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.LoginAsync(cliente.Correo, DatosDePrueba.Contrasena)).StatusCode);
 
         // Su historial sigue: la compañera de empresa ve el equipo y los eventos firmados por el cliente desactivado.

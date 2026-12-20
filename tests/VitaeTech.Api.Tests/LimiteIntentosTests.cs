@@ -78,17 +78,18 @@ public sealed class LimiteIntentosTests(ApiFixture api)
     public async Task Renovacion_e_invitacion_tienen_su_propio_limite_por_ip(string ruta, int cupo)
     {
         await using var fabrica = FabricaConCuposReales();
-        object cuerpo = ruta.EndsWith("refresh", StringComparison.Ordinal)
-            ? new { refreshToken = "token-que-no-existe" }
-            : new { token = "token-que-no-existe", contrasena = "una-clave-larga-de-prueba" };
+        // La renovación no lleva cuerpo: el refresh token llega en la cookie.
+        var esRenovacion = ruta.EndsWith("refresh", StringComparison.Ordinal);
+        object cuerpo = esRenovacion ? new { } : new { token = "token-que-no-existe", contrasena = "una-clave-larga-de-prueba" };
+        var cookie = esRenovacion ? "token-que-no-existe" : null;
 
         for (var i = 0; i < cupo; i++)
         {
-            Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, Oficina, ruta, cuerpo)).Estado);
+            Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, Oficina, ruta, cuerpo, cookie)).Estado);
         }
 
-        AssertBloqueado(await PostAsync(fabrica.Server, Oficina, ruta, cuerpo));
-        Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, OtraOficina, ruta, cuerpo)).Estado);
+        AssertBloqueado(await PostAsync(fabrica.Server, Oficina, ruta, cuerpo, cookie));
+        Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, OtraOficina, ruta, cuerpo, cookie)).Estado);
     }
 
     [Fact]
@@ -100,7 +101,7 @@ public sealed class LimiteIntentosTests(ApiFixture api)
             await LoginAsync(fabrica.Server, Oficina, "nadie@pruebas.test", ClaveIncorrecta);
         }
 
-        var renovar = await PostAsync(fabrica.Server, Oficina, "/api/auth/refresh", new { refreshToken = "token-que-no-existe" });
+        var renovar = await PostAsync(fabrica.Server, Oficina, "/api/auth/refresh", new { }, "token-que-no-existe");
 
         Assert.Equal(StatusCodes.Status401Unauthorized, renovar.Estado);
     }
@@ -130,7 +131,7 @@ public sealed class LimiteIntentosTests(ApiFixture api)
     private static Task<Respuesta> LoginAsync(TestServer server, string ip, string correo, string contrasena) =>
         PostAsync(server, ip, "/api/auth/login", new { correo, contrasena });
 
-    private static async Task<Respuesta> PostAsync(TestServer server, string ip, string ruta, object cuerpo)
+    private static async Task<Respuesta> PostAsync(TestServer server, string ip, string ruta, object cuerpo, string? cookie = null)
     {
         var contexto = await server.SendAsync(http =>
         {
@@ -141,6 +142,10 @@ public sealed class LimiteIntentosTests(ApiFixture api)
             http.Request.ContentLength = bytes.Length;
             http.Request.Body = new MemoryStream(bytes);
             http.Connection.RemoteIpAddress = IPAddress.Parse(ip);
+            if (cookie is not null)
+            {
+                http.Request.Headers.Cookie = $"{VitaeTech.Api.Autenticacion.CookieSesion.Nombre}={cookie}";
+            }
         });
 
         using var lector = new StreamReader(contexto.Response.Body);

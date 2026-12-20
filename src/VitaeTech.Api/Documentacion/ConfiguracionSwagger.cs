@@ -105,7 +105,7 @@ public static class ConfiguracionSwagger
         {
             swaggerDoc.Tags = new HashSet<OpenApiTag>
             {
-                new() { Name = "Autenticación", Description = "Inicio de sesión con JWT, renovación con refresh token rotativo y datos del usuario actual." },
+                new() { Name = "Autenticación", Description = "Inicio de sesión con JWT, renovación con refresh token rotativo en una cookie HttpOnly, cierre de sesión y datos del usuario actual." },
                 new() { Name = "Empresas y usuarios", Description = "Solo admin. Empresas, cuentas de clientes y membresías (qué cliente pertenece a qué empresa)." },
                 new() { Name = "Inventario", Description = "Equipos de cómputo. El admin gestiona todos; cada cliente consulta solo los de sus empresas." },
                 new() { Name = "Historial", Description = "Línea de vida de cada equipo: servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente y correcciones. El admin registra; el cliente consulta los de sus empresas." },
