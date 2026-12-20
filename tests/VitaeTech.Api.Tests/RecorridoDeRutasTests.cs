@@ -21,8 +21,8 @@ namespace VitaeTech.Api.Tests;
 [Collection(ColeccionApi.Nombre)]
 public partial class RecorridoDeRutasTests(ApiFixture api)
 {
-    private const long PrecioCentinela = 987_654_321;
-    private const int MinutosCentinela = 4321;
+    internal const long PrecioCentinela = 987_654_321;
+    internal const int MinutosCentinela = 4321;
 
     private sealed record Llamada(HttpMethod Metodo, string Ruta, HttpStatusCode Esperado, object? Cuerpo = null, bool Anonima = false);
 
@@ -184,7 +184,7 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             .ToHashSet();
 
     /// <summary>Lo que delata la parte interna en un texto: sus centinelas o el nombre de uno de sus campos.</summary>
-    private static IEnumerable<string> Fugas(string texto)
+    internal static IEnumerable<string> Fugas(string texto)
     {
         if (texto.Contains("CENTINELA-", StringComparison.Ordinal))
         {
