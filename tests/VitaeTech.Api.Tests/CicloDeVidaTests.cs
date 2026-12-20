@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
 
@@ -39,11 +40,11 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(equipo.Id, Assert.Single(cola).Id);
         Assert.All(cola, e => Assert.Equal(EstadoEquipo.Pendiente, e.Estado));
 
-        var confirmacion = await admin.PostAsync($"/api/equipos/{equipo.Id}/confirmacion", null);
+        var confirmacion = await admin.PostAsJsonAsync($"/api/equipos/{equipo.Id}/confirmacion", Cuerpos.Confirmacion(), Http.Json);
         var confirmado = await confirmacion.LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Activo, confirmado.Estado);
 
-        var eventos = await (await httpCliente.GetAsync($"/api/equipos/{equipo.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await httpCliente.GetAsync($"/api/equipos/{equipo.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Collection(eventos,
             e =>
             {
@@ -59,6 +60,13 @@ public sealed class CicloDeVidaTests(ApiFixture api)
                 Assert.Equal(api.Datos.Admin.Id, e.AutorId);
                 // Sin correcciones no hay versión anterior que guardar.
                 Assert.Null(e.VersionAnterior);
+            },
+            e =>
+            {
+                // La confirmación abre el primer servicio con lo que busca el cliente (pendiente de la Fase 2).
+                Assert.Equal(TipoEvento.Servicio, e.Tipo);
+                Assert.Equal(Cuerpos.Confirmacion()["loQueBuscaCliente"], e.Servicio!.LoQueBuscaCliente);
+                Assert.Equal(Etapa.Ingreso, e.Servicio.EtapaActual);
             });
 
         var visto = await (await httpCliente.GetAsync($"/api/equipos/{equipo.Id}")).LeerAsync<EquipoDto>();
@@ -105,7 +113,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Empty(await (await http.GetAsync($"/api/equipos?empresaId={ajena.Id}")).LeerElementosAsync<EquipoDto>());
 
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/equipos/{pendienteAjeno.Id}")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/equipos/{pendienteAjeno.Id}/eventos")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync($"/api/equipos/{pendienteAjeno.Id}/historial")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,
             (await http.PostAsJsonAsync($"/api/equipos/{pendienteAjeno.Id}/baja", new { motivo = MotivoValido }, Http.Json)).StatusCode);
         // Revisar es solo del admin, sea o no de su empresa.
@@ -124,7 +132,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var pendiente = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.Pendiente, cliente);
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
 
-        var cuerpo = new Dictionary<string, object?>
+        var cuerpo = new Dictionary<string, object?>(Cuerpos.Confirmacion())
         {
             ["identificacion"] = new { tipo = "escritorio", marca = "HP", modelo = "ProDesk 400 G9", serial = pendiente.Serial },
             ["ficha"] = Cuerpos.Ficha().Con("ramGb", 32),
@@ -137,7 +145,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal("ProDesk 400 G9", confirmado.Modelo);
         Assert.Equal(32, confirmado.Ficha!.RamGb);
 
-        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         var anterior = Assert.Single(eventos, e => e.Tipo == TipoEvento.Confirmacion).VersionAnterior!.Value;
         var identificacion = anterior.GetProperty("identificacion");
         Assert.Equal("portatil", identificacion.GetProperty("tipo").GetString());
@@ -154,14 +162,13 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         var ruta = $"/api/equipos/{sinFicha.Id}/confirmacion";
 
-        var sinCuerpo = await admin.PostAsync(ruta, null);
-        var soloIdentificacion = await admin.PostAsJsonAsync(ruta,
-            new { identificacion = new { tipo = "portatil", marca = "Dell", modelo = "Latitude 5440", serial = sinFicha.Serial } }, Http.Json);
-        var fichaIncompleta = await admin.PostAsJsonAsync(ruta,
-            new Dictionary<string, object?> { ["ficha"] = Cuerpos.Ficha().Con("procesador", null) }, Http.Json);
+        var sinFichaEnElCuerpo = await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion(), Http.Json);
+        var soloIdentificacion = await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion()
+            .Con("identificacion", new { tipo = "portatil", marca = "Dell", modelo = "Latitude 5440", serial = sinFicha.Serial }), Http.Json);
+        var fichaIncompleta = await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha().Con("procesador", null)), Http.Json);
 
-        Assert.Equal(HttpStatusCode.BadRequest, sinCuerpo.StatusCode);
-        Assert.Contains("El equipo no tiene ficha técnica", await sinCuerpo.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, sinFichaEnElCuerpo.StatusCode);
+        Assert.Contains("El equipo no tiene ficha técnica", await sinFichaEnElCuerpo.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.BadRequest, soloIdentificacion.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, fichaIncompleta.StatusCode);
 
@@ -169,18 +176,38 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var visto = await (await admin.GetAsync($"/api/equipos/{sinFicha.Id}")).LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Pendiente, visto.Estado);
         Assert.Null(visto.Ficha);
-        var eventos = await (await admin.GetAsync($"/api/equipos/{sinFicha.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await admin.GetAsync($"/api/equipos/{sinFicha.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Equal(TipoEvento.Alta, Assert.Single(eventos).Tipo);
 
         // Con la ficha completa en la misma confirmación, pasa a activo.
-        var conFicha = await admin.PostAsJsonAsync(ruta, new Dictionary<string, object?> { ["ficha"] = Cuerpos.Ficha() }, Http.Json);
+        var conFicha = await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha()), Http.Json);
         var confirmado = await conFicha.LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Activo, confirmado.Estado);
         Assert.Equal("Intel Core i5-1235U", confirmado.Ficha!.Procesador);
 
-        eventos = await (await admin.GetAsync($"/api/equipos/{sinFicha.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        eventos = await (await admin.GetAsync($"/api/equipos/{sinFicha.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         var anterior = Assert.Single(eventos, e => e.Tipo == TipoEvento.Confirmacion).VersionAnterior!.Value;
         Assert.Equal(JsonValueKind.Null, anterior.GetProperty("ficha").ValueKind);
+    }
+
+    /// <summary>"Asignado a" es un dato personal: no entra en la versión anterior, que es inmutable (Ley 1581).</summary>
+    [Fact]
+    public async Task La_confirmacion_no_guarda_asignado_a_en_la_version_anterior()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var pendiente = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.Pendiente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+
+        var confirmado = await admin.PostAsJsonAsync($"/api/equipos/{pendiente.Id}/confirmacion",
+            Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha().Con("asignadoA", "Gerencia (ficticia)")), Http.Json);
+
+        Assert.Equal(HttpStatusCode.OK, confirmado.StatusCode);
+        var historial = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        var anterior = historial.Single(e => e.Tipo == TipoEvento.Confirmacion).VersionAnterior!.Value;
+        Assert.Equal(8, anterior.GetProperty("ficha").GetProperty("ramGb").GetInt32());
+        Assert.False(anterior.GetProperty("ficha").TryGetProperty(DatosEquipo.ClaveAsignadoA, out _));
+        Assert.DoesNotContain("Área de pruebas", anterior.GetRawText(), StringComparison.Ordinal);
+        Assert.Equal(JsonValueKind.Object, anterior.GetProperty("identificacion").ValueKind);
     }
 
     [Fact]
@@ -190,9 +217,9 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var activo = await api.Datos.CrearEquipoAsync(empresa);
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
 
-        var confirmar = await admin.PostAsync($"/api/equipos/{activo.Id}/confirmacion", null);
+        var confirmar = await admin.PostAsJsonAsync($"/api/equipos/{activo.Id}/confirmacion", Cuerpos.Confirmacion(), Http.Json);
         var rechazar = await admin.PostAsJsonAsync($"/api/equipos/{activo.Id}/rechazo", new { motivo = MotivoValido }, Http.Json);
-        var inexistente = await admin.PostAsync($"/api/equipos/{Guid.NewGuid()}/confirmacion", null);
+        var inexistente = await admin.PostAsJsonAsync($"/api/equipos/{Guid.NewGuid()}/confirmacion", Cuerpos.Confirmacion(), Http.Json);
 
         Assert.Equal(HttpStatusCode.Conflict, confirmar.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, rechazar.StatusCode);
@@ -213,8 +240,8 @@ public sealed class CicloDeVidaTests(ApiFixture api)
 
         api.Barrera.Armar(pendiente.Id, participantes: 2);
         var respuestas = await Task.WhenAll(
-            admin.PostAsJsonAsync(ruta, new Dictionary<string, object?> { ["ficha"] = Cuerpos.Ficha().Con("ramGb", 16) }, Http.Json),
-            admin.PostAsJsonAsync(ruta, new Dictionary<string, object?> { ["ficha"] = Cuerpos.Ficha().Con("ramGb", 32) }, Http.Json));
+            admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha().Con("ramGb", 16)), Http.Json),
+            admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha().Con("ramGb", 32)), Http.Json));
 
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], respuestas.Select(r => r.StatusCode).Order());
         var perdedora = respuestas.Single(r => r.StatusCode == HttpStatusCode.Conflict);
@@ -225,8 +252,9 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var visto = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}")).LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Activo, visto.Estado);
         Assert.Equal(ganadora.Ficha!.RamGb, visto.Ficha!.RamGb);
-        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Single(eventos, e => e.Tipo == TipoEvento.Confirmacion);
+        Assert.Single(eventos, e => e.Tipo == TipoEvento.Servicio);
     }
 
     [Fact]
@@ -251,13 +279,13 @@ public sealed class CicloDeVidaTests(ApiFixture api)
 
         // Un rechazado no se vuelve a revisar ni se da de baja.
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync(ruta, new { motivo = MotivoValido }, Http.Json)).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsync($"/api/equipos/{pendiente.Id}/confirmacion", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/equipos/{pendiente.Id}/confirmacion", Cuerpos.Confirmacion(), Http.Json)).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict,
             (await admin.PostAsJsonAsync($"/api/equipos/{pendiente.Id}/baja", new { motivo = MotivoValido }, Http.Json)).StatusCode);
 
         // El cliente ve el rechazo y su motivo.
         var http = await api.ClienteComoAsync(cliente);
-        var eventos = await (await http.GetAsync($"/api/equipos/{pendiente.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await http.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Equal([TipoEvento.Alta, TipoEvento.Rechazo], eventos.Select(e => e.Tipo));
         Assert.Equal("Duplicado de otro equipo ya registrado.", eventos[1].Motivo);
     }
@@ -287,7 +315,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var visto = await (await http.GetAsync($"/api/equipos/{equipo.Id}")).LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.DeBaja, visto.Estado);
         Assert.NotNull(visto.Ficha);
-        var eventos = await (await http.GetAsync($"/api/equipos/{equipo.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await http.GetAsync($"/api/equipos/{equipo.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Equal([TipoEvento.Alta, TipoEvento.Baja], eventos.Select(e => e.Tipo));
         Assert.Equal(Rol.Cliente, eventos[1].RolAutor);
         Assert.Equal(MotivoValido, eventos[1].Motivo);
@@ -309,7 +337,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
             .LeerAsync<EquipoDto>();
 
         Assert.Equal(EstadoEquipo.DeBaja, deBaja.Estado);
-        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Equal(Rol.Admin, Assert.Single(eventos, e => e.Tipo == TipoEvento.Baja).RolAutor);
     }
 
@@ -369,7 +397,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/usuarios/{cliente.Id}")).StatusCode);
 
-        var eventos = await (await admin.GetAsync($"/api/equipos/{equipo.Id}/eventos")).LeerAsync<List<EventoDto>>();
+        var eventos = await (await admin.GetAsync($"/api/equipos/{equipo.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         var alta = Assert.Single(eventos);
         Assert.Equal(cliente.Id, alta.AutorId);
         Assert.Equal(cliente.Nombre, alta.AutorNombre);

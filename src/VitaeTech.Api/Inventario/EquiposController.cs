@@ -1,16 +1,14 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Historial;
 
 namespace VitaeTech.Api.Inventario;
 
@@ -28,13 +26,9 @@ public sealed class EquiposController(
     VitaeDbContext db,
     IContextoUsuario contexto,
     TimeProvider reloj,
-    IOptions<OpcionesApp> opcionesApp) : ControllerBase
+    IOptions<OpcionesApp> opcionesApp,
+    RegistroServicios registroServicios) : ControllerBase
 {
-    private static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower) },
-    };
-
     private bool EsAdmin => User.IsInRole(ValoresRol.Admin);
 
     private Rol RolActual => EsAdmin ? Rol.Admin : Rol.Cliente;
@@ -140,7 +134,8 @@ public sealed class EquiposController(
     /// <remarks>
     /// Un cliente solo puede registrarlo en una de sus empresas y queda <b>pendiente</b> hasta que el admin lo revise.
     /// Si lo registra el admin, queda <b>activo</b>. En los dos casos se crea el evento "alta".
-    /// El código VT lo genera el servidor; solo el admin puede proponer uno.
+    /// El código VT lo genera el servidor; solo el admin puede proponer uno. El admin puede además abrir el primer
+    /// servicio con lo que busca el cliente; el cliente no envía ese campo: el técnico lo registra al confirmar.
     /// </remarks>
     /// <response code="201">Registrado.</response>
     /// <response code="400">Datos no válidos (incluye textos que parecen claves o contraseñas).</response>
@@ -156,6 +151,13 @@ public sealed class EquiposController(
         if (!EsAdmin && !string.IsNullOrWhiteSpace(datos.CodigoQr))
         {
             ModelState.AddModelError(nameof(datos.CodigoQr), "El código VT lo asigna el técnico. Deja este campo vacío.");
+            return ValidationProblem(ModelState);
+        }
+
+        if (!EsAdmin && !string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
+        {
+            ModelState.AddModelError(nameof(datos.LoQueBuscaCliente),
+                "Lo que buscas lo registra el técnico al confirmar el equipo. Deja este campo vacío.");
             return ValidationProblem(ModelState);
         }
 
@@ -180,10 +182,14 @@ public sealed class EquiposController(
             Estado = EsAdmin ? EstadoEquipo.Activo : EstadoEquipo.Pendiente,
             RegistradoPor = contexto.UsuarioId!.Value,
             RegistradoEn = ahora,
-            Ficha = NuevaFicha(datos.Ficha!),
+            Ficha = DatosEquipo.NuevaFicha(datos.Ficha!),
         };
         equipo.Eventos.Add(new EventoAlta { Fecha = ahora, AutorId = equipo.RegistradoPor, RolAutor = RolActual });
         db.Equipos.Add(equipo);
+        if (!string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
+        {
+            registroServicios.Abrir(equipo.Id, datos.LoQueBuscaCliente, ahora);
+        }
 
         try
         {
@@ -199,11 +205,11 @@ public sealed class EquiposController(
         return CreatedAtAction(nameof(Obtener), new { id = equipo.Id }, dto);
     }
 
-    /// <summary>Confirma un equipo pendiente: pasa a activo (RF-08). Solo admin.</summary>
+    /// <summary>Confirma un equipo pendiente: pasa a activo y abre su primer servicio (RF-08). Solo admin.</summary>
     /// <remarks>
-    /// El cuerpo es opcional. Si trae la identificación o la ficha, corrige esos datos y el evento "confirmacion"
-    /// guarda la versión anterior. La ficha completa es obligatoria (RF-06): si el equipo no tiene una, hay que
-    /// enviarla aquí.
+    /// Lo que busca el cliente es obligatorio: abre el primer servicio del equipo, en Ingreso. Si el cuerpo trae la
+    /// identificación o la ficha, corrige esos datos y el evento "confirmacion" guarda la versión anterior. La ficha
+    /// completa es obligatoria (RF-06): si el equipo no tiene una, hay que enviarla aquí.
     /// </remarks>
     /// <response code="200">Confirmado; devuelve el equipo actualizado.</response>
     /// <response code="400">Datos no válidos, o el equipo no tiene ficha y no se envió.</response>
@@ -217,8 +223,7 @@ public sealed class EquiposController(
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Confirmar(Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ConfirmarEquipo? datos,
-        CancellationToken ct)
+    public async Task<IActionResult> Confirmar(Guid id, ConfirmarEquipo datos, CancellationToken ct)
     {
         var equipo = await db.Equipos.Include(e => e.Ficha).SingleOrDefaultAsync(e => e.Id == id, ct);
         if (equipo is null)
@@ -231,45 +236,43 @@ public sealed class EquiposController(
             return NoPendiente(equipo.Estado);
         }
 
-        if (equipo.Ficha is null && datos?.Ficha is null)
+        if (equipo.Ficha is null && datos.Ficha is null)
         {
             ModelState.AddModelError(nameof(ConfirmarEquipo.Ficha),
                 "El equipo no tiene ficha técnica. Envía la ficha completa en esta confirmación.");
             return ValidationProblem(ModelState);
         }
 
-        var antes = Instantanea(equipo);
-        if (datos?.Identificacion is { } identificacion)
+        var antes = DatosEquipo.Instantanea(equipo);
+        if (datos.Identificacion is { } identificacion)
         {
-            equipo.Tipo = identificacion.Tipo!.Value;
-            equipo.Marca = identificacion.Marca.Trim();
-            equipo.Modelo = identificacion.Modelo.Trim();
-            equipo.Serial = ValidacionEquipo.Opcional(identificacion.Serial);
-            equipo.CodigoInterno = ValidacionEquipo.Opcional(identificacion.CodigoInterno);
+            DatosEquipo.AplicarIdentificacion(equipo, identificacion);
         }
 
-        if (datos?.Ficha is { } ficha)
+        if (datos.Ficha is { } ficha)
         {
             if (equipo.Ficha is null)
             {
-                equipo.Ficha = NuevaFicha(ficha);
+                equipo.Ficha = DatosEquipo.NuevaFicha(ficha);
             }
             else
             {
-                AplicarFicha(equipo.Ficha, ficha);
+                DatosEquipo.AplicarFicha(equipo.Ficha, ficha);
             }
         }
 
-        var despues = Instantanea(equipo);
+        var despues = DatosEquipo.Instantanea(equipo);
+        var ahora = reloj.GetUtcNow();
         equipo.Estado = EstadoEquipo.Activo;
         db.Eventos.Add(new EventoConfirmacion
         {
             EquipoId = equipo.Id,
-            Fecha = reloj.GetUtcNow(),
+            Fecha = ahora,
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = Rol.Admin,
             VersionAnterior = antes == despues ? null : antes,
         });
+        registroServicios.Abrir(equipo.Id, datos.LoQueBuscaCliente, ahora);
 
         return await GuardarRevisionAsync(id, ct);
     }
@@ -356,39 +359,6 @@ public sealed class EquiposController(
         return await GuardarRevisionAsync(id, ct);
     }
 
-    /// <summary>Línea de vida del equipo: sus eventos en orden cronológico.</summary>
-    /// <remarks>Los eventos siguen firmados con el nombre de su autor aunque hoy esté desactivado.</remarks>
-    /// <response code="404">El equipo no existe o no es visible para el usuario.</response>
-    [HttpGet("{id:guid}/eventos")]
-    [ProducesResponseType<IReadOnlyList<EventoDto>>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Eventos(Guid id, CancellationToken ct)
-    {
-        if (!await db.Equipos.AnyAsync(e => e.Id == id, ct))
-        {
-            return NoEncontrado();
-        }
-
-        var filas = await db.Eventos.AsNoTracking()
-            .Where(e => e.EquipoId == id)
-            .OrderBy(e => e.Fecha).ThenBy(e => e.Id)
-            .Select(e => new
-            {
-                e.Id,
-                e.Tipo,
-                e.Fecha,
-                e.AutorId,
-                AutorNombre = db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).Single(),
-                e.RolAutor,
-                Motivo = e is EventoBaja ? ((EventoBaja)e).Motivo : e is EventoRechazo ? ((EventoRechazo)e).Motivo : null,
-                VersionAnterior = e is EventoConfirmacion ? ((EventoConfirmacion)e).VersionAnterior : null,
-            })
-            .ToListAsync(ct);
-
-        return Ok(filas.Select(f => new EventoDto(f.Id, f.Tipo, f.Fecha, f.AutorId, f.AutorNombre, f.RolAutor, f.Motivo,
-            f.VersionAnterior is null ? null : JsonDocument.Parse(f.VersionAnterior).RootElement.Clone())).ToList());
-    }
-
     private async Task<IActionResult> GuardarRevisionAsync(Guid id, CancellationToken ct)
     {
         try
@@ -405,13 +375,6 @@ public sealed class EquiposController(
         return await Obtener(id, ct);
     }
 
-    /// <summary>Datos corregibles del equipo como JSON, para compararlos y guardar la versión anterior.</summary>
-    private static string Instantanea(Equipo e) => JsonSerializer.Serialize(new
-    {
-        identificacion = new { tipo = e.Tipo, marca = e.Marca, modelo = e.Modelo, serial = e.Serial, codigoInterno = e.CodigoInterno },
-        ficha = e.Ficha is null ? null : AFichaDto(e.Ficha),
-    }, _json);
-
     private static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
         consulta.Select(e => new EquipoDto(
             e.Id, e.EmpresaId, e.Empresa.Nombre, e.CodigoQr, e.Tipo, e.Marca, e.Modelo,
@@ -421,51 +384,8 @@ public sealed class EquiposController(
                 e.Ficha.SistemaOperativo, e.Ficha.VersionSo, e.Ficha.UsoPrincipal, e.Ficha.AsignadoA,
                 e.Ficha.FechaCompra, e.Ficha.GarantiaHasta, e.Ficha.PlacaBase, e.Ficha.Grafica, e.Ficha.Fuente,
                 e.Ficha.Red, e.Ficha.Perifericos, e.Ficha.EstadoFisico, e.Ficha.SoftwarePrincipal, e.Ficha.Antivirus,
-                e.Ficha.LicenciasAlDia, e.Ficha.Ubicacion, e.Ficha.HorarioUso)));
-
-    private static FichaTecnicaDto AFichaDto(FichaTecnica f) => new(
-        f.Procesador, f.RamGb, f.AlmacenamientoTipo, f.AlmacenamientoGb, f.SistemaOperativo, f.VersionSo, f.UsoPrincipal,
-        f.AsignadoA, f.FechaCompra, f.GarantiaHasta, f.PlacaBase, f.Grafica, f.Fuente, f.Red, f.Perifericos, f.EstadoFisico,
-        f.SoftwarePrincipal, f.Antivirus, f.LicenciasAlDia, f.Ubicacion, f.HorarioUso);
-
-    private static FichaTecnica NuevaFicha(DatosFicha d)
-    {
-        var ficha = new FichaTecnica
-        {
-            Procesador = d.Procesador.Trim(),
-            SistemaOperativo = d.SistemaOperativo.Trim(),
-            VersionSo = d.VersionSo.Trim(),
-            UsoPrincipal = d.UsoPrincipal.Trim(),
-            AsignadoA = d.AsignadoA.Trim(),
-        };
-        AplicarFicha(ficha, d);
-        return ficha;
-    }
-
-    private static void AplicarFicha(FichaTecnica f, DatosFicha d)
-    {
-        f.Procesador = d.Procesador.Trim();
-        f.RamGb = d.RamGb;
-        f.AlmacenamientoTipo = d.AlmacenamientoTipo!.Value;
-        f.AlmacenamientoGb = d.AlmacenamientoGb;
-        f.SistemaOperativo = d.SistemaOperativo.Trim();
-        f.VersionSo = d.VersionSo.Trim();
-        f.UsoPrincipal = d.UsoPrincipal.Trim();
-        f.AsignadoA = d.AsignadoA.Trim();
-        f.FechaCompra = d.FechaCompra;
-        f.GarantiaHasta = d.GarantiaHasta;
-        f.PlacaBase = ValidacionEquipo.Opcional(d.PlacaBase);
-        f.Grafica = ValidacionEquipo.Opcional(d.Grafica);
-        f.Fuente = ValidacionEquipo.Opcional(d.Fuente);
-        f.Red = ValidacionEquipo.Opcional(d.Red);
-        f.Perifericos = ValidacionEquipo.Opcional(d.Perifericos);
-        f.EstadoFisico = d.EstadoFisico;
-        f.SoftwarePrincipal = ValidacionEquipo.Opcional(d.SoftwarePrincipal);
-        f.Antivirus = ValidacionEquipo.Opcional(d.Antivirus);
-        f.LicenciasAlDia = d.LicenciasAlDia;
-        f.Ubicacion = ValidacionEquipo.Opcional(d.Ubicacion);
-        f.HorarioUso = ValidacionEquipo.Opcional(d.HorarioUso);
-    }
+                e.Ficha.LicenciasAlDia, e.Ficha.Ubicacion, e.Ficha.HorarioUso),
+            e.Ficha != null && e.Ficha.FotoAdjuntoId != null));
 
     /// <summary>"VT-" + 8 caracteres sin ambigüedad (sin 0/O ni 1/I).</summary>
     private static string GenerarCodigoQr() =>

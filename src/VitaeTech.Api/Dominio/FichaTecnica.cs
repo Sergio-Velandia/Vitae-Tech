@@ -39,5 +39,8 @@ public class FichaTecnica
     public string? Ubicacion { get; set; }
     public string? HorarioUso { get; set; }
 
+    /// <summary>Foto del equipo (opcional). Cambiarla deja la anterior guardada: ningún adjunto se borra.</summary>
+    public Guid? FotoAdjuntoId { get; set; }
+
     public Equipo Equipo { get; set; } = null!;
 }

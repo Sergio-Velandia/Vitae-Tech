@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
 
@@ -117,5 +119,157 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         return (empresa, equipos);
     }
 
+    /// <summary>Guarda la versión siguiente de la parte interna de un evento.</summary>
+    public async Task<EventoInterno> AgregarParteInternaAsync(Guid eventoId, string? notas, long? precio, int? minutos,
+        string? motivoCambio = null)
+    {
+        await using var db = crearContexto();
+        var vigente = await db.EventosInternos.IgnoreQueryFilters().Where(i => i.EventoId == eventoId).MaxAsync(i => (int?)i.Version) ?? 0;
+        var interno = new EventoInterno
+        {
+            EventoId = eventoId,
+            Version = vigente + 1,
+            Notas = notas,
+            Precio = precio,
+            MinutosInvertidos = minutos,
+            MotivoCambio = vigente == 0 ? null : motivoCambio ?? "Ajuste de prueba",
+            Fecha = DateTimeOffset.UtcNow,
+            AutorId = Admin.Id,
+        };
+        db.EventosInternos.Add(interno);
+        await db.SaveChangesAsync();
+        return interno;
+    }
+
+    /// <summary>Un servicio guardado, con sus etapas desde Ingreso hasta <paramref name="hasta"/>.</summary>
+    public async Task<EventoServicio> CrearServicioAsync(Equipo equipo, Etapa hasta = Etapa.Ingreso, DateTimeOffset? inicio = null)
+    {
+        var servicio = NuevoServicio(equipo.Id, hasta, inicio ?? DateTimeOffset.UtcNow.AddMinutes(-4));
+        await using var db = crearContexto();
+        db.Eventos.Add(servicio);
+        await db.SaveChangesAsync();
+        return servicio;
+    }
+
+    /// <summary>Un servicio sin guardar, con sus etapas desde Ingreso hasta <paramref name="hasta"/>, una hora entre cada una.</summary>
+    public EventoServicio NuevoServicio(Guid equipoId, Etapa hasta, DateTimeOffset inicio)
+    {
+        var evento = new EventoServicio
+        {
+            EquipoId = equipoId,
+            Fecha = inicio,
+            AutorId = Admin.Id,
+            RolAutor = Rol.Admin,
+            Servicio = new Servicio { LoQueBuscaCliente = "Lo que busca el cliente (prueba)" },
+        };
+        foreach (var etapa in Enum.GetValues<Etapa>().Where(e => e <= hasta))
+        {
+            evento.Servicio.Etapas.Add(NuevaEtapa(etapa, inicio.AddHours((int)etapa)));
+        }
+
+        return evento;
+    }
+
+    /// <summary>Una etapa con exactamente los campos que exige la base para esa etapa.</summary>
+    public EtapaServicio NuevaEtapa(Etapa etapa, DateTimeOffset fecha) => new()
+    {
+        Etapa = etapa,
+        Fecha = fecha,
+        AutorId = Admin.Id,
+        Diagnostico = etapa == Etapa.Diagnostico ? "Diagnóstico de prueba" : null,
+        SolucionPropuesta = etapa == Etapa.Diagnostico ? "Solución de prueba" : null,
+        LoQueSeHizo = etapa == Etapa.Tratamiento ? "Lo que se hizo (prueba)" : null,
+        Motivo = etapa == Etapa.Tratamiento ? "Por qué (prueba)" : null,
+    };
+
+    /// <summary>
+    /// Un equipo con una fila en cada tabla del historial: servicio entregado, cambio de componente, corrección con un
+    /// dato personal, evidencia con su adjunto y parte interna.
+    /// </summary>
+    public async Task<HistorialDePrueba> CrearHistorialCompletoAsync(Equipo equipo)
+    {
+        var inicio = DateTimeOffset.UtcNow.AddHours(-6);
+        var servicio = NuevoServicio(equipo.Id, Etapa.Entrega, inicio);
+        var cambio = new EventoCambioComponente
+        {
+            EquipoId = equipo.Id,
+            Fecha = inicio.AddHours(2),
+            AutorId = Admin.Id,
+            RolAutor = Rol.Admin,
+            Cambio = new CambioComponente
+            {
+                Servicio = servicio.Servicio,
+                Clase = ClaseCambio.Hardware,
+                Componente = "Memoria RAM",
+                Antes = "8 GB",
+                Despues = "16 GB",
+                CampoFicha = CampoFicha.RamGb,
+            },
+        };
+        var correccion = new EventoCorreccion
+        {
+            EquipoId = equipo.Id,
+            Fecha = inicio.AddHours(4),
+            AutorId = Admin.Id,
+            RolAutor = Rol.Admin,
+            Correccion = new Correccion
+            {
+                Objetivo = ObjetivoCorreccion.Evento,
+                EventoCorregido = servicio,
+                Motivo = "Motivo de prueba",
+                VersionAnterior = """{"etapa":"diagnostico","diagnostico":"Antes"}""",
+                VersionNueva = """{"etapa":"diagnostico","diagnostico":"Después"}""",
+                DatosPersonales = { new CorreccionDatoPersonal { Campo = CorreccionDatoPersonal.CampoAsignadoA, ValorAnterior = "Área A", ValorNuevo = "Área B" } },
+            },
+        };
+        var contenido = "\x89PNG\r\n\x1a\n contenido de prueba"u8.ToArray();
+        var adjunto = new Adjunto
+        {
+            EquipoId = equipo.Id,
+            TipoContenido = Adjunto.Png,
+            TamanoOriginal = contenido.Length,
+            TamanoGuardado = contenido.Length,
+            Sha256 = SHA256.HashData(contenido),
+            Contenido = contenido,
+            CreadoEn = inicio.AddHours(3),
+            AutorId = Admin.Id,
+        };
+        var evidencia = new Evidencia
+        {
+            Servicio = servicio.Servicio,
+            Tipo = TipoEvidencia.Captura,
+            Descripcion = "Evidencia de prueba",
+            Adjunto = adjunto,
+            Fecha = adjunto.CreadoEn,
+            AutorId = Admin.Id,
+        };
+        var interno = new EventoInterno
+        {
+            EventoId = servicio.Id,
+            Notas = "Nota interna de prueba",
+            Precio = 50_000,
+            MinutosInvertidos = 45,
+            Fecha = inicio.AddHours(5),
+            AutorId = Admin.Id,
+        };
+
+        await using var db = crearContexto();
+        db.Eventos.AddRange(servicio, cambio, correccion);
+        db.Evidencias.Add(evidencia);
+        db.EventosInternos.Add(interno);
+        await db.SaveChangesAsync();
+        return new HistorialDePrueba(servicio, cambio, correccion, correccion.Correccion.DatosPersonales.Single(), evidencia, adjunto, interno);
+    }
+
     public VitaeDbContext NuevoContexto() => crearContexto();
 }
+
+/// <summary>Una fila de cada tabla del historial, todas del mismo equipo.</summary>
+public sealed record HistorialDePrueba(
+    EventoServicio Servicio,
+    EventoCambioComponente Cambio,
+    EventoCorreccion Correccion,
+    CorreccionDatoPersonal DatoPersonal,
+    Evidencia Evidencia,
+    Adjunto Adjunto,
+    EventoInterno Interno);

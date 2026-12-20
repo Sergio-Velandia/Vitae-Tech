@@ -26,7 +26,7 @@ public sealed class AutorizacionTests(ApiFixture api)
         var editar = await http.PutAsJsonAsync($"/api/equipos/{id}",
             new { tipo = "portatil", marca = "X", modelo = "Y", serial = "Z", estado = "activo" }, Http.Json);
         var borrar = await http.DeleteAsync($"/api/equipos/{id}");
-        var confirmar = await http.PostAsync($"/api/equipos/{id}/confirmacion", null);
+        var confirmar = await http.PostAsJsonAsync($"/api/equipos/{id}/confirmacion", Cuerpos.Confirmacion(), Http.Json);
         var rechazar = await http.PostAsJsonAsync($"/api/equipos/{id}/rechazo", new { motivo = "Lo rechazo yo mismo" }, Http.Json);
 
         Assert.Equal(HttpStatusCode.MethodNotAllowed, editar.StatusCode);

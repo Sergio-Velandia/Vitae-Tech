@@ -12,6 +12,10 @@
     <PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
     <!-- QR de la etiqueta de activo. MIT, sin dependencias. -->
     <PackageVersion Include="Net.Codecrete.QrCodeGenerator" Version="3.2.1" />
+    <!-- Imágenes de las evidencias y la foto de la ficha: reducir, volver a codificar y quitar metadatos. MIT. -->
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <!-- Binarios nativos para Linux (Docker y CI) sin dependencias del sistema. MIT. -->
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
   </ItemGroup>
   <ItemGroup Label="Dependencias transitivas fijadas">
     <!-- GHSA-jhxf-6qff-p2jg: la 10.0.2 que trae Microsoft.IdentityModel.Tokens es vulnerable -->

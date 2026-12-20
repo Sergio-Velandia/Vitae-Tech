@@ -27,6 +27,12 @@ public static class Cuerpos
         ["ficha"] = Ficha(),
     };
 
+    /// <summary>Confirmación válida: solo lo que busca el cliente, que abre el primer servicio.</summary>
+    public static Dictionary<string, object?> Confirmacion() => new()
+    {
+        ["loQueBuscaCliente"] = "Revisar el equipo y dejarlo listo (prueba)",
+    };
+
     /// <summary>Copia de <paramref name="cuerpo"/> con un campo cambiado (null lo quita).</summary>
     public static Dictionary<string, object?> Con(this Dictionary<string, object?> cuerpo, string campo, object? valor)
     {

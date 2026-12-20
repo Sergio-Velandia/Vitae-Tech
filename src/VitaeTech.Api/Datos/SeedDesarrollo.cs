@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Dominio;
@@ -69,10 +70,13 @@ public static class SeedDesarrollo
             Motivo = "Duplicado: este portátil ya está registrado como VT-ROJA0001 (mismo serial).",
         });
 
+        var trebol1 = Equipo(trebol, admin, alta, "VT-TREB0001", TipoEquipo.Portatil, "Lenovo", "ThinkPad T14", "SN-TREB-0001", EstadoEquipo.Activo,
+            Ficha("Intel Core i5-1235U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Contabilidad", "Área de contabilidad",
+                ubicacion: "Oficina principal", licenciasAlDia: true));
+        var internos = HistorialDeEjemplo(trebol1, admin, ahora);
+
         db.Equipos.AddRange(
-            Equipo(trebol, admin, alta, "VT-TREB0001", TipoEquipo.Portatil, "Lenovo", "ThinkPad T14", "SN-TREB-0001", EstadoEquipo.Activo,
-                Ficha("Intel Core i5-1235U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Contabilidad", "Área de contabilidad",
-                    ubicacion: "Oficina principal", licenciasAlDia: true)),
+            trebol1,
             Equipo(trebol, admin, alta, "VT-TREB0002", TipoEquipo.Escritorio, "HP", "ProDesk 400", "SN-TREB-0002", EstadoEquipo.Activo,
                 Ficha("Intel Core i3-10100", 8, TipoAlmacenamiento.Ssd, 256, "Windows 10 Pro", "22H2", "Caja y facturación", "Caja",
                     ubicacion: "Mostrador", licenciasAlDia: true)),
@@ -87,7 +91,114 @@ public static class SeedDesarrollo
             rojas2);
 
         await db.SaveChangesAsync();
+
+        // La parte interna no tiene navegaciones (RNF-02): se agrega aparte, con los ids ya asignados.
+        db.EventosInternos.AddRange(internos);
+        await db.SaveChangesAsync();
         log.LogInformation("Seed de desarrollo aplicado: 1 admin, 3 empresas, 2 clientes y 7 equipos con sus eventos (todo ficticio)");
+    }
+
+    /// <summary>
+    /// Historial de VT-TREB0001 con cinco eventos: alta, un servicio entregado con sus cuatro etapas, el cambio de RAM de
+    /// ese servicio, una corrección de su diagnóstico y un servicio en curso. Devuelve la parte interna de los servicios.
+    /// </summary>
+    private static List<EventoInterno> HistorialDeEjemplo(Equipo equipo, Usuario admin, DateTimeOffset ahora)
+    {
+        EtapaServicio NuevaEtapa(Etapa etapa, DateTimeOffset fecha) => new() { Etapa = etapa, Fecha = fecha, AutorId = admin.Id };
+
+        var inicio = ahora.AddDays(-20);
+        var lento = new EventoServicio
+        {
+            Fecha = inicio,
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Servicio = new Servicio { LoQueBuscaCliente = "El portátil se pone lento al abrir el programa contable y a veces se congela." },
+        };
+        var diagnosticoConError = "Solo tiene 4 GB de RAM y el uso llega al 100 % con el programa contable y el navegador abiertos.";
+        var diagnosticoCorregido = "Solo tiene 8 GB de RAM y el uso llega al 100 % con el programa contable y el navegador abiertos.";
+        var solucion = "Ampliar la RAM a 16 GB con un módulo adicional de 8 GB.";
+        lento.Servicio.Etapas.Add(NuevaEtapa(Etapa.Ingreso, inicio));
+        var diagnostico = NuevaEtapa(Etapa.Diagnostico, inicio.AddHours(3));
+        diagnostico.Diagnostico = diagnosticoConError;
+        diagnostico.SolucionPropuesta = solucion;
+        lento.Servicio.Etapas.Add(diagnostico);
+        var tratamiento = NuevaEtapa(Etapa.Tratamiento, inicio.AddDays(1));
+        tratamiento.LoQueSeHizo = "Se instaló un módulo de 8 GB DDR4 3200 en la ranura libre y se probó la memoria durante una hora.";
+        tratamiento.Motivo = "Con 16 GB el programa contable deja de usar el archivo de paginación.";
+        lento.Servicio.Etapas.Add(tratamiento);
+        var entrega = NuevaEtapa(Etapa.Entrega, inicio.AddDays(2));
+        entrega.Observacion = "Se entrega funcionando: el arranque y el programa contable responden con normalidad.";
+        lento.Servicio.Etapas.Add(entrega);
+
+        var ram = new EventoCambioComponente
+        {
+            Fecha = inicio.AddDays(1),
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Cambio = new CambioComponente
+            {
+                Servicio = lento.Servicio,
+                Clase = ClaseCambio.Hardware,
+                Componente = "Memoria RAM",
+                Antes = "8 GB DDR4 (un módulo)",
+                Despues = "16 GB DDR4 (dos módulos)",
+                CampoFicha = CampoFicha.RamGb,
+            },
+        };
+
+        var correccion = new EventoCorreccion
+        {
+            Fecha = inicio.AddDays(3),
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Correccion = new Correccion
+            {
+                Objetivo = ObjetivoCorreccion.Evento,
+                EventoCorregido = lento,
+                Motivo = "El diagnóstico decía 4 GB por un error de digitación; el equipo tenía 8 GB.",
+                VersionAnterior = JsonSerializer.Serialize(new { etapa = "diagnostico", diagnostico = diagnosticoConError, solucionPropuesta = solucion }),
+                VersionNueva = JsonSerializer.Serialize(new { etapa = "diagnostico", diagnostico = diagnosticoCorregido, solucionPropuesta = solucion }),
+            },
+        };
+
+        var bateria = new EventoServicio
+        {
+            Fecha = ahora.AddDays(-2),
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Servicio = new Servicio { LoQueBuscaCliente = "Revisar por qué la batería dura menos de una hora." },
+        };
+        bateria.Servicio.Etapas.Add(NuevaEtapa(Etapa.Ingreso, bateria.Fecha));
+        var diagnosticoBateria = NuevaEtapa(Etapa.Diagnostico, ahora.AddDays(-1));
+        diagnosticoBateria.Diagnostico = "La batería conserva el 41 % de su capacidad original, según el informe de batería de Windows.";
+        diagnosticoBateria.SolucionPropuesta = "Reemplazar la batería por una compatible de 3 celdas.";
+        bateria.Servicio.Etapas.Add(diagnosticoBateria);
+
+        foreach (var evento in new Evento[] { lento, ram, correccion, bateria })
+        {
+            equipo.Eventos.Add(evento);
+        }
+
+        return
+        [
+            new EventoInterno
+            {
+                EventoId = lento.Id,
+                Notas = "Módulo comprado en el proveedor habitual, con garantía de un año.",
+                Precio = 180_000,
+                MinutosInvertidos = 90,
+                Fecha = entrega.Fecha,
+                AutorId = admin.Id,
+            },
+            new EventoInterno
+            {
+                EventoId = bateria.Id,
+                Notas = "Cotizar la batería con dos proveedores antes de llamar al cliente.",
+                MinutosInvertidos = 30,
+                Fecha = diagnosticoBateria.Fecha,
+                AutorId = admin.Id,
+            },
+        ];
     }
 
     private static Usuario Usuario(IPasswordHasher<Usuario> hasher, string nombre, string correo, string contrasena, Rol rol)

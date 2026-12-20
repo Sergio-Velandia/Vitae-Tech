@@ -25,12 +25,14 @@ public static class ConfiguracionSwagger
                 Description = """
                     Hoja de vida digital de los equipos de cómputo que atiende un técnico independiente.
 
-                    **Fase 1 de 6:** autenticación, roles y aislamiento entre empresas.
+                    **Fase 3 de 8:** historial. Servicios por etapas, cambios de componente, correcciones, evidencias
+                    y la parte interna de cada evento.
 
                     **Cómo probarla**
                     1. `POST /api/auth/login` con un usuario del seed de desarrollo.
                     2. Copia `tokenAcceso` y pulsa **Authorize** (sin escribir "Bearer").
-                    3. El admin ve y gestiona todo. Un cliente solo consulta los equipos de sus empresas.
+                    3. El admin ve y gestiona todo, incluida la parte interna. Un cliente solo consulta los equipos de
+                       sus empresas y su historial.
                     """,
             });
 
@@ -106,6 +108,8 @@ public static class ConfiguracionSwagger
                 new() { Name = "Autenticación", Description = "Inicio de sesión con JWT, renovación con refresh token rotativo y datos del usuario actual." },
                 new() { Name = "Empresas y usuarios", Description = "Solo admin. Empresas, cuentas de clientes y membresías (qué cliente pertenece a qué empresa)." },
                 new() { Name = "Inventario", Description = "Equipos de cómputo. El admin gestiona todos; cada cliente consulta solo los de sus empresas." },
+                new() { Name = "Historial", Description = "Línea de vida de cada equipo: servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente y correcciones. El admin registra; el cliente consulta los de sus empresas." },
+                new() { Name = "Parte interna", Description = "Solo admin: notas, precio en pesos y tiempo invertido de cada evento. El cliente nunca la ve. Cada cambio guarda una versión nueva y conserva la anterior." },
             };
         }
     }

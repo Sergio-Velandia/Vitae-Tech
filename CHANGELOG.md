@@ -6,6 +6,67 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-20
+
+Fase 3 de 8: historial. Solo backend. Trae tres migraciones nuevas, que en Development se aplican al arrancar.
+
+### Cambios incompatibles
+
+- `POST /api/equipos/{id}/confirmacion` exige un cuerpo con `loQueBuscaCliente` (de 5 a 4000 caracteres): confirmar un
+  equipo abre su primer servicio, en Ingreso.
+- Se elimina `GET /api/equipos/{id}/eventos`; lo reemplaza `GET /api/equipos/{id}/historial`, que es paginado.
+
+### Agregado
+
+- Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega): `POST /api/equipos/{id}/servicios`,
+  `GET /api/servicios/{id}` y `POST /api/servicios/{id}/etapas`, solo el admin registra. Cada servicio recibe un
+  número de orden consecutivo; las etapas van en orden, una vez cada una, y sus fechas no retroceden ni van al futuro.
+  Un servicio ya terminado se puede registrar completo en una sola petición.
+- Como máximo un servicio abierto por equipo, y solo en equipos activos. PostgreSQL revisa también las reglas de las
+  etapas: dos peticiones a la vez no dejan dos servicios abiertos ni la misma etapa dos veces (la segunda recibe 409).
+- Cambios de componente y de software en el Tratamiento: cada uno queda como evento de la línea de vida y, si toca un
+  campo de la ficha, la ficha se actualiza. Pueden indicar el equipo de origen o de destino de la pieza, siempre de la
+  misma empresa.
+- `GET /api/equipos/{id}/historial`: la línea de vida paginada, del evento más antiguo al más reciente, con el detalle
+  de cada servicio, cambio y corrección. Es la misma respuesta para el admin y para el cliente.
+- El admin puede abrir el primer servicio en el alta de un equipo enviando `loQueBuscaCliente`. El cliente no envía
+  ese campo (400): lo registra el técnico al confirmar.
+- Parte interna de cada evento, solo para el admin: notas, precio en pesos colombianos (entero) y minutos invertidos.
+  `POST /api/eventos/{id}/interno` guarda una versión nueva y conserva la anterior; desde la segunda pide el motivo
+  del cambio y la versión que se estaba viendo (si alguien guardó otra entre tanto, 409).
+  `GET /api/eventos/{id}/interno` da todas las versiones y `GET /api/equipos/{id}/interno`, la vigente de cada evento.
+  El cliente nunca la recibe, por ninguna ruta.
+- Correcciones: `POST /api/equipos/{id}/correcciones` corrige el texto o la fecha de una etapa, un cambio de componente
+  o la identificación y la ficha del equipo, siempre con motivo. Lo corregido no se edita: la corrección guarda la versión
+  anterior y la nueva de los campos que cambian, y el historial muestra la versión vigente marcada con `corregida` en
+  las etapas y `corregido` en los cambios. El cliente ve el motivo y la versión anterior. Si dos correcciones del mismo
+  equipo llegan a la vez, la segunda recibe 409.
+- Una fecha de etapa corregida no puede ser futura ni romper el orden de las etapas, y la línea de vida se ordena por la
+  fecha vigente.
+- El cambio de "asignado a" en una corrección queda en `datosPersonales`, aparte de las versiones, para que la Fase 5
+  pueda anonimizarlo.
+- Evidencias de un servicio: `POST /api/servicios/{id}/evidencias` (solo admin, multipart) recibe fotos y capturas en
+  JPEG, PNG o WebP, y resultados de herramientas en PDF o texto. El tipo se valida por el contenido, no por la
+  extensión. Las imágenes se vuelven a codificar sin metadatos (se pierde el GPS), derechas según su orientación y con
+  máximo 2048 px por lado; el texto se guarda comprimido. Hasta 10 MB por archivo (413), 40 megapíxeles por imagen (413)
+  y 20 evidencias por servicio (409). El detalle de cada servicio lista sus evidencias.
+- `GET /api/evidencias/{id}/contenido` entrega el archivo, a los dos roles, con cabeceras que impiden que el navegador
+  lo interprete como página. Una evidencia de otra empresa responde 404.
+- Pruebas que protegen el historial: una recorre todas las rutas de la API con la sesión de un cliente y falla si
+  alguna deja ver la parte interna; otra comprueba de punta a punta, por HTTP, que el cliente lee los cinco eventos de
+  un equipo (alta, servicio, cambio de componente, corrección y baja) en orden y sin campos internos.
+- Foto del equipo: `POST /api/equipos/{id}/foto` (solo admin) la guarda como una corrección de la ficha y conserva la
+  anterior; `GET /api/equipos/{id}/foto` la entrega. Los equipos indican `tieneFoto`.
+
+### Cambiado
+
+- La versión anterior que guarda una confirmación ya no incluye "asignado a": es un dato personal y las versiones del
+  historial no se pueden borrar (Ley 1581). La migración lo quita también de las confirmaciones ya guardadas.
+
+### Dependencias
+
+- SkiaSharp 4.159.0 y SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0 (MIT), para las imágenes.
+
 ## [0.2.0] - 2026-12-19
 
 Fase 2 de 8: inventario. Solo backend. El MVP son las fases 1 a 6; la 7 (Power BI) y la 8 (n8n) son extensiones.
@@ -66,6 +127,7 @@ Fase 1 de 6: autenticación, roles y aislamiento entre empresas. Solo backend.
 - README con el banner de progreso por fases y su generador (`docs/banner/generar.js`).
 - Registro de decisiones en `docs/decisiones.md`.
 
-[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...HEAD
+[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Sergio-Velandia/Vitae-Tech/releases/tag/v0.1.0

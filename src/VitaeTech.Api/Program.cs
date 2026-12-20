@@ -3,15 +3,25 @@ using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 using VitaeTech.Api;
 using VitaeTech.Api.Acceso;
+using VitaeTech.Api.Adjuntos;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Documentacion;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Usuarios;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoUsuario, ContextoUsuarioHttp>();
+builder.Services.AddScoped<RegistroServicios>();
+builder.Services.AddScoped<LectorHistorial>();
+builder.Services.AddScoped<IAlmacenAdjuntos, AlmacenAdjuntosPostgres>();
+builder.Services.AddSingleton<NormalizadorArchivos>();
+builder.Services.AddOptions<OpcionesAdjuntos>()
+    .Bind(builder.Configuration.GetSection(OpcionesAdjuntos.Seccion))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
 builder.Services.AddDatosVitae();
 builder.Services.AddAutenticacionVitae(builder.Configuration);
 builder.Services.AddLimiteIntentosVitae(builder.Configuration);
