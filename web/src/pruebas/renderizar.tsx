@@ -1,0 +1,21 @@
+import { render } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { rutas } from '../rutas.tsx'
+import { ProveedorSesion } from '../sesion/Sesion.tsx'
+
+/** La aplicación completa (rutas y sesión) empezando en `ruta`, con el enrutador a mano para revisar la dirección. */
+export function renderizarApp(ruta: string) {
+  const enrutador = createMemoryRouter(rutas, { initialEntries: [ruta] })
+  const usuario = userEvent.setup()
+  render(
+    <ProveedorSesion>
+      <RouterProvider router={enrutador} />
+    </ProveedorSesion>,
+  )
+  const direccion = () => {
+    const { pathname, search, hash } = enrutador.state.location
+    return `${pathname}${search}${hash}`
+  }
+  return { enrutador, usuario, direccion }
+}
