@@ -1,0 +1,17 @@
+# Para probar desde un celular en la red local (docs/probar-desde-el-celular.md). Se suma al docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.red-local.yml up --build -d
+# Antes: node scripts/certificado-local.mjs y las variables IP_RED_LOCAL y APP_URL_FRONTEND en .env.
+# La API sigue en http://localhost:8080 para este equipo y además escucha por https solo en la IP de la red local.
+
+services:
+  api:
+    environment:
+      ASPNETCORE_HTTPS_PORTS: "8443"
+      Kestrel__Certificates__Default__Path: /certs/vitae-local.pem
+      Kestrel__Certificates__Default__KeyPath: /certs/vitae-local-key.pem
+      # El QR de las etiquetas y los enlaces de invitación apuntan aquí, para que el celular los abra.
+      App__UrlFrontend: ${APP_URL_FRONTEND:?Define APP_URL_FRONTEND en .env (por ejemplo, https://192.168.1.50:5173)}
+    ports:
+      - "${IP_RED_LOCAL:?Define IP_RED_LOCAL en .env con la IP de este equipo en la red local}:${API_PUERTO_HTTPS:-8443}:8443"
+    volumes:
+      - ./.certs:/certs:ro

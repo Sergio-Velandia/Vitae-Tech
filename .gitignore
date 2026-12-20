@@ -29,3 +29,4 @@ Thumbs.db
 appsettings.*.local.json
 *.pfx
 *.pem
+.certs/
