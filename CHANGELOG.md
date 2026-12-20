@@ -6,6 +6,10 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-20
+
+Fase 3 de 8: historial. Solo backend. Trae tres migraciones nuevas, que en Development se aplican al arrancar.
+
 ### Cambios incompatibles
 
 - `POST /api/equipos/{id}/confirmacion` exige un cuerpo con `loQueBuscaCliente` (de 5 a 4000 caracteres): confirmar un
@@ -48,6 +52,9 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   y 20 evidencias por servicio (409). El detalle de cada servicio lista sus evidencias.
 - `GET /api/evidencias/{id}/contenido` entrega el archivo, a los dos roles, con cabeceras que impiden que el navegador
   lo interprete como página. Una evidencia de otra empresa responde 404.
+- Pruebas que protegen el historial: una recorre todas las rutas de la API con la sesión de un cliente y falla si
+  alguna deja ver la parte interna; otra comprueba de punta a punta, por HTTP, que el cliente lee los cinco eventos de
+  un equipo (alta, servicio, cambio de componente, corrección y baja) en orden y sin campos internos.
 - Foto del equipo: `POST /api/equipos/{id}/foto` (solo admin) la guarda como una corrección de la ficha y conserva la
   anterior; `GET /api/equipos/{id}/foto` la entrega. Los equipos indican `tieneFoto`.
 
@@ -120,6 +127,7 @@ Fase 1 de 6: autenticación, roles y aislamiento entre empresas. Solo backend.
 - README con el banner de progreso por fases y su generador (`docs/banner/generar.js`).
 - Registro de decisiones en `docs/decisiones.md`.
 
-[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...HEAD
+[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Sergio-Velandia/Vitae-Tech/releases/tag/v0.1.0
