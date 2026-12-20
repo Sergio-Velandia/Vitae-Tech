@@ -7,6 +7,10 @@
 .vscode/
 .idea/
 .env
+.env.*
+.certs/
 docs/
 tests/
 *.md
+# El frontend no va en la imagen de la API.
+web/

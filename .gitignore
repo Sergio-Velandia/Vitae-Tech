@@ -9,6 +9,10 @@ TestResults/
 coverage*.xml
 coverage*.json
 
+# Frontend
+node_modules/
+web/dist/
+
 # IDE
 .vs/
 .vscode/*
