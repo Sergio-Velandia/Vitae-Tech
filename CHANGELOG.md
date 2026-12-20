@@ -12,7 +12,7 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   equipo abre su primer servicio, en Ingreso.
 - Se elimina `GET /api/equipos/{id}/eventos`; lo reemplaza `GET /api/equipos/{id}/historial`, que es paginado.
 
-### Añadido
+### Agregado
 
 - Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega): `POST /api/equipos/{id}/servicios`,
   `GET /api/servicios/{id}` y `POST /api/servicios/{id}/etapas`, solo el admin registra. Cada servicio recibe un
@@ -41,11 +41,24 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   fecha vigente.
 - El cambio de "asignado a" en una corrección queda en `datosPersonales`, aparte de las versiones, para que la Fase 5
   pueda anonimizarlo.
+- Evidencias de un servicio: `POST /api/servicios/{id}/evidencias` (solo admin, multipart) recibe fotos y capturas en
+  JPEG, PNG o WebP, y resultados de herramientas en PDF o texto. El tipo se valida por el contenido, no por la
+  extensión. Las imágenes se vuelven a codificar sin metadatos (se pierde el GPS), derechas según su orientación y con
+  máximo 2048 px por lado; el texto se guarda comprimido. Hasta 10 MB por archivo (413), 40 megapíxeles por imagen (413)
+  y 20 evidencias por servicio (409). El detalle de cada servicio lista sus evidencias.
+- `GET /api/evidencias/{id}/contenido` entrega el archivo, a los dos roles, con cabeceras que impiden que el navegador
+  lo interprete como página. Una evidencia de otra empresa responde 404.
+- Foto del equipo: `POST /api/equipos/{id}/foto` (solo admin) la guarda como una corrección de la ficha y conserva la
+  anterior; `GET /api/equipos/{id}/foto` la entrega. Los equipos indican `tieneFoto`.
 
 ### Cambiado
 
 - La versión anterior que guarda una confirmación ya no incluye "asignado a": es un dato personal y las versiones del
   historial no se pueden borrar (Ley 1581). La migración lo quita también de las confirmaciones ya guardadas.
+
+### Dependencias
+
+- SkiaSharp 4.159.0 y SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0 (MIT), para las imágenes.
 
 ## [0.2.0] - 2026-12-19
 

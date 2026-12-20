@@ -354,7 +354,26 @@ HTML, ejecutables, ZIP y Office. No hay antivirus: lo mitigan la lista blanca y 
 Librería de imágenes: **SkiaSharp 4.159.0** con **SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0**, ambas MIT.
 Se descarta SixLabors.ImageSharp 4.1.4: su licencia (Six Labors Split License) es Apache 2.0 solo bajo condiciones
 (software open source o ingresos menores a 1 millón de dólares al año) y la licencia del repo sigue por decidir.
-Hay que verificar que SkiaSharp funcione en la imagen Docker (`aspnet:10.0`, Debian) y en la CI (Ubuntu).
+Verificado el 2026-12-19: las pruebas del normalizador pasan en un contenedor `sdk:10.0` (Ubuntu 24.04, la misma base
+que `ubuntu-latest` en la CI), y la imagen de la API (`aspnet:10.0`, también Ubuntu 24.04) trae `libSkiaSharp.so`
+y recibe, reduce y entrega fotos por HTTP. La CI lo comprueba en cada push al correr la suite completa.
+
+Cómo quedó (bloque 5):
+
+- **Orden de las revisiones:** primero el tamaño (10 MB, 413), luego los primeros bytes (415), luego los megapíxeles
+  leyendo solo la cabecera (413), y solo entonces se descomprime. Una imagen de 50 megapíxeles puede pesar menos de
+  100 bytes. El límite de 20 evidencias se revisa en la aplicación (409); no hay trigger porque no protege nada que el
+  historial necesite.
+- **Las descargas no se pueden interpretar como página:** se entregan con el tipo guardado, `X-Content-Type-Options:
+  nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` y `Cache-Control: private, no-store`. Las imágenes
+  van en línea; el PDF y el texto, como descarga. El nombre del archivo lo pone la API (`evidencia-{id}.pdf`), nunca el
+  que subió el usuario.
+- **La foto de la ficha es una corrección del equipo:** `POST /api/equipos/{id}/foto` guarda
+  `{"ficha":{"fotoAdjuntoId":...}}` como versión anterior y nueva, con un motivo por defecto. La foto anterior no se
+  borra y el historial muestra el cambio. Pasa por el mismo control de concurrencia que las demás correcciones.
+- **Tope de la petición:** 30 MB. Una petición más grande la corta Kestrel antes de llegar al controlador, así que el
+  cliente ve la conexión cerrada en vez de un 413 con cuerpo. Entre 10 y 30 MB sí recibe el 413 con su mensaje.
+- El SHA-256 se comprueba al leer: si el archivo guardado se dañó, la API responde 500 en vez de entregarlo.
 
 ## 2026-12-19: número de orden con una secuencia global
 
