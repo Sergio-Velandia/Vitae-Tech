@@ -33,7 +33,8 @@ Docker Compose · GitHub Actions.
 Versiones de paquetes centralizadas en `Directory.Packages.props`. La versión del proyecto vive en
 `Directory.Build.props` (`<Version>`) y se sincroniza con `CHANGELOG.md`, el tag y el banner del README. El banner es la fuente de verdad del progreso: al
 cambiar la versión o el estado de una fase se edita `docs/banner/generar.js`, se ejecuta `node docs/banner/generar.js`
-y se copia en el `alt` del README el texto que imprime.
+y se copia en el `alt` del README el texto que imprime. También se actualiza el encabezado de Swagger
+(`Documentacion/ConfiguracionSwagger.cs`, "Fase N de 8"), que `DocumentacionTests` comprueba.
 
 ## Mapa del código
 

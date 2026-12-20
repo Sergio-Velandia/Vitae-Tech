@@ -25,12 +25,14 @@ public static class ConfiguracionSwagger
                 Description = """
                     Hoja de vida digital de los equipos de cómputo que atiende un técnico independiente.
 
-                    **Fase 1 de 6:** autenticación, roles y aislamiento entre empresas.
+                    **Fase 3 de 8:** historial. Servicios por etapas, cambios de componente, correcciones, evidencias
+                    y la parte interna de cada evento.
 
                     **Cómo probarla**
                     1. `POST /api/auth/login` con un usuario del seed de desarrollo.
                     2. Copia `tokenAcceso` y pulsa **Authorize** (sin escribir "Bearer").
-                    3. El admin ve y gestiona todo. Un cliente solo consulta los equipos de sus empresas.
+                    3. El admin ve y gestiona todo, incluida la parte interna. Un cliente solo consulta los equipos de
+                       sus empresas y su historial.
                     """,
             });
 

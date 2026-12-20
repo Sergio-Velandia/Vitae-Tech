@@ -16,6 +16,11 @@ public sealed class DocumentacionTests(ApiFixture api)
         using var doc = JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync());
         var raiz = doc.RootElement;
 
+        // El encabezado nombra la fase vigente sobre las ocho del proyecto (el MVP son las fases 1 a 6).
+        var descripcion = raiz.GetProperty("info").GetProperty("description").GetString()!;
+        Assert.Matches(@"\*\*Fase [1-8] de 8:\*\*", descripcion);
+        Assert.Contains("**Fase 3 de 8:**", descripcion);
+
         var grupos = raiz.GetProperty("tags").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
         Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial", "Parte interna"], grupos);
 
