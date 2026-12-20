@@ -19,7 +19,16 @@ public sealed class LectorHistorial(VitaeDbContext db)
     /// <summary>Una página de la línea de vida, del evento más antiguo al más reciente.</summary>
     public async Task<ListaPaginada<EventoHistorialDto>> HistorialAsync(Guid equipoId, Paginacion paginacion, CancellationToken ct)
     {
-        var consulta = db.Eventos.AsNoTracking()
+        var pagina = await Filas(Ordenados(equipoId)).PaginarAsync(paginacion, ct);
+        return new ListaPaginada<EventoHistorialDto>(await DetallarAsync(pagina.Elementos, ct), pagina.Pagina, pagina.Tamano, pagina.Total);
+    }
+
+    /// <summary>La línea de vida completa, sin páginas, para el PDF del historial.</summary>
+    public async Task<List<EventoHistorialDto>> LineaDeVidaAsync(Guid equipoId, CancellationToken ct) =>
+        await DetallarAsync(await Filas(Ordenados(equipoId)).ToListAsync(ct), ct);
+
+    private IQueryable<Evento> Ordenados(Guid equipoId) =>
+        db.Eventos.AsNoTracking()
             .Where(e => e.EquipoId == equipoId)
             // Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en
             // el mismo instante) manda el orden lógico.
@@ -31,9 +40,6 @@ public sealed class LectorHistorial(VitaeDbContext db)
                 : e.Tipo == TipoEvento.Correccion ? 4
                 : 5)
             .ThenBy(e => e.Id);
-        var pagina = await Filas(consulta).PaginarAsync(paginacion, ct);
-        return new ListaPaginada<EventoHistorialDto>(await DetallarAsync(pagina.Elementos, ct), pagina.Pagina, pagina.Tamano, pagina.Total);
-    }
 
     /// <summary>Un evento con su detalle, o null si no existe o no es visible.</summary>
     public async Task<EventoHistorialDto?> EventoAsync(Guid id, CancellationToken ct)

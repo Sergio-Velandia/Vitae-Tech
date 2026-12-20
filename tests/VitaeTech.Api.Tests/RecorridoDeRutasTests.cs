@@ -14,8 +14,8 @@ namespace VitaeTech.Api.Tests;
 /// <para>
 /// Los equipos del cliente tienen partes internas con valores centinela en cada evento. La prueba lista todas las rutas
 /// que la API registra, llama a cada una como ese cliente (con sus propios ids, también los POST que sí puede hacer) y
-/// busca los centinelas en el cuerpo y en las cabeceras. Si alguien agrega una ruta sin decirle aquí cómo llamarla, la
-/// prueba falla: ninguna ruta nueva se salta la revisión.
+/// busca los centinelas en el cuerpo (en un PDF, en su texto extraído con PdfPig) y en las cabeceras. Si alguien agrega
+/// una ruta sin decirle aquí cómo llamarla, la prueba falla: ninguna ruta nueva se salta la revisión.
 /// </para>
 /// </summary>
 [Collection(ColeccionApi.Nombre)]
@@ -95,6 +95,11 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["GET api/equipos/{equipoId:guid}/historial"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/historial?tamano=100",
                 HttpStatusCode.OK),
             ["GET api/servicios/{id:guid}"] = new(HttpMethod.Get, $"/api/servicios/{historial.Servicio.Id}", HttpStatusCode.OK),
+
+            // Informes en PDF: el cliente los descarga; su texto se extrae con PdfPig antes de buscar centinelas.
+            ["GET api/equipos/{id:guid}/historial.pdf"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/historial.pdf", HttpStatusCode.OK),
+            ["GET api/servicios/{id:guid}/orden.pdf"] = new(HttpMethod.Get, $"/api/servicios/{historial.Servicio.Id}/orden.pdf?copias=todas",
+                HttpStatusCode.OK),
             ["POST api/equipos/{equipoId:guid}/servicios"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/servicios",
                 HttpStatusCode.Forbidden, new { loQueBuscaCliente = "Lo que busca el cliente (prueba)" }),
             ["POST api/equipos/{equipoId:guid}/correcciones"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/correcciones",
@@ -173,7 +178,7 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
                 cabeceras.Append(nombre).Append(": ").AppendJoin(", ", valores).Append('\n');
             }
 
-            foreach (var fuga in Fugas(cabeceras.ToString()).Concat(Fugas(await respuesta.Content.ReadAsStringAsync())))
+            foreach (var fuga in Fugas(cabeceras.ToString()).Concat(Fugas(await Pdf.TextoDeRespuestaAsync(respuesta))))
             {
                 problemas.Add($"{ruta}: {fuga}");
             }

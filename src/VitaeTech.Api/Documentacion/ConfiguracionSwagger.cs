@@ -109,6 +109,7 @@ public static class ConfiguracionSwagger
                 new() { Name = "Empresas y usuarios", Description = "Solo admin. Empresas, cuentas de clientes y membresías (qué cliente pertenece a qué empresa)." },
                 new() { Name = "Inventario", Description = "Equipos de cómputo. El admin gestiona todos; cada cliente consulta solo los de sus empresas." },
                 new() { Name = "Historial", Description = "Línea de vida de cada equipo: servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente y correcciones. El admin registra; el cliente consulta los de sus empresas." },
+                new() { Name = "Informes", Description = "PDF del historial de un equipo y de la orden de servicio, para imprimir o enviar. Los dos roles los descargan; nunca llevan la parte interna." },
                 new() { Name = "Parte interna", Description = "Solo admin: notas, precio en pesos y tiempo invertido de cada evento. El cliente nunca la ve. Cada cambio guarda una versión nueva y conserva la anterior." },
             };
         }

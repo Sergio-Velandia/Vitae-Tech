@@ -375,7 +375,8 @@ public sealed class EquiposController(
         return await Obtener(id, ct);
     }
 
-    private static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
+    /// <summary>El equipo como lo ve la API. También lo usan los informes en PDF.</summary>
+    internal static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
         consulta.Select(e => new EquipoDto(
             e.Id, e.EmpresaId, e.Empresa.Nombre, e.CodigoQr, e.Tipo, e.Marca, e.Modelo,
             e.Serial, e.CodigoInterno, e.Estado, e.RegistradoPor, e.RegistradoEn,
