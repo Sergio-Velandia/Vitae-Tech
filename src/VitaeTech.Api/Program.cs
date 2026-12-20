@@ -29,6 +29,10 @@ builder.Services.AddOptions<OpcionesApp>()
     .Bind(builder.Configuration.GetSection(OpcionesApp.Seccion))
     .ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<OpcionesApp>, ValidacionOpcionesApp>();
+builder.Services.AddOptions<OpcionesTecnico>()
+    .Bind(builder.Configuration.GetSection(OpcionesTecnico.Seccion))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<OpcionesTecnico>, ValidacionOpcionesTecnico>();
 builder.Services.AddOptions<OpcionesInvitacion>()
     .Bind(builder.Configuration.GetSection(OpcionesInvitacion.Seccion))
     .ValidateDataAnnotations()

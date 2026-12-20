@@ -17,8 +17,12 @@ namespace VitaeTech.Api.Informes;
 [Route("api")]
 [Tags("Informes")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-public sealed class InformesController(VitaeDbContext db, LectorHistorial lector, IOptions<OpcionesApp> opcionesApp, TimeProvider reloj)
-    : ControllerBase
+public sealed class InformesController(
+    VitaeDbContext db,
+    LectorHistorial lector,
+    IOptions<OpcionesApp> opcionesApp,
+    IOptions<OpcionesTecnico> tecnico,
+    TimeProvider reloj) : ControllerBase
 {
     /// <summary>Historial del equipo en PDF, para imprimir o enviar (CU-11).</summary>
     /// <remarks>
@@ -49,8 +53,10 @@ public sealed class InformesController(VitaeDbContext db, LectorHistorial lector
 
     /// <summary>Orden de servicio en PDF, para imprimir y firmar.</summary>
     /// <remarks>
-    /// Número de orden en rojo, sello EN REVISIÓN o ENTREGADO, lo registrado en cada etapa y espacios para la firma del
-    /// cliente y del técnico. No lleva precio. Por defecto trae solo la copia del cliente; con <c>copias=todas</c> trae
+    /// Identifica a las dos partes: arriba los datos del técnico (nombre comercial, teléfono, correo y NIT/RUT si lo hay,
+    /// de las variables App__Tecnico__*) y el nombre de la empresa o persona natural cliente. Número de orden en rojo,
+    /// sello EN REVISIÓN o ENTREGADO, lo registrado en cada etapa y espacios para la firma del cliente y del técnico. No
+    /// lleva precio ni los nombres de quienes registraron cada etapa. Por defecto trae solo la copia del cliente; con <c>copias=todas</c> trae
     /// tres (cliente, técnico y archivo), cada una en su página, en papel blanco y con una franja de color distinta.
     /// </remarks>
     /// <param name="id">Servicio.</param>
@@ -87,7 +93,7 @@ public sealed class InformesController(VitaeDbContext db, LectorHistorial lector
         // Si el servicio es visible, su equipo también: los dos pasan por el mismo filtro de empresa.
         var equipo = await EquiposController.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == servicio.EquipoId)).SingleAsync(ct);
         var nombre = $"orden-{TextosPdf.NumeroOrden(servicio.NumeroOrden)}{(seleccion.Count > 1 ? "-tres-copias" : string.Empty)}.pdf";
-        return Pdf(PdfOrdenServicio.Generar(equipo, servicio, seleccion, reloj.GetUtcNow()), nombre);
+        return Pdf(PdfOrdenServicio.Generar(equipo, servicio, seleccion, tecnico.Value, reloj.GetUtcNow()), nombre);
     }
 
     /// <summary>Como las descargas de adjuntos: nosniff, una CSP que no deja ejecutar nada y sin caché.</summary>

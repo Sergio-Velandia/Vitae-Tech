@@ -14,9 +14,11 @@ internal enum CopiaOrden
 }
 
 /// <summary>
-/// Orden de servicio para imprimir y firmar (capa B de la identidad): número consecutivo en rojo, sello EN REVISIÓN
-/// (borde simple) o ENTREGADO (borde doble), lo registrado en cada etapa y dos espacios de firma. Sin precio: el precio
-/// es parte interna. Como el historial, se arma solo con los DTO que ven los dos roles.
+/// Orden de servicio para imprimir y firmar (capa B de la identidad). Identifica a las dos partes: arriba el técnico
+/// (sus datos de <see cref="OpcionesTecnico"/>) y en "Cliente y equipo" la empresa o persona natural cliente. Lleva el
+/// número consecutivo en rojo, el sello EN REVISIÓN (borde simple) o ENTREGADO (borde doble), lo registrado en cada
+/// etapa y dos espacios de firma. Sin precio, que es parte interna, y sin nombres de quienes registraron las etapas ni
+/// "asignado a". Como el historial, se arma solo con los DTO que ven los dos roles.
 /// </summary>
 internal static class PdfOrdenServicio
 {
@@ -24,7 +26,8 @@ internal static class PdfOrdenServicio
     private const float AltoPie = 24;
     private const float AltoFirmas = 64;
 
-    public static byte[] Generar(EquipoDto equipo, ServicioDto servicio, IReadOnlyList<CopiaOrden> copias, DateTimeOffset ahora)
+    public static byte[] Generar(EquipoDto equipo, ServicioDto servicio, IReadOnlyList<CopiaOrden> copias, OpcionesTecnico tecnico,
+        DateTimeOffset ahora)
     {
         var numero = TextosPdf.NumeroOrden(servicio.NumeroOrden);
         var asunto = copias.Count == 1
@@ -32,7 +35,7 @@ internal static class PdfOrdenServicio
             : $"Copias: {string.Join(", ", copias.Select(Nombre))}.";
         return MaquetaPdf.Documento(
             MaquetaPdf.Metadatos($"Orden de servicio N.º {numero}", asunto, ahora),
-            copias.Select(copia => Copia(equipo, servicio, copia, ahora)));
+            copias.Select(copia => Copia(equipo, servicio, copia, tecnico, ahora)));
     }
 
     public static string Nombre(CopiaOrden copia) => copia switch
@@ -49,7 +52,7 @@ internal static class PdfOrdenServicio
         _ => PapelPdf.FranjaArchivo,
     };
 
-    private static MaquetaPdf Copia(EquipoDto equipo, ServicioDto servicio, CopiaOrden copia, DateTimeOffset ahora)
+    private static MaquetaPdf Copia(EquipoDto equipo, ServicioDto servicio, CopiaOrden copia, OpcionesTecnico tecnico, DateTimeOffset ahora)
     {
         var numero = TextosPdf.NumeroOrden(servicio.NumeroOrden);
         var maqueta = new MaquetaPdf(
@@ -58,7 +61,7 @@ internal static class PdfOrdenServicio
             PapelPdf.Alto - PapelPdf.Margen - AltoPie,
             (lienzo, pagina, total) => Marco(lienzo, pagina, total, numero, copia, ahora));
 
-        Encabezado(maqueta, servicio, numero, copia);
+        Encabezado(maqueta, servicio, numero, copia, tecnico);
         ClienteYEquipo(maqueta, equipo);
         Etapas(maqueta, servicio);
         Firmas(maqueta);
@@ -84,21 +87,48 @@ internal static class PdfOrdenServicio
 
         var pie = PapelPdf.Alto - PapelPdf.Margen - 14;
         Lineas.Horizontal(lienzo, pie - 4, PapelPdf.Margen, derecha);
-        Estilos.Secundario.Dibujar(lienzo, $"Copia: {Nombre(copia)}. {TextosPdf.NotaHora} Generada el {TextosPdf.FechaHora(ahora)}.",
+        Estilos.Secundario.Dibujar(lienzo, $"Copia: {Nombre(copia)}. {TextosPdf.NotaHora} Generada con Vitae Tech el {TextosPdf.FechaHora(ahora)}.",
             PapelPdf.Margen, pie);
         Estilos.Secundario.Dibujar(lienzo, $"Página {pagina} de {total}", derecha, pie, SKTextAlign.Right);
     }
 
-    private static void Encabezado(MaquetaPdf maqueta, ServicioDto servicio, string numero, CopiaOrden copia)
+    /// <summary>
+    /// A la izquierda, quién presta el servicio (nombre comercial, teléfono, correo y NIT/RUT si lo hay), el título, la
+    /// etapa y la fecha de ingreso; a la derecha, el número, la copia y el sello.
+    /// </summary>
+    private static void Encabezado(MaquetaPdf maqueta, ServicioDto servicio, string numero, CopiaOrden copia, OpcionesTecnico tecnico)
     {
         var derecha = PapelPdf.Margen + PapelPdf.AnchoUtil;
         var etapa = TextosPdf.Nombre(servicio.EtapaActual);
-        maqueta.Bloque(92, (lienzo, y) =>
+        // La columna izquierda no invade la del número y el sello.
+        const float anchoIzquierda = PapelPdf.AnchoUtil - 180;
+        var lineas = new List<(string Texto, Estilo Estilo)>();
+        lineas.AddRange(Estilos.Marca.Envolver(tecnico.NombreComercial.Trim(), anchoIzquierda).Select(l => (l, Estilos.Marca)));
+        // Teléfono y correo en una línea, para que una orden completa quepa en una hoja; se parte solo si no cabe.
+        var contacto = new List<string> { $"Teléfono: {tecnico.Telefono.Trim()}. Correo: {tecnico.Correo.Trim()}" };
+        if (!string.IsNullOrWhiteSpace(tecnico.Nit))
         {
-            Estilos.Marca.Dibujar(lienzo, "Vitae Tech", PapelPdf.Margen, y);
-            Estilos.Titulo.Dibujar(lienzo, "Orden de servicio", PapelPdf.Margen, y + 18);
-            Estilos.Cuerpo.Dibujar(lienzo, $"Etapa: {etapa}", PapelPdf.Margen, y + 50);
-            Estilos.Secundario.Dibujar(lienzo, $"Ingresó el {TextosPdf.FechaHora(servicio.Fecha)}", PapelPdf.Margen, y + 66);
+            contacto.Add($"NIT/RUT: {tecnico.Nit.Trim()}");
+        }
+
+        lineas.AddRange(contacto.SelectMany(c => Estilos.Secundario.Envolver(c, anchoIzquierda)).Select(l => (l, Estilos.Secundario)));
+        var altoTecnico = lineas.Sum(l => l.Estilo.AltoLinea);
+        var altoIzquierda = altoTecnico + 10 + Estilos.Titulo.AltoLinea + 6 + Estilos.Cuerpo.AltoLinea + Estilos.Secundario.AltoLinea;
+
+        maqueta.Bloque(Math.Max(altoIzquierda, 80), (lienzo, y) =>
+        {
+            var arriba = y;
+            foreach (var (texto, estilo) in lineas)
+            {
+                estilo.Dibujar(lienzo, texto, PapelPdf.Margen, arriba);
+                arriba += estilo.AltoLinea;
+            }
+
+            arriba += 10;
+            Estilos.Titulo.Dibujar(lienzo, "Orden de servicio", PapelPdf.Margen, arriba);
+            arriba += Estilos.Titulo.AltoLinea + 6;
+            Estilos.Cuerpo.Dibujar(lienzo, $"Etapa: {etapa}", PapelPdf.Margen, arriba);
+            Estilos.Secundario.Dibujar(lienzo, $"Ingresó el {TextosPdf.FechaHora(servicio.Fecha)}", PapelPdf.Margen, arriba + Estilos.Cuerpo.AltoLinea);
 
             // El número, en rojo y alineado a la derecha, como en un talonario.
             Estilos.Secundario.Dibujar(lienzo, "N.º", derecha - Estilos.Numero.Medir(numero) - 6, y + 5, SKTextAlign.Right);
@@ -106,7 +136,7 @@ internal static class PdfOrdenServicio
             Estilos.Subseccion.Dibujar(lienzo, $"Copia: {Nombre(copia)}", derecha, y + 26, SKTextAlign.Right);
             Lineas.Sello(lienzo, servicio.Entregado, derecha - 2, y + 52, 12);
         });
-        maqueta.Regla(2, 12);
+        maqueta.Regla(8, 12);
     }
 
     private static void Seccion(MaquetaPdf maqueta, string titulo, DateTimeOffset? fecha = null)

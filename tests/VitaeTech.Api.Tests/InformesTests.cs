@@ -142,9 +142,18 @@ public class InformesTests(ApiFixture api)
             "Ingresó el 14 de marzo de 2026, 10:30", "Cliente y equipo", empresa.Nombre, equipo.CodigoQr, "Lo que busca el cliente (prueba)",
             "Diagnóstico de prueba", "Solución de prueba", "Etapas pendientes: Tratamiento y Entrega", "Firma y nombre del cliente",
             "Firma y nombre del técnico", "Página 1 de 1",
+            // Las dos partes: el técnico, con sus datos configurados en App:Tecnico, y la empresa cliente.
+            ApiFixture.Tecnico.NombreComercial, $"Teléfono: {ApiFixture.Tecnico.Telefono}. Correo: {ApiFixture.Tecnico.Correo}",
+            $"NIT/RUT: {ApiFixture.Tecnico.Nit}", $"Cliente {empresa.Nombre}",
         })
         {
             Assert.Contains(esperado, pagina, StringComparison.Ordinal);
+        }
+
+        // Las personas siguen fuera: ni quien registró las etapas ni el cliente que descarga, ni "asignado a".
+        foreach (var persona in new[] { api.Datos.Admin.Nombre, cliente.Nombre, cliente.Correo, "Área de pruebas" })
+        {
+            Assert.DoesNotContain(persona, pagina, StringComparison.Ordinal);
         }
 
         Assert.DoesNotContain("Copia: técnico", pagina, StringComparison.Ordinal);
@@ -174,6 +183,35 @@ public class InformesTests(ApiFixture api)
             // La orden lleva los cambios dentro del Tratamiento y la versión vigente de la etapa corregida.
             Assert.Contains("Memoria RAM (hardware)", pagina, StringComparison.Ordinal);
             Assert.Contains("Diagnóstico (corregida)", pagina, StringComparison.Ordinal);
+            Assert.Empty(Fugas(pagina));
+        }
+    }
+
+    [Fact]
+    public async Task La_orden_de_una_persona_natural_lleva_su_nombre_como_cliente_en_cada_copia()
+    {
+        // Es la otra parte del documento y lo firma: su nombre va aunque sea el de una persona.
+        var persona = new Empresa { Nombre = $"Persona Natural {Guid.NewGuid():N}"[..28], Tipo = TipoEmpresa.PersonaNatural, Contacto = "persona@pruebas.test" };
+        await using (var db = api.Datos.NuevoContexto())
+        {
+            db.Empresas.Add(persona);
+            await db.SaveChangesAsync();
+        }
+
+        var equipo = await api.Datos.CrearEquipoAsync(persona);
+        var servicio = await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega);
+        await api.Datos.AgregarParteInternaAsync(servicio.Id, "CENTINELA-INTERNO-persona", RecorridoDeRutasTests.PrecioCentinela,
+            RecorridoDeRutasTests.MinutosCentinela);
+        var http = await api.ClienteComoAsync(api.Datos.Admin);
+
+        var respuesta = await http.GetAsync($"/api/servicios/{servicio.Id}/orden.pdf?copias=todas");
+
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        foreach (var pagina in Pdf.Paginas(await respuesta.Content.ReadAsByteArrayAsync()))
+        {
+            Assert.Contains($"Cliente {persona.Nombre}", pagina, StringComparison.Ordinal);
+            Assert.Contains(ApiFixture.Tecnico.NombreComercial, pagina, StringComparison.Ordinal);
+            Assert.DoesNotContain(api.Datos.Admin.Nombre, pagina, StringComparison.Ordinal);
             Assert.Empty(Fugas(pagina));
         }
     }

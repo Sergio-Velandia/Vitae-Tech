@@ -21,6 +21,15 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>Frontend ficticio de las invitaciones y del QR (se configura con "/" al final a propósito).</summary>
     public const string UrlFrontend = "https://app.vitae.test";
 
+    /// <summary>Datos del técnico con los que arranca la API de pruebas (encabezan la orden de servicio).</summary>
+    public static readonly OpcionesTecnico Tecnico = new()
+    {
+        NombreComercial = "Servicio Técnico de Pruebas",
+        Telefono = "601 555 0100",
+        Correo = "tecnico@pruebas.test",
+        Nit = "900123456-7",
+    };
+
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("vitae_pruebas")
         .Build();
@@ -45,6 +54,10 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("BaseDatos:AplicarMigraciones", "true");
             web.UseSetting("Swagger:Habilitado", "true");
             web.UseSetting("App:UrlFrontend", UrlFrontend + "/");
+            web.UseSetting("App:Tecnico:NombreComercial", Tecnico.NombreComercial);
+            web.UseSetting("App:Tecnico:Telefono", Tecnico.Telefono);
+            web.UseSetting("App:Tecnico:Correo", Tecnico.Correo);
+            web.UseSetting("App:Tecnico:Nit", Tecnico.Nit);
             // Todas las pruebas comparten "IP" (TestServer no tiene); el límite real se prueba en LimiteIntentosTests.
             foreach (var cupo in new[] { "LoginPorCorreoEIp", "LoginPorIp", "RenovacionPorIp", "InvitacionPorIp" })
             {
