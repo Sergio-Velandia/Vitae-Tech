@@ -537,3 +537,16 @@ Secure no se guarda por http en una IP de la red. Se resuelve solo en desarrollo
 - **Cómo se prueba.** PdfPig extrae el texto en las pruebas; el recorrido de rutas busca los centinelas de la parte
   interna también dentro de los PDF, y una prueba de control comprueba que el detector sí los ve dentro de uno. Además
   se verificó en Docker contra el seed, con `pdftotext` de poppler como segundo lector.
+
+## 2026-12-20: la orden de servicio identifica a las dos partes
+
+Pedido del dueño: la orden la firman el técnico y el cliente, así que debe decir quiénes son.
+
+- **El técnico**, arriba: nombre comercial, teléfono, correo y NIT/RUT opcional, desde `App:Tecnico:*` (variables
+  `App__Tecnico__NombreComercial`, `__Telefono`, `__Correo` y `__Nit`). No van en el código ni en el repositorio: solo
+  `appsettings.Development.json` trae valores, ficticios. Fuera de Development los tres primeros son obligatorios y se
+  validan al arrancar, como `App:UrlFrontend`: sin ellos, la orden no diría quién presta el servicio.
+- **El cliente**: el nombre de la empresa, también si es persona natural. Es la otra parte del documento y lo firma.
+- **Las personas siguen fuera**: ni quién registró cada etapa ni "asignado a". El historial no cambia.
+- "Vitae Tech" pasa del encabezado al pie ("Generada con Vitae Tech"): el documento es del técnico.
+- Teléfono y correo van en una línea para que una orden completa siga cabiendo en una hoja por copia.

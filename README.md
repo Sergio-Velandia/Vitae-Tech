@@ -158,11 +158,18 @@ La API se configura con variables de entorno; los secretos nunca van en el repos
 | `ConnectionStrings__Postgres` | Cadena de conexión a PostgreSQL. |
 | `Jwt__Clave` | Clave para firmar los JWT, mínimo 32 caracteres aleatorios. |
 | `App__UrlFrontend` | Dirección pública del frontend. Con ella se arman los enlaces de invitación y el QR de la etiqueta, y es el único origen que CORS acepta. Obligatoria fuera de Development; en Production la API no arranca si falta o apunta a `localhost`. En Development vale `http://localhost:5173`. |
+| `App__Tecnico__NombreComercial` | Nombre comercial del técnico. Encabeza la orden de servicio, junto con los tres datos siguientes. Obligatorio, de 2 a 100 caracteres. |
+| `App__Tecnico__Telefono` | Teléfono de contacto del técnico. Obligatorio: números, espacios, paréntesis, guiones y un + inicial. |
+| `App__Tecnico__Correo` | Correo de contacto del técnico. Obligatorio. |
+| `App__Tecnico__Nit` | Opcional. NIT o RUT del técnico: números, letras, puntos y guiones. |
 | `Invitaciones__HorasVigencia` | Opcional. Horas que dura un enlace de invitación (72 por defecto). |
 | `LimiteIntentos__*` | Opcional. Ventana y cupos del límite de intentos; los valores por defecto están en `appsettings.json`. |
 | `Adjuntos__*` | Opcional. Tamaño máximo de un archivo, evidencias por servicio, lado máximo y megapíxeles de las imágenes; los valores por defecto están en `appsettings.json`. |
 
-Docker Compose arranca en Development y arma las dos primeras a partir de `.env`.
+Docker Compose arranca en Development y arma las dos primeras a partir de `.env`. Si falta una variable obligatoria o
+tiene un valor no válido, la API no arranca y el mensaje dice cuál corregir. En Development, `App__UrlFrontend` y los
+datos del técnico ya traen valores (los del técnico, ficticios); para ver los tuyos en la orden, agrégalos en
+`environment` del servicio `api`.
 
 ## Pruebas
 

@@ -29,6 +29,9 @@ Fase 4 de 8: vistas y PDF (en curso).
   `?copias=todas`, también la del técnico y la de archivo, en papel blanco y con una franja de color cada una.
 - Los dos PDF los descargan el admin y el cliente. Nunca llevan la parte interna, ni "asignado a", ni nombres de personas.
   Nuevo grupo "Informes" en Swagger.
+- La orden de servicio identifica a las dos partes: arriba el técnico (nombre comercial, teléfono, correo y NIT/RUT
+  opcional) y el nombre de la empresa o persona natural cliente. Los datos del técnico se configuran con las variables
+  `App__Tecnico__*`; fuera de Development son obligatorios y la API no arranca sin ellos.
 
 ## [0.3.0] - 2026-12-20
 
