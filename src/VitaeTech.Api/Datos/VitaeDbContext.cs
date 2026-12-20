@@ -19,6 +19,16 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<Equipo> Equipos => Set<Equipo>();
     public DbSet<FichaTecnica> Fichas => Set<FichaTecnica>();
     public DbSet<Evento> Eventos => Set<Evento>();
+    public DbSet<Servicio> Servicios => Set<Servicio>();
+    public DbSet<EtapaServicio> EtapasServicio => Set<EtapaServicio>();
+    public DbSet<CambioComponente> CambiosComponente => Set<CambioComponente>();
+    public DbSet<Correccion> Correcciones => Set<Correccion>();
+    public DbSet<CorreccionDatoPersonal> CorreccionesDatoPersonal => Set<CorreccionDatoPersonal>();
+    public DbSet<Evidencia> Evidencias => Set<Evidencia>();
+    public DbSet<Adjunto> Adjuntos => Set<Adjunto>();
+
+    /// <summary>Parte interna (RNF-02): su filtro solo la deja ver con alcance Total, es decir, al admin.</summary>
+    public DbSet<EventoInterno> EventosInternos => Set<EventoInterno>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Invitacion> Invitaciones => Set<Invitacion>();
 
@@ -36,6 +46,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(VitaeDbContext).Assembly);
+        modelBuilder.HasSequence<long>(Configuraciones.LimitesHistorial.SecuenciaNumeroOrden).StartsAt(1);
 
         // Admin (alcance Total): todo, de forma explícita.
         // Cliente (alcance Empresas): solo empresas activas donde tiene membresía, consultada en cada petición:
@@ -66,6 +77,52 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
             || (Alcance == AlcanceDatos.Empresas
                 && evento.Equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.Equipo.EmpresaId)));
+
+        // Historial (Fase 3): cada tabla sigue el criterio del equipo al que pertenece.
+        modelBuilder.Entity<Servicio>().HasQueryFilter(servicio =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && servicio.Evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == servicio.Evento.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<EtapaServicio>().HasQueryFilter(etapa =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && etapa.Servicio.Evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == etapa.Servicio.Evento.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<CambioComponente>().HasQueryFilter(cambio =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && cambio.Evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == cambio.Evento.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<Correccion>().HasQueryFilter(correccion =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && correccion.Evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == correccion.Evento.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<CorreccionDatoPersonal>().HasQueryFilter(dato =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && dato.Correccion.Evento.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == dato.Correccion.Evento.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<Evidencia>().HasQueryFilter(evidencia =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && evidencia.Adjunto.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evidencia.Adjunto.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<Adjunto>().HasQueryFilter(adjunto =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && adjunto.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == adjunto.Equipo.EmpresaId)));
+
+        // La parte interna no sigue a su equipo: solo el admin la ve, sin importar la empresa (RNF-02).
+        modelBuilder.Entity<EventoInterno>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -77,5 +134,10 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         configurationBuilder.Properties<TipoAlmacenamiento>().HaveConversion<ConvertidorEnumSnakeCase<TipoAlmacenamiento>>().HaveMaxLength(20);
         configurationBuilder.Properties<EstadoFisico>().HaveConversion<ConvertidorEnumSnakeCase<EstadoFisico>>().HaveMaxLength(20);
         configurationBuilder.Properties<TipoEvento>().HaveConversion<ConvertidorEnumSnakeCase<TipoEvento>>().HaveMaxLength(20);
+        configurationBuilder.Properties<Etapa>().HaveConversion<ConvertidorEnumSnakeCase<Etapa>>().HaveMaxLength(20);
+        configurationBuilder.Properties<ClaseCambio>().HaveConversion<ConvertidorEnumSnakeCase<ClaseCambio>>().HaveMaxLength(20);
+        configurationBuilder.Properties<CampoFicha>().HaveConversion<ConvertidorEnumSnakeCase<CampoFicha>>().HaveMaxLength(30);
+        configurationBuilder.Properties<ObjetivoCorreccion>().HaveConversion<ConvertidorEnumSnakeCase<ObjetivoCorreccion>>().HaveMaxLength(20);
+        configurationBuilder.Properties<TipoEvidencia>().HaveConversion<ConvertidorEnumSnakeCase<TipoEvidencia>>().HaveMaxLength(30);
     }
 }

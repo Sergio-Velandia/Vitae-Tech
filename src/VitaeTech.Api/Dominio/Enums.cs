@@ -23,13 +23,66 @@ public enum EstadoEquipo
     Rechazado,
 }
 
-// Tipos de evento de la Fase 2: "alta" | "confirmacion" | "rechazo" | "baja". Los demás llegan en la Fase 3.
+// "alta" | "confirmacion" | "rechazo" | "baja" | "servicio" | "cambio_componente" | "correccion".
+// El traslado entre empresas llega en la Fase 5 (ver docs/decisiones.md).
 public enum TipoEvento
 {
     Alta,
     Confirmacion,
     Rechazo,
     Baja,
+    Servicio,
+    CambioComponente,
+    Correccion,
+}
+
+// Etapas de un servicio, en orden: "ingreso" | "diagnostico" | "tratamiento" | "entrega". Solo avanzan.
+public enum Etapa
+{
+    Ingreso,
+    Diagnostico,
+    Tratamiento,
+    Entrega,
+}
+
+// "hardware" | "software": RF-10 registra cambios de componentes o de software.
+public enum ClaseCambio
+{
+    Hardware,
+    Software,
+}
+
+// Campos de la ficha que un cambio de componente puede actualizar. Mismo nombre que la columna de ficha_tecnica.
+public enum CampoFicha
+{
+    Procesador,
+    RamGb,
+    AlmacenamientoTipo,
+    AlmacenamientoGb,
+    SistemaOperativo,
+    VersionSo,
+    PlacaBase,
+    Grafica,
+    Fuente,
+    Red,
+    Perifericos,
+    SoftwarePrincipal,
+    Antivirus,
+}
+
+// Qué corrige una corrección: "evento" (una etapa de un servicio o un cambio de componente) | "equipo" (datos y ficha).
+public enum ObjetivoCorreccion
+{
+    Evento,
+    Equipo,
+}
+
+// "resultado_herramienta" | "foto" | "captura" (RF-11).
+public enum TipoEvidencia
+{
+    ResultadoHerramienta,
+    Foto,
+    Captura,
 }
 
 // "escritorio" | "portatil" | "todo_en_uno" | "servidor". Solo equipos de cómputo.

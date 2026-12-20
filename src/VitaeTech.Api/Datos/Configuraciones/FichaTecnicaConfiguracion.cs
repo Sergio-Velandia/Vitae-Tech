@@ -32,6 +32,9 @@ internal sealed class FichaTecnicaConfiguracion : IEntityTypeConfiguration<Ficha
         builder.Property(f => f.Antivirus).HasMaxLength(LimitesFicha.Corto);
         builder.Property(f => f.Ubicacion).HasMaxLength(LimitesFicha.Corto);
         builder.Property(f => f.HorarioUso).HasMaxLength(LimitesFicha.Corto);
+
+        builder.HasOne<Adjunto>().WithMany()
+            .HasForeignKey(f => f.FotoAdjuntoId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

@@ -46,3 +46,27 @@ public sealed class EventoBaja : Evento
 
     public required string Motivo { get; set; }
 }
+
+/// <summary>Un servicio técnico al equipo (RF-10). Su detalle y sus etapas viven en <see cref="Dominio.Servicio"/>.</summary>
+public sealed class EventoServicio : Evento
+{
+    public EventoServicio() => Tipo = TipoEvento.Servicio;
+
+    public Servicio Servicio { get; set; } = null!;
+}
+
+/// <summary>Un componente o un software que cambió dentro de un servicio. Detalle en <see cref="Dominio.CambioComponente"/>.</summary>
+public sealed class EventoCambioComponente : Evento
+{
+    public EventoCambioComponente() => Tipo = TipoEvento.CambioComponente;
+
+    public CambioComponente Cambio { get; set; } = null!;
+}
+
+/// <summary>Corrige un registro sin reescribirlo (RF-13). Detalle en <see cref="Dominio.Correccion"/>.</summary>
+public sealed class EventoCorreccion : Evento
+{
+    public EventoCorreccion() => Tipo = TipoEvento.Correccion;
+
+    public Correccion Correccion { get; set; } = null!;
+}

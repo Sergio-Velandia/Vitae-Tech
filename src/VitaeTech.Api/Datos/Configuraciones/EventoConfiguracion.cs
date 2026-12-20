@@ -4,7 +4,10 @@ using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Datos.Configuraciones;
 
-/// <summary>Una sola tabla para todos los tipos de evento (TPH), con la columna tipo como discriminador.</summary>
+/// <summary>
+/// Una sola tabla para todos los tipos de evento (TPH), con la columna tipo como discriminador. Servicio, cambio de
+/// componente y corrección guardan su detalle en su propia tabla (ver HistorialConfiguracion).
+/// </summary>
 internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
 {
     public const int LargoMotivo = 500;
@@ -23,7 +26,10 @@ internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
             .HasValue<EventoAlta>(TipoEvento.Alta)
             .HasValue<EventoConfirmacion>(TipoEvento.Confirmacion)
             .HasValue<EventoRechazo>(TipoEvento.Rechazo)
-            .HasValue<EventoBaja>(TipoEvento.Baja);
+            .HasValue<EventoBaja>(TipoEvento.Baja)
+            .HasValue<EventoServicio>(TipoEvento.Servicio)
+            .HasValue<EventoCambioComponente>(TipoEvento.CambioComponente)
+            .HasValue<EventoCorreccion>(TipoEvento.Correccion);
         builder.HasIndex(e => new { e.EquipoId, e.Fecha });
 
         builder.HasOne(e => e.Equipo).WithMany(eq => eq.Eventos)

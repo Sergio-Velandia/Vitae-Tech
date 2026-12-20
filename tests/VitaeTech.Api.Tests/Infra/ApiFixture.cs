@@ -71,6 +71,17 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     public HttpClient ClienteAnonimo() => Fabrica.CreateClient();
+
+    /// <summary>Un contexto directo contra la base con el alcance indicado, para probar los filtros globales.</summary>
+    public VitaeDbContext ContextoCon(AlcanceDatos alcance, Guid? usuarioId = null) =>
+        new(new DbContextOptionsBuilder<VitaeDbContext>().UseNpgsql(CadenaConexion).UseSnakeCaseNamingConvention().Options,
+            new ContextoFijo(alcance, usuarioId ?? Guid.NewGuid()));
+
+    private sealed class ContextoFijo(AlcanceDatos alcance, Guid usuarioId) : IContextoUsuario
+    {
+        public Guid? UsuarioId => usuarioId;
+        public AlcanceDatos Alcance => alcance;
+    }
 }
 
 [CollectionDefinition(Nombre)]
