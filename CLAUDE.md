@@ -200,11 +200,17 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
 2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas, y la orden con los datos del técnico
    (`App__Tecnico__*`) y el nombre del cliente. **Hecho**: 243 pruebas, CI en verde en la rama.
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
-   invitación, trabajo de Node en la CI. **Hecho** en local (73 pruebas del frontend, verificado contra la API en
-   Docker por http y por https en la red); sin push todavía. Las capturas las toma el dueño.
+   invitación, trabajo de Node en la CI. **Hecho y revisado por el dueño**: 73 pruebas del frontend, CI en verde en la
+   rama, Node 24 LTS fijado, recuadro de arranque como panel compacto centrado (opción A).
 4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF.
 5. Trabajo del técnico.
-6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0.
+6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
+   tres ajustes del login que pidió el dueño al revisarlo:
+   - quitar los "…" del texto de ejemplo del correo (`nombre@empresa.com`);
+   - "Cerrar sesión" más discreto en el celular;
+   - un elemento de identidad a la derecha del formulario en escritorio, donde hoy queda espacio vacío.
+
+**Siguiente paso: el bloque 4** (consulta), cuando el dueño dé la señal.
 
 Si la fase se alarga: `v0.4.0-beta.1` con los bloques 1 a 4 y `v0.4.0` al cerrar. Los
 pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
