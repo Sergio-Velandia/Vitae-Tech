@@ -38,3 +38,32 @@ jobs:
       # Testcontainers levanta PostgreSQL real con el Docker del runner.
       - name: Pruebas
         run: dotnet test --solution VitaeTech.slnx --no-build -c Release
+
+  frontend:
+    name: Frontend (lint, pruebas y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas
+        run: npm test
+
+      # Incluye el typecheck (tsc).
+      - name: Build
+        run: npm run build
