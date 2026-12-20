@@ -27,6 +27,11 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   de cada servicio, cambio y corrección. Es la misma respuesta para el admin y para el cliente.
 - El admin puede abrir el primer servicio en el alta de un equipo enviando `loQueBuscaCliente`. El cliente no envía
   ese campo (400): lo registra el técnico al confirmar.
+- Parte interna de cada evento, solo para el admin: notas, precio en pesos colombianos (entero) y minutos invertidos.
+  `POST /api/eventos/{id}/interno` guarda una versión nueva y conserva la anterior; desde la segunda pide el motivo
+  del cambio y la versión que se estaba viendo (si alguien guardó otra entre tanto, 409).
+  `GET /api/eventos/{id}/interno` da todas las versiones y `GET /api/equipos/{id}/interno`, la vigente de cada evento.
+  El cliente nunca la recibe, por ninguna ruta.
 
 ## [0.2.0] - 2026-12-19
 

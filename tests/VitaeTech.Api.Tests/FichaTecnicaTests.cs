@@ -174,6 +174,7 @@ public sealed class FichaTecnicaTests(ApiFixture api)
     [InlineData(typeof(DatosTratamiento))]
     [InlineData(typeof(DatosEntrega))]
     [InlineData(typeof(DatosCambio))]
+    [InlineData(typeof(NuevaVersionInterna))]
     public void Todos_los_textos_que_se_guardan_pasan_por_la_validacion_sin_secretos(Type tipo)
     {
         var constructor = tipo.GetConstructors().Single();

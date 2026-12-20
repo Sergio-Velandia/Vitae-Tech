@@ -36,4 +36,7 @@ public static class NombresRestriccion
 
     /// <summary>Índice único: una fila por etapa en cada servicio.</summary>
     public const string EtapaUnica = "ix_etapa_servicio_servicio_id_etapa";
+
+    /// <summary>Índice único: un número de versión por evento en la parte interna.</summary>
+    public const string VersionInternaUnica = "ix_evento_interno_evento_id_version";
 }

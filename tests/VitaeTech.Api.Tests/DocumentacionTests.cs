@@ -17,7 +17,7 @@ public sealed class DocumentacionTests(ApiFixture api)
         var raiz = doc.RootElement;
 
         var grupos = raiz.GetProperty("tags").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
-        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial"], grupos);
+        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial", "Parte interna"], grupos);
 
         var bearer = raiz.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
         Assert.Equal("bearer", bearer.GetProperty("scheme").GetString());

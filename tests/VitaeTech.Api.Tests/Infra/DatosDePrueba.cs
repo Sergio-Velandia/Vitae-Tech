@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
 
@@ -116,6 +117,28 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         }
 
         return (empresa, equipos);
+    }
+
+    /// <summary>Guarda la versión siguiente de la parte interna de un evento.</summary>
+    public async Task<EventoInterno> AgregarParteInternaAsync(Guid eventoId, string? notas, long? precio, int? minutos,
+        string? motivoCambio = null)
+    {
+        await using var db = crearContexto();
+        var vigente = await db.EventosInternos.IgnoreQueryFilters().Where(i => i.EventoId == eventoId).MaxAsync(i => (int?)i.Version) ?? 0;
+        var interno = new EventoInterno
+        {
+            EventoId = eventoId,
+            Version = vigente + 1,
+            Notas = notas,
+            Precio = precio,
+            MinutosInvertidos = minutos,
+            MotivoCambio = vigente == 0 ? null : motivoCambio ?? "Ajuste de prueba",
+            Fecha = DateTimeOffset.UtcNow,
+            AutorId = Admin.Id,
+        };
+        db.EventosInternos.Add(interno);
+        await db.SaveChangesAsync();
+        return interno;
     }
 
     /// <summary>Un servicio guardado, con sus etapas desde Ingreso hasta <paramref name="hasta"/>.</summary>
