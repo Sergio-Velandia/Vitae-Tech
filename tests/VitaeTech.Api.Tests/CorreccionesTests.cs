@@ -127,6 +127,84 @@ public class CorreccionesTests(ApiFixture api)
         Assert.True(visto.Etapas[0].Corregida);
     }
 
+    private static object FechaDiagnostico(Guid servicioId, DateTimeOffset fecha) => new
+    {
+        motivo = "El servicio se registró días después y la fecha quedó mal.",
+        etapa = new
+        {
+            servicioId,
+            etapa = "diagnostico",
+            diagnostico = "Diagnóstico de prueba",
+            solucionPropuesta = "Solución de prueba",
+            fecha,
+        },
+    };
+
+    [Fact]
+    public async Task Corregir_la_fecha_de_una_etapa_conserva_la_anterior_y_reordena_la_linea_de_vida()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var equipo = await api.Datos.CrearEquipoAsync(empresa);
+        var inicioA = DateTimeOffset.UtcNow.AddDays(-10);
+        var inicioB = DateTimeOffset.UtcNow.AddDays(-5);
+        var servicioA = await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega, inicioA);
+        var servicioB = await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega, inicioB);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var ruta = $"/api/equipos/{equipo.Id}/correcciones";
+
+        // El diagnóstico de B fue media hora después del ingreso, no una hora.
+        var respuesta = await admin.PostAsJsonAsync(ruta, FechaDiagnostico(servicioB.Id, inicioB.AddMinutes(30)), Http.Json);
+        Assert.Equal(HttpStatusCode.Created, respuesta.StatusCode);
+        var correccion = (await respuesta.LeerAsync<EventoHistorialDto>()).Correccion!;
+        Assert.Equal(["etapa", "fecha"], correccion.VersionAnterior.EnumerateObject().Select(p => p.Name).Order());
+        Assert.Equal(inicioB.AddHours(1), correccion.VersionAnterior.GetProperty("fecha").GetDateTimeOffset(), TimeSpan.FromMilliseconds(1));
+        Assert.Equal(inicioB.AddMinutes(30), correccion.VersionNueva.GetProperty("fecha").GetDateTimeOffset(), TimeSpan.FromMilliseconds(1));
+        var visto = await (await admin.GetAsync($"/api/servicios/{servicioB.Id}")).LeerAsync<ServicioDto>();
+        var diagnostico = visto.Etapas.Single(e => e.Etapa == Etapa.Diagnostico);
+        Assert.Equal(inicioB.AddMinutes(30), diagnostico.Fecha, TimeSpan.FromMilliseconds(1));
+        Assert.True(diagnostico.Corregida);
+
+        // B ingresó en realidad antes que A: la línea de vida se ordena por la fecha corregida.
+        var ingreso = await admin.PostAsJsonAsync(ruta, new
+        {
+            motivo = "El equipo ingresó antes; se anotó con la fecha del día del registro.",
+            etapa = new { servicioId = servicioB.Id, etapa = "ingreso", loQueBuscaCliente = "Lo que busca el cliente (prueba)", fecha = inicioA.AddDays(-2) },
+        }, Http.Json);
+        Assert.Equal(HttpStatusCode.Created, ingreso.StatusCode);
+        var historial = await (await admin.GetAsync($"/api/equipos/{equipo.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        var servicios = historial.Where(e => e.Tipo == TipoEvento.Servicio).ToList();
+        Assert.Equal([servicioB.Id, servicioA.Id], servicios.Select(e => e.Id));
+        Assert.Equal(inicioA.AddDays(-2), servicios[0].Fecha, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(inicioA.AddDays(-2), servicios[0].Servicio!.Fecha, TimeSpan.FromMilliseconds(1));
+        Assert.Equal(historial.Select(e => e.Fecha).Order(), historial.Select(e => e.Fecha));
+
+        // El registro original no cambió.
+        await using var db = api.Datos.NuevoContexto();
+        var original = await db.EtapasServicio.IgnoreQueryFilters().SingleAsync(e => e.ServicioId == servicioB.Id && e.Etapa == Etapa.Diagnostico);
+        Assert.Equal(inicioB.AddHours(1), original.Fecha, TimeSpan.FromMilliseconds(1));
+    }
+
+    [Fact]
+    public async Task Una_fecha_que_romperia_el_orden_de_las_etapas_o_futura_responde_400()
+    {
+        var (equipo, servicio, admin) = await EquipoConServicioAsync();
+        var inicio = (await (await admin.GetAsync($"/api/servicios/{servicio.Id}")).LeerAsync<ServicioDto>()).Etapas[0].Fecha;
+        var ruta = $"/api/equipos/{equipo.Id}/correcciones";
+
+        var antesDelIngreso = await admin.PostAsJsonAsync(ruta, FechaDiagnostico(servicio.Id, inicio.AddMinutes(-1)), Http.Json);
+        var despuesDelTratamiento = await admin.PostAsJsonAsync(ruta, FechaDiagnostico(servicio.Id, inicio.AddHours(3)), Http.Json);
+        var futura = await admin.PostAsJsonAsync(ruta, FechaDiagnostico(servicio.Id, DateTimeOffset.UtcNow.AddDays(1)), Http.Json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, antesDelIngreso.StatusCode);
+        Assert.Contains("no retroceden", await antesDelIngreso.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.BadRequest, despuesDelTratamiento.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, futura.StatusCode);
+        var visto = await (await admin.GetAsync($"/api/servicios/{servicio.Id}")).LeerAsync<ServicioDto>();
+        Assert.All(visto.Etapas, e => Assert.False(e.Corregida));
+        var historial = await (await admin.GetAsync($"/api/equipos/{equipo.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
+        Assert.DoesNotContain(historial, e => e.Tipo == TipoEvento.Correccion);
+    }
+
     [Fact]
     public async Task Corregir_un_cambio_de_componente_no_toca_la_ficha()
     {

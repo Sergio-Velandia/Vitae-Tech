@@ -34,8 +34,8 @@ public sealed record NuevaCorreccion(
 
 /// <summary>
 /// El texto completo de una etapa, como debe quedar. Cada etapa tiene sus campos: Ingreso, lo que busca el cliente;
-/// Diagnóstico, el diagnóstico y la solución propuesta; Tratamiento, lo que se hizo y por qué; todas, la observación.
-/// Las fechas y los cambios de componente no se corrigen aquí.
+/// Diagnóstico, el diagnóstico y la solución propuesta; Tratamiento, lo que se hizo y por qué; todas, la observación
+/// y la fecha. Los cambios de componente no se corrigen aquí.
 /// </summary>
 /// <param name="ServicioId">Servicio.</param>
 /// <param name="Etapa" example="diagnostico">"ingreso", "diagnostico", "tratamiento" o "entrega".</param>
@@ -45,6 +45,7 @@ public sealed record NuevaCorreccion(
 /// <param name="LoQueSeHizo">Solo en Tratamiento, obligatorio.</param>
 /// <param name="Motivo">Por qué se hizo; solo en Tratamiento, obligatorio.</param>
 /// <param name="Observacion">Opcional en cualquier etapa; vacía, borra la que había.</param>
+/// <param name="Fecha">La fecha correcta de la etapa (UTC). Vacía, se conserva la vigente. No puede ser futura ni quedar antes de la etapa anterior o después de la siguiente.</param>
 public sealed record CorreccionEtapa(
     [Required(ErrorMessage = "Indica el servicio.")] Guid? ServicioId,
     [Required(ErrorMessage = "Indica la etapa.")] Etapa? Etapa,
@@ -53,10 +54,16 @@ public sealed record CorreccionEtapa(
     [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "La solución propuesta debe tener entre 5 y 4000 caracteres."), SinSecretos] string? SolucionPropuesta = null,
     [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que se hizo debe tener entre 5 y 4000 caracteres."), SinSecretos] string? LoQueSeHizo = null,
     [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "El porqué debe tener entre 5 y 4000 caracteres."), SinSecretos] string? Motivo = null,
-    [StringLength(LimitesHistorial.Largo), SinSecretos] string? Observacion = null) : IValidatableObject
+    [StringLength(LimitesHistorial.Largo), SinSecretos] string? Observacion = null,
+    DateTimeOffset? Fecha = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        foreach (var error in ValidacionFechas.NoFutura(Fecha, nameof(Fecha)))
+        {
+            yield return error;
+        }
+
         if (Etapa is not { } etapa)
         {
             yield break;

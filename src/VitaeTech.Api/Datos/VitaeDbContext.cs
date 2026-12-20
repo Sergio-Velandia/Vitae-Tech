@@ -29,6 +29,15 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
 
     /// <summary>Parte interna (RNF-02): su filtro solo la deja ver con alcance Total, es decir, al admin.</summary>
     public DbSet<EventoInterno> EventosInternos => Set<EventoInterno>();
+
+    /// <summary>
+    /// La fecha vigente de un evento: la de registro, salvo que una corrección haya cambiado la fecha de la etapa que lo
+    /// fecha (Ingreso para un servicio, Tratamiento para un cambio de componente). La línea de vida se ordena por ella.
+    /// Es la función de PostgreSQL <c>vitae_fecha_vigente</c> (migración FechasCorregidas); solo se usa en consultas,
+    /// siempre sobre eventos que ya pasaron los filtros globales.
+    /// </summary>
+    [DbFunction("vitae_fecha_vigente")]
+    public static DateTimeOffset FechaVigente(Guid eventoId) => throw new NotSupportedException("Solo se usa en consultas.");
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Invitacion> Invitaciones => Set<Invitacion>();
 

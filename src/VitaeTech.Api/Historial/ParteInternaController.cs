@@ -44,7 +44,7 @@ public sealed class ParteInternaController(VitaeDbContext db, IContextoUsuario c
         var filas = Filas()
             .Where(f => f.Evento.EquipoId == equipoId
                 && !db.EventosInternos.Any(otra => otra.EventoId == f.Interna.EventoId && otra.Version > f.Interna.Version))
-            .OrderBy(f => f.Evento.Fecha).ThenBy(f => f.Evento.Id);
+            .OrderBy(f => VitaeDbContext.FechaVigente(f.Evento.Id)).ThenBy(f => f.Evento.Id);
         return Ok(await Proyectar(filas).PaginarAsync(paginacion, ct));
     }
 
@@ -130,7 +130,7 @@ public sealed class ParteInternaController(VitaeDbContext db, IContextoUsuario c
 
     private IQueryable<ParteInternaDto> Proyectar(IQueryable<Fila> filas) =>
         filas.Select(f => new ParteInternaDto(
-            f.Interna.Id, f.Interna.EventoId, f.Evento.Tipo, f.Evento.Fecha,
+            f.Interna.Id, f.Interna.EventoId, f.Evento.Tipo, VitaeDbContext.FechaVigente(f.Evento.Id),
             db.Servicios.Where(s => s.EventoId == f.Evento.Id).Select(s => (long?)s.NumeroOrden).FirstOrDefault(),
             f.Interna.Version, f.Interna.Notas, f.Interna.Precio, f.Interna.MinutosInvertidos, f.Interna.MotivoCambio,
             f.Interna.Fecha, f.Interna.AutorId, db.Usuarios.Where(u => u.Id == f.Interna.AutorId).Select(u => u.Nombre).First()));

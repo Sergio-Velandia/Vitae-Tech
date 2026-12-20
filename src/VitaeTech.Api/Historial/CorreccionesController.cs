@@ -150,6 +150,27 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
             _ => [],
         };
         var (anterior, nueva) = Diferencias([.. campos, (VersionVigente.Observacion, vigente.Observacion, datos.Observacion)]);
+        if (datos.Fecha is { } pedida)
+        {
+            // PostgreSQL guarda microsegundos: se compara y se guarda con esa misma precisión.
+            var fecha = pedida.ToUniversalTime();
+            fecha = fecha.AddTicks(-(fecha.Ticks % TimeSpan.TicksPerMicrosecond));
+            var previa = servicio.Etapas.LastOrDefault(e => e.Etapa < etapa);
+            var siguiente = servicio.Etapas.FirstOrDefault(e => e.Etapa > etapa);
+            if ((previa is not null && fecha < previa.Fecha) || (siguiente is not null && fecha > siguiente.Fecha))
+            {
+                ModelState.AddModelError("Etapa.Fecha",
+                    "Las etapas no retroceden: la fecha debe quedar entre la de la etapa anterior y la de la siguiente.");
+                return Resultado.Fallo(ValidationProblem(ModelState));
+            }
+
+            if (fecha != vigente.Fecha)
+            {
+                anterior[VersionVigente.Fecha] = vigente.Fecha;
+                nueva[VersionVigente.Fecha] = fecha;
+            }
+        }
+
         if (anterior.Count > 0)
         {
             anterior.Insert(0, VersionVigente.ClaveEtapa, nombre);

@@ -32,11 +32,13 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   del cambio y la versión que se estaba viendo (si alguien guardó otra entre tanto, 409).
   `GET /api/eventos/{id}/interno` da todas las versiones y `GET /api/equipos/{id}/interno`, la vigente de cada evento.
   El cliente nunca la recibe, por ninguna ruta.
-- Correcciones: `POST /api/equipos/{id}/correcciones` corrige el texto de una etapa, un cambio de componente o la
-  identificación y la ficha del equipo, siempre con motivo. Lo corregido no se edita: la corrección guarda la versión
+- Correcciones: `POST /api/equipos/{id}/correcciones` corrige el texto o la fecha de una etapa, un cambio de componente
+  o la identificación y la ficha del equipo, siempre con motivo. Lo corregido no se edita: la corrección guarda la versión
   anterior y la nueva de los campos que cambian, y el historial muestra la versión vigente marcada con `corregida` en
   las etapas y `corregido` en los cambios. El cliente ve el motivo y la versión anterior. Si dos correcciones del mismo
   equipo llegan a la vez, la segunda recibe 409.
+- Una fecha de etapa corregida no puede ser futura ni romper el orden de las etapas, y la línea de vida se ordena por la
+  fecha vigente.
 - El cambio de "asignado a" en una corrección queda en `datosPersonales`, aparte de las versiones, para que la Fase 5
   pueda anonimizarlo.
 

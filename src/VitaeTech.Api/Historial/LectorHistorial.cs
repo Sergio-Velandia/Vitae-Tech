@@ -10,7 +10,8 @@ namespace VitaeTech.Api.Historial;
 /// parte interna (RNF-02) y el aislamiento lo ponen los filtros globales.
 /// <para>
 /// Las etapas y los cambios se muestran en su versión vigente: el registro original nunca cambia, así que encima se
-/// aplican, en orden, las versiones nuevas de sus correcciones (RF-13).
+/// aplican, en orden, las versiones nuevas de sus correcciones (RF-13). Las fechas de los eventos y el orden de la línea
+/// de vida usan la fecha vigente (<see cref="VitaeDbContext.FechaVigente"/>).
 /// </para>
 /// </summary>
 public sealed class LectorHistorial(VitaeDbContext db)
@@ -20,8 +21,9 @@ public sealed class LectorHistorial(VitaeDbContext db)
     {
         var consulta = db.Eventos.AsNoTracking()
             .Where(e => e.EquipoId == equipoId)
-            // A la misma hora (el alta o la confirmación abren un servicio en el mismo instante) manda el orden lógico.
-            .OrderBy(e => e.Fecha)
+            // Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en
+            // el mismo instante) manda el orden lógico.
+            .OrderBy(e => VitaeDbContext.FechaVigente(e.Id))
             .ThenBy(e => e.Tipo == TipoEvento.Alta ? 0
                 : e.Tipo == TipoEvento.Confirmacion || e.Tipo == TipoEvento.Rechazo ? 1
                 : e.Tipo == TipoEvento.Servicio ? 2
@@ -53,7 +55,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
         {
             Id = e.Id,
             Tipo = e.Tipo,
-            Fecha = e.Fecha,
+            Fecha = VitaeDbContext.FechaVigente(e.Id),
             AutorId = e.AutorId,
             AutorNombre = db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).First(),
             RolAutor = e.RolAutor,
@@ -100,7 +102,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
                 s.EventoId,
                 s.Evento.EquipoId,
                 s.NumeroOrden,
-                s.Evento.Fecha,
+                Fecha = VitaeDbContext.FechaVigente(s.EventoId),
                 s.Evento.AutorId,
                 AutorNombre = db.Usuarios.Where(u => u.Id == s.Evento.AutorId).Select(u => u.Nombre).First(),
                 s.LoQueBuscaCliente,

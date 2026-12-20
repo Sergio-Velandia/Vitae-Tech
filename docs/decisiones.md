@@ -398,8 +398,13 @@ componente, o la identificación y la ficha del equipo.
   anterior y nueva). Así no hay ambigüedad entre "no lo envié" y "lo dejé vacío". Si nada cambia, responde 400.
 - **El historial muestra la versión vigente:** las versiones nuevas de las correcciones se aplican en orden sobre el
   registro original, que no cambia nunca. Las etapas y los cambios corregidos van marcados.
-- **No se corrigen:** las fechas de las etapas; la clase, el campo de la ficha y los equipos de origen o destino de un
-  cambio; ni el alta, la confirmación, el rechazo, la baja u otra corrección. PostgreSQL exige que una corrección de
+- **Fechas de las etapas:** sí se corrigen, con motivo (pedido del dueño: si un servicio se registra días después y la
+  fecha queda mal, el historial no puede quedarse con una fecha falsa). La fecha nueva no puede ser futura ni quedar antes
+  de la etapa anterior o después de la siguiente (400). Vacía, se conserva. La línea de vida se ordena por la fecha
+  vigente, que calcula la función `vitae_fecha_vigente` de PostgreSQL: la de Ingreso fecha al servicio y la de
+  Tratamiento a sus cambios de componente.
+- **No se corrigen:** la clase, el campo de la ficha y los equipos de origen o destino de un cambio; ni el alta, la
+  confirmación, el rechazo, la baja u otra corrección. PostgreSQL exige que una corrección de
   evento apunte a un servicio o a un cambio de componente de su mismo equipo. Corregir un cambio no toca la ficha: si
   quedó mal, se corrige aparte.
 - **Estados:** se corrigen los equipos activos y los dados de baja. Uno pendiente se corrige al confirmarlo; uno

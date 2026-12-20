@@ -8,7 +8,7 @@ namespace VitaeTech.Api.Historial;
 /// El formato de las versiones que guarda una corrección de un evento, y cómo se aplican. Cada versión es un objeto JSON
 /// con solo los campos corregidos; un campo con null quedó vacío.
 /// <list type="bullet">
-/// <item>Etapa: <c>{"etapa": "diagnostico", "diagnostico": "…"}</c>. En Ingreso, lo que busca el cliente también.</item>
+/// <item>Etapa: <c>{"etapa": "diagnostico", "diagnostico": "…", "fecha": "…"}</c>. En Ingreso, lo que busca el cliente también.</item>
 /// <item>Cambio de componente: <c>{"componente": "…", "antes": "…", "despues": "…"}</c>.</item>
 /// </list>
 /// </summary>
@@ -21,6 +21,7 @@ public static class VersionVigente
     public const string LoQueSeHizo = "loQueSeHizo";
     public const string Motivo = "motivo";
     public const string Observacion = "observacion";
+    public const string Fecha = "fecha";
     public const string Componente = "componente";
     public const string Antes = "antes";
     public const string Despues = "despues";
@@ -38,6 +39,7 @@ public static class VersionVigente
         LoQueSeHizo = Texto(version, LoQueSeHizo, etapa.LoQueSeHizo),
         Motivo = Texto(version, Motivo, etapa.Motivo),
         Observacion = Texto(version, Observacion, etapa.Observacion),
+        Fecha = version.TryGetProperty(Fecha, out var fecha) ? fecha.GetDateTimeOffset() : etapa.Fecha,
         Corregida = true,
     };
 
