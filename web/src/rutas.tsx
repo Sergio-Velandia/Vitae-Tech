@@ -18,6 +18,9 @@ import {
   PaginaCorregirEtapa,
 } from './paginas/acciones/Correcciones.tsx'
 import { PaginaParteInterna } from './paginas/acciones/ParteInterna.tsx'
+import { SoloAdministrador } from './paginas/administracion/comun.tsx'
+import { PaginaDesactivarEmpresa, PaginaEmpresa, PaginaEmpresas, PaginaNuevaEmpresa } from './paginas/administracion/Empresas.tsx'
+import { PaginaDesactivarUsuario, PaginaNuevoUsuario, PaginaUsuario, PaginaUsuarios } from './paginas/administracion/Usuarios.tsx'
 import { PaginaRegistrarEquipo } from './paginas/acciones/RegistrarEquipo.tsx'
 import { PaginaRegistrarEtapa } from './paginas/acciones/RegistrarEtapa.tsx'
 import { PaginaSubirEvidencia, PaginaSubirFoto } from './paginas/acciones/SubirArchivos.tsx'
@@ -64,6 +67,22 @@ export const rutas: RouteObject[] = [
               { path: 'equipos/:codigo/servicio/etapa', element: <PaginaRegistrarEtapa /> },
               { path: 'equipos/:codigo/servicios/:servicioId/evidencia', element: <PaginaSubirEvidencia /> },
               { path: 'equipos/:codigo/eventos/:eventoId/interno', element: <PaginaParteInterna /> },
+              {
+                // Solo el técnico: para el cliente estas páginas no existen y no piden nada a la API.
+                path: 'administracion',
+                element: <SoloAdministrador />,
+                children: [
+                  { index: true, element: <Navigate to="empresas" replace /> },
+                  { path: 'empresas', element: <PaginaEmpresas /> },
+                  { path: 'empresas/nueva', element: <PaginaNuevaEmpresa /> },
+                  { path: 'empresas/:empresaId', element: <PaginaEmpresa /> },
+                  { path: 'empresas/:empresaId/desactivar', element: <PaginaDesactivarEmpresa /> },
+                  { path: 'usuarios', element: <PaginaUsuarios /> },
+                  { path: 'usuarios/nuevo', element: <PaginaNuevoUsuario /> },
+                  { path: 'usuarios/:usuarioId', element: <PaginaUsuario /> },
+                  { path: 'usuarios/:usuarioId/desactivar', element: <PaginaDesactivarUsuario /> },
+                ],
+              },
             ],
           },
         ],

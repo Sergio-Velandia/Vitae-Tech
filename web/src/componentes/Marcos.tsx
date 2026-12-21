@@ -49,11 +49,11 @@ function Contenido({ children, className }: { children: ReactNode; className: st
   )
 }
 
-function EnlaceMenu({ a, children }: { a: string; children: string }) {
+function EnlaceMenu({ a, children, exacto = true }: { a: string; children: string; exacto?: boolean }) {
   return (
     <NavLink
       to={a}
-      end
+      end={exacto}
       className="inline-flex min-h-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
     >
       {children}
@@ -109,6 +109,11 @@ export function MarcoApp() {
           <nav aria-label="Principal" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
             <EnlaceMenu a="/equipos">Equipos</EnlaceMenu>
             {usuario.rol === 'admin' && <EnlaceMenu a="/revision">Por revisar</EnlaceMenu>}
+            {usuario.rol === 'admin' && (
+              <EnlaceMenu a="/administracion" exacto={false}>
+                Administración
+              </EnlaceMenu>
+            )}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-secundario md:inline">{usuario.nombre}</span>

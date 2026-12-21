@@ -167,6 +167,8 @@ export interface Empresa {
   id: string
   nombre: string
   tipo: TipoEmpresa
+  /** Correo o teléfono de contacto. */
+  contacto: string
   activa: boolean
 }
 
@@ -197,3 +199,22 @@ export type CampoFicha =
   | 'perifericos'
   | 'software_principal'
   | 'antivirus'
+
+/** GET /api/usuarios (solo admin). */
+export interface UsuarioAdministrado {
+  id: string
+  nombre: string
+  correo: string
+  rol: Rol
+  activo: boolean
+  datosBorradosEn: string | null
+  empresaIds: string[]
+  /** false: todavía no definió su contraseña (le falta el enlace de invitación). */
+  tieneContrasena: boolean
+}
+
+/** POST /api/usuarios/{id}/invitacion: el enlace de un solo uso. Se muestra una vez y nunca se guarda. */
+export interface Invitacion {
+  enlace: string
+  expiraEn: string
+}

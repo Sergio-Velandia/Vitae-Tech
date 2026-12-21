@@ -6,6 +6,7 @@ import type {
   Etapa,
   Rol,
   TipoAlmacenamiento,
+  TipoEmpresa,
   TipoEquipo,
   TipoEvidencia,
 } from '../api/tipos.ts'
@@ -187,3 +188,5 @@ export function leerPesos(texto: string): number | null {
   const limpio = texto.replace(/[$\s.]/g, '')
   return /^\d+$/.test(limpio) ? Number(limpio) : null
 }
+
+export const NOMBRE_TIPO_EMPRESA: Record<TipoEmpresa, string> = { empresa: 'Empresa', persona_natural: 'Persona natural' }
