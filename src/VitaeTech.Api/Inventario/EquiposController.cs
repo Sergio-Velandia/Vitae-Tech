@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
@@ -37,10 +38,12 @@ public sealed class EquiposController(
     /// <remarks>
     /// El admin ve los equipos de todas las empresas. Un cliente ve solo los de las empresas activas
     /// donde tiene membresía. Con <c>empresaId</c> se filtra por una empresa (si el cliente no pertenece
-    /// a ella, la lista sale vacía). Con <c>estado=pendiente</c>, el admin ve la cola de revisión.
+    /// a ella, la lista sale vacía). Con <c>estado=pendiente</c>, el admin ve la cola de revisión. Con <c>buscar</c>, solo
+    /// los equipos cuyo código VT contiene ese texto (sin distinguir mayúsculas): "treb" encuentra VT-TREB0001.
     /// </remarks>
     /// <param name="empresaId">Opcional: solo los equipos de esta empresa.</param>
     /// <param name="estado">Opcional: "pendiente", "activo", "de_baja" o "rechazado".</param>
+    /// <param name="buscar" example="TREB">Opcional: parte del código VT, hasta 100 caracteres.</param>
     /// <param name="paginacion">Página y tamaño (máximo 100).</param>
     /// <param name="ct">Cancelación.</param>
     /// <response code="400">Página o tamaño fuera de rango.</response>
@@ -48,6 +51,7 @@ public sealed class EquiposController(
     [ProducesResponseType<ListaPaginada<EquipoDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ListaPaginada<EquipoDto>> Listar([FromQuery] Guid? empresaId, [FromQuery] EstadoEquipo? estado,
+        [FromQuery, StringLength(100, ErrorMessage = "La búsqueda admite hasta 100 caracteres.")] string? buscar,
         [FromQuery] Paginacion paginacion, CancellationToken ct)
     {
         var consulta = db.Equipos.AsNoTracking();
@@ -59,6 +63,13 @@ public sealed class EquiposController(
         if (estado is not null)
         {
             consulta = consulta.Where(e => e.Estado == estado);
+        }
+
+        // Los códigos se guardan en mayúsculas. El filtro de empresa sigue en el DbContext: buscar no amplía lo visible.
+        if (!string.IsNullOrWhiteSpace(buscar))
+        {
+            var fragmento = buscar.Trim().ToUpperInvariant();
+            consulta = consulta.Where(e => e.CodigoQr.Contains(fragmento));
         }
 
         return await Proyectar(consulta.OrderBy(e => e.Empresa.Nombre).ThenBy(e => e.CodigoQr)).PaginarAsync(paginacion, ct);
