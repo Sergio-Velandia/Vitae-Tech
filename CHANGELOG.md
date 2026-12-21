@@ -6,7 +6,10 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
-Fase 4 de 8: vistas y PDF (en curso).
+## [0.4.0-beta.1] - 2026-12-20
+
+Fase 4 de 8: vistas y PDF (en curso). Primera versión de prueba con el trabajo del técnico en la app; faltan las
+correcciones, la administración de empresas y usuarios, y el cierre de la fase.
 
 ### Cambios incompatibles
 
@@ -55,6 +58,27 @@ Fase 4 de 8: vistas y PDF (en curso).
   - evidencias, foto y etiqueta descargadas con el token y mostradas con URL `blob:` que se liberan al salir; nunca se
     abren con la URL de la API;
   - botón para descargar el PDF del historial, con el nombre que pone la API.
+- Trabajo del técnico y del cliente en el frontend:
+  - alta de un equipo con su ficha técnica en tres pasos (identificación, ficha técnica y más datos). El técnico lo
+    deja activo y puede abrir su primer servicio; el cliente lo deja pendiente (RF-07);
+  - "Por revisar" en el menú del técnico, con los equipos pendientes, para confirmarlos (abre su primer servicio) o
+    rechazarlos con motivo;
+  - desde la ficha: abrir un servicio y registrar la etapa siguiente, cada una en su página: Diagnóstico, Tratamiento
+    con sus cambios de componente (que pueden actualizar la ficha) y "Registrar entrega";
+  - evidencias (foto, captura o resultado de herramienta) y la foto del equipo, con vista previa y el límite de 10 MB
+    comprobado antes de subir;
+  - parte interna (notas, precio y minutos) solo para el técnico, en un recuadro "Solo la ves tú" en cada servicio,
+    con sus versiones y el motivo de cada cambio. Si alguien guardó antes, lo dice sin perder lo escrito;
+  - imprimir la orden de servicio en una pestaña nueva (copia del cliente, o las tres copias para el técnico); sin
+    visor de PDF, como en Chrome para Android, se descarga;
+  - dar de baja con motivo, para los dos roles;
+  - lo que se escribe en un formulario se guarda en la pestaña (`sessionStorage`), por persona, hasta enviarlo o
+    cerrar sesión. Los errores de la API quedan junto a su campo.
+
+### Cambiado
+
+- Los mensajes de validación de la API salen en español ("Este dato es obligatorio.", "Debe tener entre 5 y 500
+  caracteres.") y el título de un 400 es "Los datos no son válidos.". Los mensajes propios de cada campo no cambian.
 
 ## [0.3.0] - 2026-12-20
 
@@ -177,7 +201,8 @@ Fase 1 de 6: autenticación, roles y aislamiento entre empresas. Solo backend.
 - README con el banner de progreso por fases y su generador (`docs/banner/generar.js`).
 - Registro de decisiones en `docs/decisiones.md`.
 
-[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.3.0...HEAD
+[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.4.0-beta.1...HEAD
+[0.4.0-beta.1]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.3.0...v0.4.0-beta.1
 [0.3.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Sergio-Velandia/Vitae-Tech/releases/tag/v0.1.0

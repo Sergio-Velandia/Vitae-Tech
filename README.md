@@ -1,9 +1,9 @@
-<img src="docs/img/banner.svg" width="100%" alt="Vitae Tech v0.3.0. Progreso: Fase 1, Base y acceso: completa. Fase 2, Inventario: completa. Fase 3, Historial: completa. Fase 4, Vistas y PDF: pendiente. Fase 5, Legal y pulido: pendiente. Fase 6, Publicación: pendiente. Fase 7, Reportes en Power BI: pendiente. Fase 8, Automatizaciones con n8n: pendiente. Verificado en la fase 3: servicios por etapas, cambios de componente, correcciones con motivo, evidencias y foto, parte interna solo admin, historial paginado.">
+<img src="docs/img/banner.svg" width="100%" alt="Vitae Tech v0.4.0-beta.1. Progreso: Fase 1, Base y acceso: completa. Fase 2, Inventario: completa. Fase 3, Historial: completa. Fase 4, Vistas y PDF: en curso. Fase 5, Legal y pulido: pendiente. Fase 6, Publicación: pendiente. Fase 7, Reportes en Power BI: pendiente. Fase 8, Automatizaciones con n8n: pendiente. Verificado en la fase 3: servicios por etapas, cambios de componente, correcciones con motivo, evidencias y foto, parte interna solo admin, historial paginado.">
 
 [![CI](https://github.com/Sergio-Velandia/Vitae-Tech/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergio-Velandia/Vitae-Tech/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10_LTS-0018A8)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-0018A8)
-![Versión 0.3.0](https://img.shields.io/badge/versi%C3%B3n-0.3.0-0018A8)
+![Versión 0.4.0-beta.1](https://img.shields.io/badge/versi%C3%B3n-0.4.0--beta.1-0018A8)
 
 # Vitae Tech
 
@@ -23,7 +23,7 @@ como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posterior
 | 1. Base y acceso | Autenticación, roles y aislamiento entre empresas | hecha, v0.1.0 |
 | 2. Inventario | Ficha técnica, alta revisada por el técnico, invitaciones y etiqueta de activo con QR | hecha, v0.2.0 |
 | 3. Historial | Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente, correcciones, evidencias y parte interna | hecha, v0.3.0 |
-| 4. Vistas y PDF | Las pantallas de la aplicación y los informes en PDF | pendiente |
+| 4. Vistas y PDF | Las pantallas de la aplicación y los informes en PDF | en curso, v0.4.0-beta.1 |
 | 5. Legal y pulido | Privacidad según la Ley 1581 de protección de datos y traslado de equipos entre empresas | pendiente |
 | 6. Publicación | Despliegue | pendiente |
 | 7. Reportes en Power BI | Extensión | pendiente |
@@ -151,9 +151,18 @@ npm ci
 npm run dev                 # http://localhost:5173; reenvía /api a la API en http://localhost:8080
 ```
 
-Por ahora tiene el inicio de sesión, la invitación para crear la contraseña, la lista de equipos con búsqueda por
-código, la ficha del equipo (la página que abre el QR) con su línea de vida y el PDF del historial, y las pantallas del
-sistema (carga, sin conexión, error y página que no existe). Más detalles en [web/README.md](web/README.md).
+Por ahora tiene:
+
+- el inicio de sesión y la invitación para crear la contraseña;
+- la lista de equipos con búsqueda por código y, para el técnico, los equipos por revisar;
+- la ficha del equipo (la página que abre el QR) con su línea de vida y el PDF del historial;
+- el alta de un equipo con su ficha técnica, por el técnico o por el cliente (queda pendiente hasta que el técnico lo
+  revise);
+- el trabajo del técnico desde la ficha: confirmar o rechazar, abrir un servicio, registrar sus etapas con los cambios
+  de componente, subir evidencias y la foto, la parte interna (solo la ve él), imprimir la orden y dar de baja;
+- las pantallas del sistema (carga, sin conexión, error y página que no existe).
+
+Lo que se escribe en un formulario se guarda en la pestaña hasta enviarlo, para no perderlo si el celular recarga. Más detalles en [web/README.md](web/README.md).
 
 Para abrir la API y el frontend desde un celular en la misma red Wi-Fi (y escanear el QR de una etiqueta), sigue
 [Probar desde el celular](docs/probar-desde-el-celular.md): certificado https local con mkcert,

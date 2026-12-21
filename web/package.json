@@ -1,7 +1,7 @@
 {
   "name": "vitae-tech-web",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0-beta.1",
   "description": "Frontend de Vitae Tech: la hoja de vida digital de los equipos de cómputo que atiende un técnico.",
   "type": "module",
   "engines": {
