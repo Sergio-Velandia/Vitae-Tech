@@ -2,9 +2,10 @@
 // baja). Las etapas de un servicio (Ingreso, Diagnóstico, Tratamiento, Entrega) son otro nivel: solo el servicio en
 // curso las despliega; los entregados las muestran si la persona lo pide.
 import { createContext, use, useEffect, useId, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { SesionTerminada } from '../api/errores.ts'
 import { pedir, pedirArchivo } from '../api/cliente.ts'
-import { obtenerHistorial, rutaEvidencia, rutaPartesInternas, TAMANO_HISTORIAL } from '../api/equipos.ts'
+import { obtenerHistorial, rutaEvidencia, rutaFicha, rutaPartesInternas, TAMANO_HISTORIAL } from '../api/equipos.ts'
 import type {
   CambioComponente,
   Correccion,
@@ -36,6 +37,7 @@ import { Aviso } from './Aviso.tsx'
 import { Boton } from './Boton.tsx'
 import { ImagenProtegida } from './ImagenProtegida.tsx'
 import { ParteInternaDelEvento } from './ParteInternaDelEvento.tsx'
+import { CampoComparado } from './TextoComparado.tsx'
 
 interface Linea {
   equipo: Equipo
@@ -279,7 +281,22 @@ function EventoServicio({ evento, servicio }: { evento: EventoHistorial; servici
   )
 }
 
+/** El técnico corrige lo registrado en un equipo activo o de baja; un pendiente se ajusta al confirmarlo. */
+function useCorregible() {
+  const { equipo, esAdmin } = useLinea()
+  return esAdmin && (equipo.estado === 'activo' || equipo.estado === 'de_baja') ? rutaFicha(equipo) : null
+}
+
+function EnlaceCorregir({ a, children }: { a: string; children: string }) {
+  return (
+    <Link to={a} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+      {children}
+    </Link>
+  )
+}
+
 function DetalleServicio({ servicio }: { servicio: Servicio }) {
+  const ficha = useCorregible()
   return (
     <>
       <ol aria-label={`Etapas del servicio N.º ${numeroOrden(servicio.numeroOrden)}`} className="mt-4 grid gap-3">
@@ -307,6 +324,11 @@ function DetalleServicio({ servicio }: { servicio: Servicio }) {
                   <Texto nombre="Lo que se hizo">{etapa.loQueSeHizo}</Texto>
                   <Texto nombre="Por qué se hizo">{etapa.motivo}</Texto>
                   <Texto nombre="Observación">{etapa.observacion}</Texto>
+                  {ficha && (
+                    <EnlaceCorregir a={`${ficha}/servicios/${servicio.id}/etapas/${nombre}/corregir`}>
+                      {`Corregir ${NOMBRE_ETAPA[nombre]}`}
+                    </EnlaceCorregir>
+                  )}
                 </>
               ) : (
                 <p className="text-sm text-secundario">Pendiente.</p>
@@ -399,6 +421,7 @@ function VistaEvidencia({ evidencia, descripcion }: { evidencia: Evidencia; desc
 }
 
 function EventoCambio({ evento, cambio }: { evento: EventoHistorial; cambio: CambioComponente }) {
+  const ficha = useCorregible()
   return (
     <>
       <TituloEvento evento={evento}>Cambio de componente</TituloEvento>
@@ -412,6 +435,7 @@ function EventoCambio({ evento, cambio }: { evento: EventoHistorial; cambio: Cam
       <Texto nombre="Ficha actualizada">{cambio.campoFicha ? nombreCampo(cambio.campoFicha) : null}</Texto>
       <Texto nombre="La pieza salió de">{cambio.equipoOrigenCodigo}</Texto>
       <Texto nombre="La pieza fue a">{cambio.equipoDestinoCodigo}</Texto>
+      {ficha && <EnlaceCorregir a={`${ficha}/cambios/${evento.id}/corregir`}>Corregir este cambio</EnlaceCorregir>}
     </>
   )
 }
@@ -481,18 +505,4 @@ function EventoCorreccion(props: { evento: EventoHistorial; correccion: Correcci
   )
 }
 
-function CampoCorregido({ nombre, antes, ahora }: { nombre: string; antes: string; ahora: string }) {
-  return (
-    <div className="rounded-md border border-borde/50 p-3">
-      <dt className="font-semibold">{nombre}</dt>
-      <dd className="break-words whitespace-pre-line">
-        <span className="text-secundario">Antes: </span>
-        {antes}
-      </dd>
-      <dd className="break-words whitespace-pre-line">
-        <span className="text-secundario">Ahora: </span>
-        {ahora}
-      </dd>
-    </div>
-  )
-}
+const CampoCorregido = CampoComparado

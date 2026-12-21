@@ -49,6 +49,24 @@ export interface NuevoEquipo {
 
 export const registrarEquipo = (cuerpo: NuevoEquipo) => pedir<Equipo>('/api/equipos', { metodo: 'POST', cuerpo })
 
+/** Corrección de una etapa, un cambio de componente o los datos del equipo (solo admin). */
+export const corregir = (equipo: Pick<Equipo, 'id'>, cuerpo: Record<string, unknown>) =>
+  pedir<EventoHistorial>(`/api/equipos/${equipo.id}/correcciones`, { metodo: 'POST', cuerpo })
+
+/** Confirma un pendiente ajustando su identificación o su ficha (se envían completas, solo si cambian). */
+export const confirmarConAjustes = (equipo: Pick<Equipo, 'id'>, cuerpo: Record<string, unknown>) =>
+  pedir<Equipo>(`/api/equipos/${equipo.id}/confirmacion`, { metodo: 'POST', cuerpo })
+
+/** Un evento de la línea de vida por su id, recorriendo las páginas del historial. null si no está. */
+export async function buscarEvento(equipoId: string, eventoId: string, senal?: AbortSignal): Promise<EventoHistorial | null> {
+  for (let numero = 1; ; numero++) {
+    const pagina = await obtenerHistorial(equipoId, numero, senal)
+    const evento = pagina.elementos.find((e) => e.id === eventoId)
+    if (evento) return evento
+    if (numero * TAMANO_HISTORIAL >= pagina.total || pagina.elementos.length === 0) return null
+  }
+}
+
 export const confirmarEquipo = (equipo: Pick<Equipo, 'id'>, loQueBuscaCliente: string) =>
   pedir<Equipo>(`/api/equipos/${equipo.id}/confirmacion`, { metodo: 'POST', cuerpo: { loQueBuscaCliente } })
 

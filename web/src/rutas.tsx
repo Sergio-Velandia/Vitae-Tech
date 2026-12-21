@@ -11,6 +11,12 @@ import {
   PaginaDarDeBaja,
   PaginaRechazarEquipo,
 } from './paginas/acciones/AccionesDeUnTexto.tsx'
+import {
+  PaginaAjustarYConfirmar,
+  PaginaCorregirCambio,
+  PaginaCorregirEquipo,
+  PaginaCorregirEtapa,
+} from './paginas/acciones/Correcciones.tsx'
 import { PaginaParteInterna } from './paginas/acciones/ParteInterna.tsx'
 import { PaginaRegistrarEquipo } from './paginas/acciones/RegistrarEquipo.tsx'
 import { PaginaRegistrarEtapa } from './paginas/acciones/RegistrarEtapa.tsx'
@@ -47,6 +53,10 @@ export const rutas: RouteObject[] = [
               { path: 'equipos/:codigo', element: <PaginaFichaEquipo /> },
               // Acciones sobre un equipo: cada una en su página, para que funcionen igual en el celular.
               { path: 'equipos/:codigo/confirmar', element: <PaginaConfirmarEquipo /> },
+              { path: 'equipos/:codigo/confirmar/ajustar', element: <PaginaAjustarYConfirmar /> },
+              { path: 'equipos/:codigo/corregir', element: <PaginaCorregirEquipo /> },
+              { path: 'equipos/:codigo/servicios/:servicioId/etapas/:etapa/corregir', element: <PaginaCorregirEtapa /> },
+              { path: 'equipos/:codigo/cambios/:cambioId/corregir', element: <PaginaCorregirCambio /> },
               { path: 'equipos/:codigo/rechazar', element: <PaginaRechazarEquipo /> },
               { path: 'equipos/:codigo/baja', element: <PaginaDarDeBaja /> },
               { path: 'equipos/:codigo/foto', element: <PaginaSubirFoto /> },

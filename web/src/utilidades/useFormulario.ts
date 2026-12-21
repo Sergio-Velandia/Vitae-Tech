@@ -20,6 +20,8 @@ interface Opciones<V extends object> {
    * encontrar el campo del formulario.
    */
   secciones?: readonly string[]
+  /** Claves de la API que van a otro campo, antes de quitar las secciones: { Motivo: 'motivoCorreccion' }. */
+  alias?: Readonly<Record<string, string>>
   /** Se llama con los campos que tienen error, antes de enfocar el primero (por ejemplo, para mostrar su paso). */
   alHallarErrores?: (campos: string[]) => void
 }
@@ -32,11 +34,12 @@ const camel = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice(1)
 /** "Tratamiento.Cambios[0].Componente" → "cambios.0.componente", si la primera parte es una sección. */
 export function claveDeApi(clave: string, secciones: readonly string[]): string {
   const partes = clave.replace(/\[(\d+)\]/g, '.$1').split('.').filter(Boolean).map(camel)
-  if (partes.length > 1 && secciones.some((s) => s.toLowerCase() === partes[0]?.toLowerCase())) partes.shift()
+  // Las secciones pueden venir anidadas: "Equipo.Ficha.RamGb".
+  while (partes.length > 1 && secciones.some((s) => s.toLowerCase() === partes[0]?.toLowerCase())) partes.shift()
   return partes.join('.')
 }
 
-export function useFormulario<V extends object>({ borrador, inicial, validar, secciones = [], alHallarErrores }: Opciones<V>) {
+export function useFormulario<V extends object>({ borrador, inicial, validar, secciones = [], alias = {}, alHallarErrores }: Opciones<V>) {
   const usuario = useUsuario()
   const { valores, setValores, recuperado, descartar, terminar } = useBorrador(usuario.id, borrador, inicial)
   const [tocados, setTocados] = useState<ReadonlySet<string>>(new Set())
@@ -49,7 +52,7 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
 
   /** El campo de un error de la API, con las mayúsculas del formulario; null si no es de ningún campo. */
   function campoDe(clave: string): string | null {
-    const normal = claveDeApi(clave, secciones)
+    const normal = alias[clave] ?? claveDeApi(clave, secciones)
     const [primero, ...resto] = normal.split('.')
     const delFormulario = campos.find((c) => c.toLowerCase() === primero?.toLowerCase())
     return delFormulario ? [delFormulario, ...resto].join('.') : null
@@ -129,7 +132,7 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
   }
 
   /** Lo que necesita un control de texto para un campo. */
-  function campo<K extends keyof V & string>(nombre: K) {
+  function campo<K extends keyof V & string>(nombre: K): PropsDeCampo {
     return {
       id: idDeCampo(nombre),
       valor: valores[nombre] as string,
@@ -158,6 +161,15 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
       setTocados(new Set())
     },
   }
+}
+
+/** Lo que `campo(nombre)` le da a un control de texto. */
+export interface PropsDeCampo {
+  id: string
+  valor: string
+  alCambiar: (valor: string) => void
+  alSalir: () => void
+  error: string | undefined
 }
 
 /** Para los onSubmit: evita el envío del navegador y descarta la promesa. */

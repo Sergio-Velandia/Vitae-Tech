@@ -92,6 +92,13 @@ function Ficha({ equipo }: { equipo: Equipo }) {
           <FotoEquipo equipo={equipo} esAdmin={esAdmin} />
         </div>
         <div className="flex flex-col gap-8">
+          {esAdmin && (equipo.estado === 'activo' || equipo.estado === 'de_baja') && (
+            <div>
+              <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/corregir`}>
+                Corregir datos del equipo
+              </EnlaceBoton>
+            </div>
+          )}
           <Seccion titulo="Datos del equipo">
             <Datos>
               <Dato nombre="Tipo">{NOMBRE_TIPO_EQUIPO[equipo.tipo]}</Dato>
@@ -144,6 +151,9 @@ function AccionesDelTecnico({ equipo }: { equipo: Equipo }) {
         <p className="text-secundario">Lo registró un cliente. Revisa sus datos antes de confirmarlo.</p>
         <div className="mt-3 flex flex-wrap gap-3">
           <EnlaceBoton a={`${rutaFicha(equipo)}/confirmar`}>Confirmar equipo</EnlaceBoton>
+          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/confirmar/ajustar`}>
+            Ajustar los datos y confirmar
+          </EnlaceBoton>
           <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/rechazar`}>
             Rechazar registro
           </EnlaceBoton>

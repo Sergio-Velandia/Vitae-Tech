@@ -164,6 +164,12 @@ export function valorCampo(clave: string, valor: unknown): string {
   return valor
 }
 
+/** Una fecha de la API como valor de un campo datetime-local, en hora de Colombia: "2026-12-18T13:38". */
+export const aHoraColombia = (iso: string) => new Date(Date.parse(iso) - 5 * 3_600_000).toISOString().slice(0, 16)
+
+/** Un valor de datetime-local escrito en hora de Colombia, como fecha para la API. */
+export const desdeHoraColombia = (local: string) => new Date(`${local}:00-05:00`).toISOString()
+
 /** "$ 180.000": pesos colombianos sin decimales. */
 export const pesos = (valor: number) => `$ ${valor.toLocaleString('es-CO', { maximumFractionDigits: 0 })}`
 

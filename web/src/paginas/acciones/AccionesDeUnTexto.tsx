@@ -93,7 +93,7 @@ export function PaginaConfirmarEquipo() {
         soloAdmin: true,
         noDisponible: noPendiente,
         explicacion: () =>
-          'Al confirmarlo, el equipo queda activo y se abre su primer servicio en Ingreso. Revisa antes sus datos en la ficha.',
+          'Al confirmarlo, el equipo queda activo y se abre su primer servicio en Ingreso. Revisa antes sus datos en la ficha; si el cliente escribió algo mal, usa "Ajustar los datos y confirmar".',
         campo: LO_QUE_BUSCA,
         enviar: (equipo, texto) => confirmarEquipo(equipo, texto),
         textoEnviar: 'Confirmar equipo',

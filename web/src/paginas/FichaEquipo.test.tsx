@@ -199,8 +199,12 @@ describe('ficha del equipo', () => {
       expect(within(correccion).getByText('El diagnóstico tenía un error de digitación.')).toBeTruthy()
       // Solo el campo que cambió; la solución propuesta quedó igual.
       expect(within(correccion).getAllByRole('term').map((t) => t.textContent)).toEqual(['Diagnóstico'])
-      expect(within(correccion).getByText('Le falta disco.')).toBeTruthy()
-      expect(within(correccion).getByText('Le falta memoria RAM.')).toBeTruthy()
+      // Solo lo que cambió va marcado: "disco." sale y "memoria RAM." entra; "Le falta" queda igual.
+      const [antes, ahora] = within(correccion).getAllByRole('definition')
+      expect(antes!.textContent).toBe('Antes: Le falta [quitado: disco.]')
+      expect(ahora!.textContent).toBe('Ahora: Le falta [agregado: memoria RAM.]')
+      expect([...antes!.querySelectorAll('del')].map((d) => d.textContent)).toEqual(['[quitado: disco.]'])
+      expect([...ahora!.querySelectorAll('ins')].map((d) => d.textContent)).toEqual(['[agregado: memoria RAM.]'])
     })
 
     it('si hay más de 100 eventos, trae los siguientes al pedirlos', async () => {
