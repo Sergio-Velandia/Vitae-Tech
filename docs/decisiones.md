@@ -646,3 +646,23 @@ Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
   empresa dueña y el botón "Ver etapas y evidencias" en los servicios entregados. Los cinco ajustes visuales que pidió
   quedan anotados en CLAUDE.md para la crítica del bloque 6.
 
+## 2026-12-20: plan del bloque 5 (trabajo del técnico) y bloque 5b
+
+Aprobado por el dueño:
+
+- **Bloque 5**, todo desde la app y sin cambios previstos en la API ni dependencias nuevas:
+  - cola de revisión: confirmar un equipo pendiente (abre su primer servicio) o rechazarlo con motivo;
+  - alta de un equipo con su ficha técnica, por el técnico (queda activo) y por el cliente (RF-07, queda pendiente);
+  - desde la ficha: abrir un servicio y registrar la etapa que sigue, cada una en su página (Diagnóstico,
+    Tratamiento con sus cambios de componente y "Registrar entrega");
+  - subir evidencias y la foto del equipo;
+  - parte interna (notas, precio y minutos) en la ficha, solo para el admin;
+  - imprimir la orden de servicio (copia del cliente o las tres) y dar de baja con motivo;
+  - borrador de cada formulario guardado en la pestaña (`sessionStorage`), para no perder lo escrito si el celular
+    recarga.
+- **Bloque 5b**, en esta misma fase y después del 5: correcciones con motivo y administración de empresas, usuarios
+  e invitaciones. No van a la Fase 5, que es legal y pulido.
+- **`v0.4.0-beta.1` al terminar el bloque 5**, en lugar de después del 4. El dueño dio el OK para el tag.
+- **Criterio de salida 1 cumplido:** el QR de la etiqueta abre la ficha en un celular real (ver "Dónde quedamos" en
+  CLAUDE.md).
+

@@ -200,17 +200,23 @@ Fase 3 publicada: `v0.3.0` en `main`, con su release en GitHub (215 pruebas, CI 
 curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md):
 
 1. API para el frontend: refresh en cookie HttpOnly, logout, CORS y https en la red local para probar desde el
-   celular. **Hecho**; el dueño lo prueba en su celular en el bloque 4, cuando el QR abra la ficha.
+   celular. **Hecho**, y probado por el dueño en su celular en el bloque 4.
 2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas, y la orden con los datos del técnico
    (`App__Tecnico__*`) y el nombre del cliente. **Hecho**: 243 pruebas, CI en verde en la rama.
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
    invitación, trabajo de Node en la CI. **Hecho y revisado por el dueño**: 73 pruebas del frontend, CI en verde en la
    rama, Node 24 LTS fijado, recuadro de arranque como panel compacto centrado (opción A).
 4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF. **Hecho y revisado por el
-   dueño**: búsqueda por código en la API (`?buscar=`), 248 pruebas de .NET y 113 del frontend. Queda la prueba del QR
-   desde su celular (`.env` local ya con `IP_RED_LOCAL` y `APP_URL_FRONTEND`; la Wi-Fi del computador estaba como
-   red pública y sin regla de firewall).
-5. Trabajo del técnico.
+   dueño**: búsqueda por código en la API (`?buscar=`), 248 pruebas de .NET y 113 del frontend, CI en verde.
+   **Criterio de salida 1 cumplido** (2026-12-20): el dueño escaneó el QR de VT-TREB0001 con su celular (Motorola,
+   Chrome), la app pidió iniciar sesión con el mensaje del equipo, entró como Laura y vio la ficha, la línea de vida y
+   el PDF sin errores; como Andrés Rojas, "Equipo no encontrado". Ya quitó la autoridad del celular y la regla del
+   firewall.
+5. Trabajo del técnico, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md): cola de revisión, alta del
+   equipo por el técnico y por el cliente (RF-07), servicio por etapas desde la ficha, evidencias y foto, parte
+   interna solo para el admin, imprimir la orden, baja y borrador de los formularios en la pestaña. Al terminar,
+   `v0.4.0-beta.1` (el dueño ya dio el OK para el tag).
+5b. Correcciones y administración de empresas, usuarios e invitaciones.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
    tres ajustes del login que pidió el dueño al revisarlo:
    - quitar los "…" del texto de ejemplo del correo (`nombre@empresa.com`);
@@ -227,10 +233,9 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
      cada evento;
    - limitar la altura de la vista previa de las evidencias.
 
-**Siguiente paso: el bloque 5** (trabajo del técnico), empezando por su plan.
+**Siguiente paso: el bloque 5** (trabajo del técnico).
 
-Si la fase se alarga: `v0.4.0-beta.1` con los bloques 1 a 4 y `v0.4.0` al cerrar. Los
-pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
+Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar
   eventos.
