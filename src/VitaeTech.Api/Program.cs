@@ -9,6 +9,7 @@ using VitaeTech.Api.Datos;
 using VitaeTech.Api.Documentacion;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Usuarios;
+using VitaeTech.Api.Validacion;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,9 +39,9 @@ builder.Services.AddOptions<OpcionesInvitacion>()
     .ValidateDataAnnotations()
     .ValidateOnStart();
 builder.Services.AddCorsVitae();
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = MensajesEnEspanol.TraducirTitulo);
 builder.Services.AddSwaggerVitae();
-builder.Services.AddControllers().AddJsonOptions(o =>
+builder.Services.AddControllers(MensajesEnEspanol.Configurar).AddJsonOptions(o =>
     // Enums en JSON igual que en la base: "persona_natural", "de_baja"…
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false)));
 
