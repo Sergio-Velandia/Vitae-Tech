@@ -41,7 +41,11 @@ builder.Services.AddOptions<OpcionesInvitacion>()
 builder.Services.AddCorsVitae();
 builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = MensajesEnEspanol.TraducirTitulo);
 builder.Services.AddSwaggerVitae();
-builder.Services.AddControllers(MensajesEnEspanol.Configurar).AddJsonOptions(o =>
+builder.Services.AddControllers(o =>
+{
+    MensajesEnEspanol.Configurar(o);
+    o.ModelBinderProviders.Insert(0, new ProveedorEnlaceEnum());
+}).AddJsonOptions(o =>
     // Enums en JSON igual que en la base: "persona_natural", "de_baja"…
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false)));
 

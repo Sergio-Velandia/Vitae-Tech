@@ -23,7 +23,27 @@ namespace VitaeTech.Api.Inventario;
 public sealed record EquipoDto(
     Guid Id, Guid EmpresaId, string EmpresaNombre, string CodigoQr, TipoEquipo Tipo, string Marca, string Modelo,
     string? Serial, string? CodigoInterno, EstadoEquipo Estado, Guid RegistradoPor, DateTimeOffset RegistradoEn,
-    FichaTecnicaDto? Ficha, bool TieneFoto);
+    FichaTecnicaDto? Ficha, bool TieneFoto)
+{
+    /// <summary>El servicio en curso o, si no hay, el último entregado (RF-15). Vacío si nunca tuvo uno.</summary>
+    public UltimoServicioDto? UltimoServicio { get; init; }
+}
+
+/// <summary>El servicio más reciente de un equipo (RF-15).</summary>
+/// <param name="NumeroOrden" example="128">Número de la orden de servicio.</param>
+/// <param name="Etapa" example="entrega">Etapa en la que va: "ingreso", "diagnostico", "tratamiento" o "entrega".</param>
+/// <param name="Fecha">La de entrega si ya se entregó; la de ingreso si sigue en curso. Con sus correcciones.</param>
+public sealed record UltimoServicioDto(long NumeroOrden, Etapa Etapa, DateTimeOffset Fecha);
+
+/// <summary>Equipos que piden atención del técnico (RF-18), para <c>?atencion=</c>.</summary>
+public enum Atencion
+{
+    /// <summary>Con un servicio sin entregar.</summary>
+    EnCurso,
+
+    /// <summary>Activos, sin servicio abierto y con más de seis meses desde la última entrega (o desde el alta).</summary>
+    SinServicio,
+}
 
 /// <summary>Ficha técnica de un equipo. Nunca incluye claves de licencia ni contraseñas.</summary>
 /// <param name="Procesador" example="Intel Core i5-1235U">Procesador.</param>

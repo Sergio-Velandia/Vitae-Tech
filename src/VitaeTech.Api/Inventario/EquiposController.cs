@@ -38,12 +38,22 @@ public sealed class EquiposController(
     /// <remarks>
     /// El admin ve los equipos de todas las empresas. Un cliente ve solo los de las empresas activas
     /// donde tiene membresía. Con <c>empresaId</c> se filtra por una empresa (si el cliente no pertenece
-    /// a ella, la lista sale vacía). Con <c>estado=pendiente</c>, el admin ve la cola de revisión. Con <c>buscar</c>, solo
-    /// los equipos cuyo código VT contiene ese texto (sin distinguir mayúsculas): "treb" encuentra VT-TREB0001.
+    /// a ella, la lista sale vacía). Con <c>estado=pendiente</c>, el admin ve la cola de revisión.
+    /// <para>
+    /// <c>buscar</c> no distingue mayúsculas. Un cliente busca por una parte del código VT: "treb" encuentra VT-TREB0001.
+    /// El admin busca además por serial, código interno, marca, modelo, empresa y "asignado a", sin distinguir tildes; si
+    /// escribe varias palabras, el equipo debe tenerlas todas ("lenovo trebol").
+    /// </para>
+    /// <para>
+    /// <c>atencion</c> filtra y ordena lo que pide atención, lo más antiguo primero: "en_curso" (servicio sin entregar) o
+    /// "sin_servicio" (activos, sin servicio abierto y con más de seis meses desde la última entrega o, si nunca tuvieron
+    /// servicio, desde el alta).
+    /// </para>
     /// </remarks>
     /// <param name="empresaId">Opcional: solo los equipos de esta empresa.</param>
     /// <param name="estado">Opcional: "pendiente", "activo", "de_baja" o "rechazado".</param>
-    /// <param name="buscar" example="TREB">Opcional: parte del código VT, hasta 100 caracteres.</param>
+    /// <param name="atencion">Opcional: "en_curso" o "sin_servicio".</param>
+    /// <param name="buscar" example="TREB">Opcional: texto a buscar, hasta 100 caracteres.</param>
     /// <param name="paginacion">Página y tamaño (máximo 100).</param>
     /// <param name="ct">Cancelación.</param>
     /// <response code="400">Página o tamaño fuera de rango.</response>
@@ -51,6 +61,7 @@ public sealed class EquiposController(
     [ProducesResponseType<ListaPaginada<EquipoDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ListaPaginada<EquipoDto>> Listar([FromQuery] Guid? empresaId, [FromQuery] EstadoEquipo? estado,
+        [FromQuery] Atencion? atencion,
         [FromQuery, StringLength(100, ErrorMessage = "La búsqueda admite hasta 100 caracteres.")] string? buscar,
         [FromQuery] Paginacion paginacion, CancellationToken ct)
     {
@@ -65,14 +76,20 @@ public sealed class EquiposController(
             consulta = consulta.Where(e => e.Estado == estado);
         }
 
-        // Los códigos se guardan en mayúsculas. El filtro de empresa sigue en el DbContext: buscar no amplía lo visible.
+        // El filtro de empresa sigue en el DbContext: buscar no amplía lo visible.
         if (!string.IsNullOrWhiteSpace(buscar))
         {
-            var fragmento = buscar.Trim().ToUpperInvariant();
-            consulta = consulta.Where(e => e.CodigoQr.Contains(fragmento));
+            consulta = EsAdmin ? BuscarEnTodo(consulta, buscar) : BuscarPorCodigo(consulta, buscar);
         }
 
-        return await Proyectar(consulta.OrderBy(e => e.Empresa.Nombre).ThenBy(e => e.CodigoQr)).PaginarAsync(paginacion, ct);
+        var ordenada = atencion switch
+        {
+            Atencion.EnCurso => EnCurso(consulta),
+            Atencion.SinServicio => SinServicioDesde(consulta, reloj.GetUtcNow().AddMonths(-MesesSinServicio)),
+            _ => consulta.OrderBy(e => e.Empresa.Nombre).ThenBy(e => e.CodigoQr),
+        };
+        var pagina = await ordenada.PaginarAsync(Proyectar, paginacion, ct);
+        return pagina with { Elementos = await ConUltimoServicioAsync(pagina.Elementos, ct) };
     }
 
     /// <summary>Obtiene un equipo con su ficha técnica.</summary>
@@ -83,7 +100,7 @@ public sealed class EquiposController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Obtener(Guid id, CancellationToken ct)
     {
-        var equipo = await Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == id)).SingleOrDefaultAsync(ct);
+        var equipo = await BuscarUnoAsync(db.Equipos.AsNoTracking().Where(e => e.Id == id), ct);
         return equipo is null ? NoEncontrado() : Ok(equipo);
     }
 
@@ -101,7 +118,7 @@ public sealed class EquiposController(
     public async Task<IActionResult> ObtenerPorCodigo(string codigo, CancellationToken ct)
     {
         var normalizado = codigo.Trim().ToUpperInvariant();
-        var equipo = await Proyectar(db.Equipos.AsNoTracking().Where(e => e.CodigoQr == normalizado)).SingleOrDefaultAsync(ct);
+        var equipo = await BuscarUnoAsync(db.Equipos.AsNoTracking().Where(e => e.CodigoQr == normalizado), ct);
         return equipo is null ? NoEncontrado() : Ok(equipo);
     }
 
@@ -212,7 +229,7 @@ public sealed class EquiposController(
                 statusCode: StatusCodes.Status409Conflict);
         }
 
-        var dto = await Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == equipo.Id)).SingleAsync(ct);
+        var dto = (await BuscarUnoAsync(db.Equipos.AsNoTracking().Where(e => e.Id == equipo.Id), ct))!;
         return CreatedAtAction(nameof(Obtener), new { id = equipo.Id }, dto);
     }
 
@@ -385,6 +402,81 @@ public sealed class EquiposController(
 
         return await Obtener(id, ct);
     }
+
+    /// <summary>RF-18: un equipo activo pide atención si pasa más de estos meses sin servicio.</summary>
+    private const int MesesSinServicio = 6;
+
+    // Los códigos se guardan en mayúsculas.
+    private static IQueryable<Equipo> BuscarPorCodigo(IQueryable<Equipo> consulta, string buscar)
+    {
+        var fragmento = buscar.Trim().ToUpperInvariant();
+        return consulta.Where(e => e.CodigoQr.Contains(fragmento));
+    }
+
+    /// <summary>
+    /// Solo para el admin (RF-16). "Asignado a" es un dato personal: un cliente no puede tantear con él, ni en sus equipos.
+    /// </summary>
+    private static IQueryable<Equipo> BuscarEnTodo(IQueryable<Equipo> consulta, string buscar)
+    {
+        foreach (var palabra in buscar.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            // Los comodines de LIKE que escriba la persona se buscan como texto.
+            var patron = $"%{palabra.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+            consulta = consulta.Where(e => EF.Functions.ILike(
+                EF.Functions.Unaccent(e.CodigoQr + " " + e.Marca + " " + e.Modelo + " " + e.Empresa.Nombre + " "
+                    + (e.Serial ?? "") + " " + (e.CodigoInterno ?? "") + " " + (e.Ficha!.AsignadoA ?? "")),
+                EF.Functions.Unaccent(patron), "\\"));
+        }
+
+        return consulta;
+    }
+
+    private IQueryable<Equipo> EnCurso(IQueryable<Equipo> consulta) =>
+        consulta
+            .Join(db.ResumenesServicio.Where(r => r.Entrega == null), e => e.Id, r => r.EquipoId, (e, r) => new { Equipo = e, r.Ingreso })
+            .OrderBy(f => f.Ingreso).ThenBy(f => f.Equipo.CodigoQr)
+            .Select(f => f.Equipo);
+
+    private IQueryable<Equipo> SinServicioDesde(IQueryable<Equipo> consulta, DateTimeOffset limite)
+    {
+        // Una sola agrupación para todos los equipos: preguntarlo por equipo es diez veces más lento.
+        var porEquipo = db.ResumenesServicio.GroupBy(r => r.EquipoId)
+            .Select(g => new { EquipoId = g.Key, Abiertos = g.Count(r => r.Entrega == null), Entrega = g.Max(r => r.Entrega) });
+        return consulta
+            .Where(e => e.Estado == EstadoEquipo.Activo)
+            .LeftJoin(porEquipo, e => e.Id, s => s.EquipoId, (e, s) => new
+            {
+                Equipo = e,
+                Abiertos = (int?)s!.Abiertos ?? 0,
+                // La última entrega o, si nunca tuvo servicio, el alta.
+                Desde = s!.Entrega ?? e.RegistradoEn,
+            })
+            .Where(f => f.Abiertos == 0 && f.Desde < limite)
+            .OrderBy(f => f.Desde).ThenBy(f => f.Equipo.CodigoQr)
+            .Select(f => f.Equipo);
+    }
+
+    /// <summary>
+    /// Agrega a cada equipo su último servicio, con una sola consulta para todos. No va en <see cref="Proyectar"/> porque
+    /// ahí PostgreSQL recorrería los servicios de todos los equipos, no solo los de la página.
+    /// </summary>
+    private async Task<IReadOnlyList<EquipoDto>> ConUltimoServicioAsync(IReadOnlyList<EquipoDto> equipos, CancellationToken ct)
+    {
+        var ids = equipos.Select(e => e.Id).ToList();
+        var servicios = (await db.ResumenesServicio.AsNoTracking().Where(r => ids.Contains(r.EquipoId)).ToListAsync(ct))
+            .ToLookup(r => r.EquipoId);
+        return [.. equipos.Select(e => e with
+        {
+            // El abierto primero; si no hay, el de la última entrega.
+            UltimoServicio = servicios[e.Id]
+                .OrderByDescending(r => r.Entrega ?? DateTimeOffset.MaxValue).ThenByDescending(r => r.NumeroOrden)
+                .Select(r => new UltimoServicioDto(r.NumeroOrden, r.Etapa, r.Entrega ?? r.Ingreso))
+                .FirstOrDefault(),
+        })];
+    }
+
+    private async Task<EquipoDto?> BuscarUnoAsync(IQueryable<Equipo> consulta, CancellationToken ct) =>
+        await Proyectar(consulta).SingleOrDefaultAsync(ct) is { } equipo ? (await ConUltimoServicioAsync([equipo], ct))[0] : null;
 
     /// <summary>El equipo como lo ve la API. También lo usan los informes en PDF.</summary>
     internal static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>

@@ -20,6 +20,7 @@ namespace VitaeTech.Api.Datos.Migraciones
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.HasSequence("servicio_numero_orden_seq");
@@ -825,6 +826,44 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.ToTable("membresia", (string)null);
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.ResumenServicio", b =>
+                {
+                    b.Property<Guid>("ServicioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("servicio_id");
+
+                    b.Property<DateTimeOffset?>("Entrega")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entrega");
+
+                    b.Property<Guid>("EquipoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipo_id");
+
+                    b.Property<string>("Etapa")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("etapa");
+
+                    b.Property<DateTimeOffset>("Ingreso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ingreso");
+
+                    b.Property<long>("NumeroOrden")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero_orden");
+
+                    b.HasKey("ServicioId");
+
+                    b.HasIndex("EquipoId")
+                        .HasDatabaseName("ix_resumenes_servicio_equipo_id");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("servicio_resumen", (string)null);
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.Servicio", b =>
                 {
                     b.Property<Guid>("EventoId")
@@ -1327,6 +1366,18 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.Navigation("Empresa");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.ResumenServicio", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Equipo", "Equipo")
+                        .WithMany()
+                        .HasForeignKey("EquipoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resumenes_servicio_equipos_equipo_id");
+
+                    b.Navigation("Equipo");
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.Servicio", b =>
