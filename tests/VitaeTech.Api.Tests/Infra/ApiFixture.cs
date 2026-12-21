@@ -41,6 +41,9 @@ public sealed class ApiFixture : IAsyncLifetime
     /// <summary>Retiene guardados concurrentes de un equipo (ver <see cref="BarreraDeGuardado"/>).</summary>
     public BarreraDeGuardado Barrera { get; } = new();
 
+    /// <summary>Cuenta los comandos SQL de una petición, para probar que una lista no hace consultas por fila.</summary>
+    public ContadorDeComandos Comandos { get; } = new();
+
     public async ValueTask InitializeAsync()
     {
         await _postgres.StartAsync();
@@ -63,7 +66,7 @@ public sealed class ApiFixture : IAsyncLifetime
             {
                 web.UseSetting($"LimiteIntentos:{cupo}", "100000");
             }
-            web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera)));
+            web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera, Comandos)));
         });
 
         // Arranca la API (aplica las migraciones) antes de la primera prueba.
