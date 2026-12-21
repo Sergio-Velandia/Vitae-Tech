@@ -3,6 +3,7 @@ import { ErrorDeRuta, PantallaNoEncontrada } from './arranque/Pantallas.tsx'
 import { MarcoApp, MarcoPublico } from './componentes/Marcos.tsx'
 import { PaginaEntrar } from './paginas/Entrar.tsx'
 import { PaginaEquipos } from './paginas/Equipos.tsx'
+import { PaginaFichaEquipo } from './paginas/FichaEquipo.tsx'
 import { PaginaInvitacion } from './paginas/Invitacion.tsx'
 import { RutaProtegida } from './sesion/RutaProtegida.tsx'
 import { SoloSinSesion } from './sesion/SoloSinSesion.tsx'
@@ -29,6 +30,8 @@ export const rutas: RouteObject[] = [
             children: [
               { index: true, element: <Navigate to={INICIO} replace /> },
               { path: 'equipos', element: <PaginaEquipos /> },
+              // La ruta que abre el QR de la etiqueta de activo: {App:UrlFrontend}/equipos/{código}.
+              { path: 'equipos/:codigo', element: <PaginaFichaEquipo /> },
             ],
           },
         ],

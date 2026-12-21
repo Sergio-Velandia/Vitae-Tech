@@ -1,0 +1,235 @@
+import { ChevronLeft, Download } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router'
+import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
+import { descargarHistorialPdf, rutaEquipo, rutaEtiqueta, rutaFoto } from '../api/equipos.ts'
+import type { Equipo, FichaTecnica } from '../api/tipos.ts'
+import { CargaEnPagina, EquipoNoEncontrado, ErrorEnPagina } from '../arranque/EnPagina.tsx'
+import { Aviso } from '../componentes/Aviso.tsx'
+import { Boton } from '../componentes/Boton.tsx'
+import { ImagenProtegida } from '../componentes/ImagenProtegida.tsx'
+import { TituloPagina } from '../componentes/Marcos.tsx'
+import { LineaDeVida } from '../componentes/LineaDeVida.tsx'
+import { dia, fecha, NOMBRE_ALMACENAMIENTO, NOMBRE_ESTADO, NOMBRE_ESTADO_FISICO, NOMBRE_TIPO_EQUIPO, siNo } from '../utilidades/formato.ts'
+import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
+import { useArchivo } from '../utilidades/useArchivo.ts'
+import { useConsulta } from '../utilidades/useConsulta.ts'
+import { useTitulo } from '../utilidades/useTitulo.ts'
+
+/** /equipos/:codigo: la página que abre el QR de la etiqueta. */
+export function PaginaFichaEquipo() {
+  const { codigo: delEnlace = '' } = useParams()
+  const codigo = delEnlace.trim().toUpperCase()
+  const [consulta, reintentar] = useConsulta<Equipo>(rutaEquipo(codigo))
+
+  if (consulta.estado === 'cargando') return <CargaEnPagina texto={`Cargando el equipo ${codigo}`} />
+  if (consulta.estado === 'error') {
+    return consulta.error instanceof ErrorApi && consulta.error.status === 404 ? (
+      <EquipoNoEncontrado codigo={codigo} />
+    ) : (
+      <ErrorEnPagina error={consulta.error} alReintentar={reintentar} nivel={1} />
+    )
+  }
+  return <Ficha equipo={consulta.datos} />
+}
+
+function Ficha({ equipo }: { equipo: Equipo }) {
+  useTitulo(`${equipo.codigoQr}, ${equipo.marca} ${equipo.modelo}`)
+
+  // Al llegar desde la lista el foco quedó en el contenido mientras cargaba: pasa al título cuando aparece.
+  useEffect(() => {
+    if (document.activeElement?.id === 'contenido') document.querySelector<HTMLElement>('#contenido h1')?.focus()
+  }, [])
+
+  return (
+    <>
+      <Link to="/equipos" className="-ml-1 inline-flex min-h-11 items-center gap-1 pr-2 text-secundario hover:text-texto">
+        <ChevronLeft aria-hidden className="size-5" />
+        Lista de equipos
+      </Link>
+
+      <header className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <div>
+          <p className="font-mono text-lg" translate="no">
+            {equipo.codigoQr}
+          </p>
+          <TituloPagina>
+            {equipo.marca} {equipo.modelo}
+          </TituloPagina>
+          <p className="mt-1 text-secundario">
+            {NOMBRE_TIPO_EQUIPO[equipo.tipo]} de {equipo.empresaNombre}. {NOMBRE_ESTADO[equipo.estado]}.
+          </p>
+        </div>
+        <BotonPdf equipo={equipo} />
+      </header>
+
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-8">
+          <EtiquetaActivo equipo={equipo} />
+          <FotoEquipo equipo={equipo} />
+        </div>
+        <div className="flex flex-col gap-8">
+          <Seccion titulo="Datos del equipo">
+            <Datos>
+              <Dato nombre="Tipo">{NOMBRE_TIPO_EQUIPO[equipo.tipo]}</Dato>
+              <Dato nombre="Marca">{equipo.marca}</Dato>
+              <Dato nombre="Modelo">{equipo.modelo}</Dato>
+              <Dato nombre="Serial" mono>
+                {equipo.serial}
+              </Dato>
+              <Dato nombre="Código interno" mono>
+                {equipo.codigoInterno}
+              </Dato>
+              <Dato nombre="Empresa">{equipo.empresaNombre}</Dato>
+              <Dato nombre="Registrado el">{fecha(equipo.registradoEn)}</Dato>
+            </Datos>
+          </Seccion>
+          <Seccion titulo="Ficha técnica">
+            {equipo.ficha ? (
+              <DatosFicha ficha={equipo.ficha} />
+            ) : (
+              <p className="text-secundario">Este equipo se registró antes de la ficha técnica y todavía no la tiene.</p>
+            )}
+          </Seccion>
+        </div>
+      </div>
+
+      <LineaDeVida equipoId={equipo.id} />
+    </>
+  )
+}
+
+function BotonPdf({ equipo }: { equipo: Equipo }) {
+  const [descargando, setDescargando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function descargar() {
+    if (descargando) return
+    setDescargando(true)
+    setError(null)
+    try {
+      guardarArchivo(await descargarHistorialPdf(equipo), `historial-${equipo.codigoQr}.pdf`)
+    } catch (fallo) {
+      if (!(fallo instanceof SesionTerminada)) {
+        setError(
+          fallo instanceof ErrorSinConexion
+            ? 'No se descargó el PDF porque no hubo respuesta del servidor. Revisa tu conexión y vuelve a intentarlo.'
+            : 'No se descargó el PDF por una falla del sistema. Vuelve a intentarlo en un momento.',
+        )
+      }
+    } finally {
+      setDescargando(false)
+    }
+  }
+
+  return (
+    <div className="flex max-w-sm flex-col gap-2">
+      <Boton ocupado={descargando} textoOcupado="Preparando el PDF…" onClick={() => void descargar()}>
+        <Download aria-hidden className="size-5" />
+        Descargar historial en PDF
+      </Boton>
+      <Aviso>{error}</Aviso>
+    </div>
+  )
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section aria-label={titulo}>
+      <h2 className="text-xl font-semibold">{titulo}</h2>
+      <div className="mt-3">{children}</div>
+    </section>
+  )
+}
+
+function Datos({ children }: { children: ReactNode }) {
+  return <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">{children}</dl>
+}
+
+/** Un dato con su nombre. Los vacíos no se muestran: la ficha lista solo lo que se sabe del equipo. */
+function Dato({ nombre, children, mono = false }: { nombre: string; children: ReactNode; mono?: boolean }) {
+  if (children === null || children === undefined || children === '') return null
+  return (
+    <div className="min-w-0">
+      <dt className="text-sm text-secundario">{nombre}</dt>
+      <dd className={`break-words ${mono ? 'font-mono' : ''}`} translate={mono ? 'no' : undefined}>
+        {children}
+      </dd>
+    </div>
+  )
+}
+
+function DatosFicha({ ficha }: { ficha: FichaTecnica }) {
+  return (
+    <Datos>
+      <Dato nombre="Procesador">{ficha.procesador}</Dato>
+      <Dato nombre="RAM">{ficha.ramGb} GB</Dato>
+      <Dato nombre="Almacenamiento">
+        {ficha.almacenamientoGb} GB {NOMBRE_ALMACENAMIENTO[ficha.almacenamientoTipo]}
+      </Dato>
+      <Dato nombre="Sistema operativo">
+        {ficha.sistemaOperativo} {ficha.versionSo}
+      </Dato>
+      <Dato nombre="Uso principal">{ficha.usoPrincipal}</Dato>
+      <Dato nombre="Asignado a">{ficha.asignadoA}</Dato>
+      <Dato nombre="Ubicación">{ficha.ubicacion}</Dato>
+      <Dato nombre="Horario de uso">{ficha.horarioUso}</Dato>
+      <Dato nombre="Placa base">{ficha.placaBase}</Dato>
+      <Dato nombre="Gráfica">{ficha.grafica}</Dato>
+      <Dato nombre="Fuente de poder">{ficha.fuente}</Dato>
+      <Dato nombre="Red">{ficha.red}</Dato>
+      <Dato nombre="Periféricos">{ficha.perifericos}</Dato>
+      <Dato nombre="Software principal">{ficha.softwarePrincipal}</Dato>
+      <Dato nombre="Antivirus">{ficha.antivirus}</Dato>
+      <Dato nombre="Licencias al día">{ficha.licenciasAlDia === null ? null : siNo(ficha.licenciasAlDia)}</Dato>
+      <Dato nombre="Estado físico">{ficha.estadoFisico ? NOMBRE_ESTADO_FISICO[ficha.estadoFisico] : null}</Dato>
+      <Dato nombre="Fecha de compra">{ficha.fechaCompra ? dia(ficha.fechaCompra) : null}</Dato>
+      <Dato nombre="Garantía hasta">{ficha.garantiaHasta ? dia(ficha.garantiaHasta) : null}</Dato>
+    </Datos>
+  )
+}
+
+const SIN_ETIQUETA: Record<Exclude<Equipo['estado'], 'activo'>, string> = {
+  pendiente: 'La etiqueta aparece cuando el técnico revise y confirme el registro del equipo.',
+  de_baja: 'El equipo está de baja: su etiqueta ya no se usa.',
+  rechazado: 'El registro del equipo se rechazó, así que no tiene etiqueta.',
+}
+
+/** La etiqueta de activo (capa A): la dibuja la API en SVG y llega con el token, como cualquier archivo. */
+function EtiquetaActivo({ equipo }: { equipo: Equipo }) {
+  const archivo = useArchivo(equipo.estado === 'activo' ? rutaEtiqueta(equipo) : null)
+  return (
+    <Seccion titulo="Etiqueta de activo">
+      {equipo.estado !== 'activo' ? (
+        <p className="text-secundario">{SIN_ETIQUETA[equipo.estado]}</p>
+      ) : (
+        <ImagenProtegida
+          archivo={archivo}
+          alt={`Etiqueta de activo con el código QR de ${equipo.codigoQr}${equipo.serial ? ` y el serial ${equipo.serial}` : ''}.`}
+          cargando="Cargando la etiqueta…"
+          fallo="No se pudo cargar la etiqueta. Recarga la página para intentarlo de nuevo."
+          className="w-full max-w-80"
+        />
+      )}
+    </Seccion>
+  )
+}
+
+function FotoEquipo({ equipo }: { equipo: Equipo }) {
+  const archivo = useArchivo(equipo.tieneFoto ? rutaFoto(equipo) : null)
+  return (
+    <Seccion titulo="Foto">
+      {equipo.tieneFoto ? (
+        <ImagenProtegida
+          archivo={archivo}
+          alt={`Foto del equipo ${equipo.marca} ${equipo.modelo}.`}
+          cargando="Cargando la foto…"
+          fallo="No se pudo cargar la foto. Recarga la página para intentarlo de nuevo."
+          className="w-full max-w-80 rounded-md"
+        />
+      ) : (
+        <p className="text-secundario">El técnico todavía no ha subido una foto de este equipo.</p>
+      )}
+    </Seccion>
+  )
+}
