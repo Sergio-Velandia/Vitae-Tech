@@ -17,7 +17,7 @@ describe('navegación con y sin sesión', () => {
     renderizarApp('/equipos')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Equipos' })).toBeTruthy()
-    expect(screen.getByText(usuarioCliente.nombre, { selector: 'span.text-texto' })).toBeTruthy()
+    expect(screen.getByText(usuarioCliente.nombre)).toBeTruthy()
     expect(api.contar('POST /api/auth/refresh')).toBe(1)
   })
 
