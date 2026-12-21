@@ -45,7 +45,8 @@ async function llenarFicha(usuario: Persona, ram = '16') {
   await usuario.type(screen.getByLabelText('Asignado a'), 'Recepción')
 }
 
-describe('registrar equipo', () => {
+// Estas pruebas llenan la ficha técnica completa letra por letra: en la CI pasan de los 5 s por defecto.
+describe('registrar equipo', { timeout: 15_000 }, () => {
   it('el cliente lo registra en tres pasos y queda pendiente (RF-07)', async () => {
     const api = apiDelAlta(usuarioCliente)
     const { usuario, direccion } = renderizarApp('/equipos/nuevo')
