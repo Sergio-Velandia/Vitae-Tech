@@ -1,19 +1,32 @@
 import { ChevronLeft, Download } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
-import { descargarHistorialPdf, rutaEquipo, rutaEtiqueta, rutaFoto } from '../api/equipos.ts'
+import { descargarHistorialPdf, rutaEquipo, rutaEtiqueta, rutaFicha, rutaFoto } from '../api/equipos.ts'
 import type { Equipo, FichaTecnica } from '../api/tipos.ts'
 import { CargaEnPagina, EquipoNoEncontrado, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import { Aviso } from '../componentes/Aviso.tsx'
-import { Boton } from '../componentes/Boton.tsx'
+import { Boton, EnlaceBoton } from '../componentes/Boton.tsx'
 import { ImagenProtegida } from '../componentes/ImagenProtegida.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { LineaDeVida } from '../componentes/LineaDeVida.tsx'
-import { dia, fecha, NOMBRE_ALMACENAMIENTO, NOMBRE_ESTADO, NOMBRE_ESTADO_FISICO, NOMBRE_TIPO_EQUIPO, siNo } from '../utilidades/formato.ts'
+import { useUsuario } from '../sesion/contexto.ts'
+import {
+  dia,
+  fecha,
+  NOMBRE_ALMACENAMIENTO,
+  NOMBRE_ESTADO,
+  NOMBRE_ESTADO_FISICO,
+  NOMBRE_ETAPA,
+  NOMBRE_TIPO_EQUIPO,
+  numeroOrden,
+  SIGUIENTE_ETAPA,
+  siNo,
+} from '../utilidades/formato.ts'
 import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
 import { useArchivo } from '../utilidades/useArchivo.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
+import { useServicioAbierto } from '../utilidades/useServicioAbierto.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 
 /** /equipos/:codigo: la página que abre el QR de la etiqueta. */
@@ -35,6 +48,9 @@ export function PaginaFichaEquipo() {
 
 function Ficha({ equipo }: { equipo: Equipo }) {
   useTitulo(`${equipo.codigoQr}, ${equipo.marca} ${equipo.modelo}`)
+  const esAdmin = useUsuario().rol === 'admin'
+  // Lo que se acaba de hacer en una página de acción ("Registraste el diagnóstico…").
+  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
 
   // Al llegar desde la lista el foco quedó en el contenido mientras cargaba: pasa al título cuando aparece.
   useEffect(() => {
@@ -63,10 +79,17 @@ function Ficha({ equipo }: { equipo: Equipo }) {
         <BotonPdf equipo={equipo} />
       </header>
 
+      {aviso && (
+        <div className="mt-6 max-w-2xl">
+          <Aviso tipo="informacion">{aviso}</Aviso>
+        </div>
+      )}
+      {esAdmin && <AccionesDelTecnico equipo={equipo} />}
+
       <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-8">
           <EtiquetaActivo equipo={equipo} />
-          <FotoEquipo equipo={equipo} />
+          <FotoEquipo equipo={equipo} esAdmin={esAdmin} />
         </div>
         <div className="flex flex-col gap-8">
           <Seccion titulo="Datos del equipo">
@@ -94,8 +117,96 @@ function Ficha({ equipo }: { equipo: Equipo }) {
         </div>
       </div>
 
-      <LineaDeVida equipoId={equipo.id} />
+      <LineaDeVida equipo={equipo} />
+
+      {(equipo.estado === 'activo' || equipo.estado === 'pendiente') && (
+        <section aria-labelledby="baja" className="mt-16 max-w-prose border-t border-borde/40 pt-6">
+          <h2 id="baja" className="text-xl font-semibold">
+            Dar de baja
+          </h2>
+          <p className="mt-1 text-secundario">
+            Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
+          </p>
+          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
+            Dar de baja el equipo
+          </EnlaceBoton>
+        </section>
+      )}
     </>
+  )
+}
+
+/** Lo siguiente que hace el técnico con el equipo: revisarlo si está pendiente o seguir su servicio si está activo. */
+function AccionesDelTecnico({ equipo }: { equipo: Equipo }) {
+  if (equipo.estado === 'pendiente') {
+    return (
+      <Acciones titulo="Por revisar">
+        <p className="text-secundario">Lo registró un cliente. Revisa sus datos antes de confirmarlo.</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <EnlaceBoton a={`${rutaFicha(equipo)}/confirmar`}>Confirmar equipo</EnlaceBoton>
+          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/rechazar`}>
+            Rechazar registro
+          </EnlaceBoton>
+        </div>
+      </Acciones>
+    )
+  }
+  if (equipo.estado !== 'activo') return null
+  return <ServicioDelEquipo equipo={equipo} />
+}
+
+function Acciones({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby="acciones" className="mt-6 max-w-2xl rounded-md border border-borde/50 bg-panel p-4">
+      <h2 id="acciones" className="text-lg font-semibold">
+        {titulo}
+      </h2>
+      <div className="mt-1">{children}</div>
+    </section>
+  )
+}
+
+function ServicioDelEquipo({ equipo }: { equipo: Equipo }) {
+  const [estado, reintentar] = useServicioAbierto(equipo.id)
+
+  if (estado.estado === 'cargando') {
+    return (
+      <Acciones titulo="Servicio">
+        <p className="text-secundario">Buscando el servicio en curso…</p>
+      </Acciones>
+    )
+  }
+  if (estado.estado === 'error') {
+    return (
+      <Acciones titulo="Servicio">
+        <Aviso>No se pudo saber si el equipo tiene un servicio en curso. Revisa tu conexión y vuelve a intentarlo.</Aviso>
+        <Boton variante="secundario" className="mt-3" onClick={reintentar}>
+          Volver a intentarlo
+        </Boton>
+      </Acciones>
+    )
+  }
+  const servicio = estado.datos
+  if (!servicio) {
+    return (
+      <Acciones titulo="Servicio">
+        <p className="text-secundario">El equipo no tiene un servicio en curso.</p>
+        <EnlaceBoton a={`${rutaFicha(equipo)}/servicio`} className="mt-3">
+          Abrir servicio
+        </EnlaceBoton>
+      </Acciones>
+    )
+  }
+  const siguiente = SIGUIENTE_ETAPA[servicio.etapaActual]
+  return (
+    <Acciones titulo={`Servicio N.º ${numeroOrden(servicio.numeroOrden)} en curso`}>
+      <p className="text-secundario">Va en la etapa {NOMBRE_ETAPA[servicio.etapaActual]}.</p>
+      {siguiente && (
+        <EnlaceBoton a={`${rutaFicha(equipo)}/servicio/etapa`} className="mt-3">
+          {siguiente.boton}
+        </EnlaceBoton>
+      )}
+    </Acciones>
   )
 }
 
@@ -215,8 +326,9 @@ function EtiquetaActivo({ equipo }: { equipo: Equipo }) {
   )
 }
 
-function FotoEquipo({ equipo }: { equipo: Equipo }) {
+function FotoEquipo({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
   const archivo = useArchivo(equipo.tieneFoto ? rutaFoto(equipo) : null)
+  const puedeSubir = esAdmin && equipo.estado !== 'pendiente' && equipo.estado !== 'rechazado' && equipo.ficha !== null
   return (
     <Seccion titulo="Foto">
       {equipo.tieneFoto ? (
@@ -228,7 +340,14 @@ function FotoEquipo({ equipo }: { equipo: Equipo }) {
           className="w-full max-w-80 rounded-md"
         />
       ) : (
-        <p className="text-secundario">El técnico todavía no ha subido una foto de este equipo.</p>
+        <p className="text-secundario">
+          {esAdmin ? 'Este equipo todavía no tiene foto.' : 'El técnico todavía no ha subido una foto de este equipo.'}
+        </p>
+      )}
+      {puedeSubir && (
+        <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/foto`} className="mt-3">
+          {equipo.tieneFoto ? 'Cambiar foto' : 'Agregar foto'}
+        </EnlaceBoton>
       )}
     </Seccion>
   )

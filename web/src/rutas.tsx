@@ -5,6 +5,16 @@ import { PaginaEntrar } from './paginas/Entrar.tsx'
 import { PaginaEquipos } from './paginas/Equipos.tsx'
 import { PaginaFichaEquipo } from './paginas/FichaEquipo.tsx'
 import { PaginaInvitacion } from './paginas/Invitacion.tsx'
+import {
+  PaginaAbrirServicio,
+  PaginaConfirmarEquipo,
+  PaginaDarDeBaja,
+  PaginaRechazarEquipo,
+} from './paginas/acciones/AccionesDeUnTexto.tsx'
+import { PaginaParteInterna } from './paginas/acciones/ParteInterna.tsx'
+import { PaginaRegistrarEquipo } from './paginas/acciones/RegistrarEquipo.tsx'
+import { PaginaRegistrarEtapa } from './paginas/acciones/RegistrarEtapa.tsx'
+import { PaginaSubirEvidencia, PaginaSubirFoto } from './paginas/acciones/SubirArchivos.tsx'
 import { RutaProtegida } from './sesion/RutaProtegida.tsx'
 import { SoloSinSesion } from './sesion/SoloSinSesion.tsx'
 import { INICIO } from './sesion/volver.ts'
@@ -30,8 +40,20 @@ export const rutas: RouteObject[] = [
             children: [
               { index: true, element: <Navigate to={INICIO} replace /> },
               { path: 'equipos', element: <PaginaEquipos /> },
+              // Los equipos que registró un cliente y esperan la revisión del técnico.
+              { path: 'revision', element: <PaginaEquipos porRevisar /> },
+              { path: 'equipos/nuevo', element: <PaginaRegistrarEquipo /> },
               // La ruta que abre el QR de la etiqueta de activo: {App:UrlFrontend}/equipos/{código}.
               { path: 'equipos/:codigo', element: <PaginaFichaEquipo /> },
+              // Acciones sobre un equipo: cada una en su página, para que funcionen igual en el celular.
+              { path: 'equipos/:codigo/confirmar', element: <PaginaConfirmarEquipo /> },
+              { path: 'equipos/:codigo/rechazar', element: <PaginaRechazarEquipo /> },
+              { path: 'equipos/:codigo/baja', element: <PaginaDarDeBaja /> },
+              { path: 'equipos/:codigo/foto', element: <PaginaSubirFoto /> },
+              { path: 'equipos/:codigo/servicio', element: <PaginaAbrirServicio /> },
+              { path: 'equipos/:codigo/servicio/etapa', element: <PaginaRegistrarEtapa /> },
+              { path: 'equipos/:codigo/servicios/:servicioId/evidencia', element: <PaginaSubirEvidencia /> },
+              { path: 'equipos/:codigo/eventos/:eventoId/interno', element: <PaginaParteInterna /> },
             ],
           },
         ],

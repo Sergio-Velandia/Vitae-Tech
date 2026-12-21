@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Usuario } from '../api/tipos.ts'
-import { archivo, conSesion, json, usuarioCliente, type PeticionSimulada } from '../pruebas/apiSimulada.ts'
+import { archivo, conSesion, json, usuarioAdmin, usuarioCliente, type PeticionSimulada } from '../pruebas/apiSimulada.ts'
 import {
   equipoDePrueba,
   historialDePrueba,
@@ -274,7 +274,8 @@ describe('ficha del equipo', () => {
   })
 
   // La parte interna (notas, precio, minutos) solo la ve el admin y vive en rutas /interno. La API ya la deja fuera de
-  // estas respuestas; esta prueba asegura que la ficha tampoco la pide ni pinta campos que no conoce, aunque llegaran.
+  // las demás respuestas; estas pruebas aseguran que la ficha no pinta campos que no conoce aunque llegaran, que el
+  // cliente nunca pide /interno y que el admin la ve solo en su recuadro.
   describe('campos internos', () => {
     const CENTINELA = 'CENTINELA-INTERNO'
     const interno = { notas: `${CENTINELA} notas`, precio: 987_654_321, minutos: 4_321, notasInternas: CENTINELA, parteInterna: { notas: CENTINELA } }
@@ -290,24 +291,80 @@ describe('ficha del equipo', () => {
       cambio: evento.cambio && { ...evento.cambio, ...interno },
     }))
 
-    it.each<[string, Usuario]>([
-      ['el cliente', usuarioCliente],
-      ['el admin (su parte interna llega en el bloque 5, en otra vista)', { ...usuarioCliente, rol: 'admin' }],
-    ])('%s nunca los ve en la ficha ni se piden', async (_, usuario) => {
-      const api = apiDeLaFicha({
+    /** La parte interna real del servicio en curso (e5), como la devuelve /interno. */
+    const parteDelServicio = {
+      id: 'pi1',
+      eventoId: 'e5',
+      tipoEvento: 'servicio',
+      fechaEvento: '2026-12-10T15:00:00+00:00',
+      numeroOrden: 2,
+      version: 1,
+      notas: 'Nota del técnico',
+      precio: 180_000,
+      minutosInvertidos: 90,
+      motivoCambio: null,
+      fecha: '2026-12-10T16:00:00+00:00',
+      autorId: usuarioAdmin.id,
+      autorNombre: usuarioAdmin.nombre,
+    }
+
+    function apiConCentinelas(usuario: Usuario) {
+      return apiDeLaFicha({
         'GET /api/auth/me': () => json(usuario),
         [RUTA_EQUIPO]: () => json({ ...equipoDePrueba, ...interno, ficha: { ...equipoDePrueba.ficha, ...interno } }),
         [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json(pagina(historialConCentinelas)),
+        [`GET /api/equipos/${ID_EQUIPO}/interno`]: () => json(pagina([parteDelServicio])),
       })
-      const { usuario: persona } = await abrirFicha()
-      await persona.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
+    }
+
+    async function abrirTodo() {
+      const { usuario } = await abrirFicha()
+      await usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
       await screen.findByRole('img', { name: /Foto del equipo/ })
+    }
+
+    const PROHIBIDOS = [CENTINELA, '987654321', '987.654.321', '4321']
+
+    it('el cliente nunca los ve en la ficha ni pide la parte interna', async () => {
+      const api = apiConCentinelas(usuarioCliente)
+      await abrirTodo()
 
       const texto = document.body.textContent ?? ''
-      for (const prohibido of [CENTINELA, '987654321', '987.654.321', '4321', 'Precio', 'Minutos', 'Notas']) {
+      for (const prohibido of [...PROHIBIDOS, 'Precio', 'Minutos', 'Notas', 'Parte interna', '180.000']) {
         expect(texto).not.toContain(prohibido)
       }
       expect(api.peticiones.filter((p) => p.ruta.includes('/interno'))).toEqual([])
+    })
+
+    it('el admin ve su parte interna solo en el recuadro "Solo la ves tú", y nunca los campos que la ficha no conoce', async () => {
+      const api = apiConCentinelas(usuarioAdmin)
+      await abrirTodo()
+
+      const recuadro = await screen.findByRole('region', { name: 'Parte interna de Servicio N.º 000002' })
+      expect(within(recuadro).getByText('Parte interna. Solo la ves tú.')).toBeTruthy()
+      expect(within(recuadro).getByText('$ 180.000')).toBeTruthy()
+      expect(within(recuadro).getByText('90 minutos (1 h 30 min)')).toBeTruthy()
+      expect(within(recuadro).getByText('Nota del técnico')).toBeTruthy()
+      expect(within(recuadro).getByRole('link', { name: 'Editar parte interna' }).getAttribute('href')).toBe(
+        '/equipos/VT-PRUE0001/eventos/e5/interno',
+      )
+      // El servicio entregado no tiene parte interna: ofrece agregarla.
+      expect(screen.getByRole('region', { name: 'Parte interna de Servicio N.º 000001' }).textContent).toContain(
+        'Agregar parte interna',
+      )
+
+      // Fuera de los recuadros no queda nada interno, y los centinelas no aparecen en ningún lado.
+      const copia = document.body.cloneNode(true) as HTMLElement
+      for (const caja of copia.querySelectorAll('[aria-label^="Parte interna de"]')) caja.remove()
+      const fuera = copia.textContent ?? ''
+      for (const prohibido of [...PROHIBIDOS, 'Precio', 'Minutos', 'Notas', '180.000', 'Nota del técnico']) {
+        expect(fuera).not.toContain(prohibido)
+      }
+      for (const prohibido of PROHIBIDOS) expect(document.body.textContent).not.toContain(prohibido)
+      // Una sola ruta interna: la de todo el equipo, nunca la de un evento suelto.
+      expect([...new Set(api.peticiones.filter((p) => p.ruta.includes('/interno')).map((p) => p.ruta))]).toEqual([
+        `/api/equipos/${ID_EQUIPO}/interno`,
+      ])
     })
   })
 })

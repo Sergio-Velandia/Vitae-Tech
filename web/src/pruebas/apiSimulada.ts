@@ -9,6 +9,8 @@ export interface PeticionSimulada {
   /** La consulta (?pagina=2&buscar=...). Las rutas se simulan sin ella. */
   parametros: URLSearchParams
   cuerpo: unknown
+  /** El cuerpo multipart (evidencias y foto), si lo hubo. */
+  datos: FormData | undefined
   cabeceras: Headers
   credenciales: RequestCredentials | undefined
 }
@@ -45,6 +47,14 @@ export const usuarioCliente: Usuario = {
   empresas: [{ id: '0b8a1f7e-0000-4000-8000-0000000000e1', nombre: 'Papelería de Prueba', tipo: 'empresa' }],
 }
 
+export const usuarioAdmin: Usuario = {
+  id: '0b8a1f7e-0000-4000-8000-000000000002',
+  nombre: 'Técnico de Prueba',
+  correo: 'tecnico@ejemplo.test',
+  rol: 'admin',
+  empresas: [],
+}
+
 export function simularApi(manejadores: Record<string, Manejador>) {
   const peticiones: PeticionSimulada[] = []
   const fetchFalso = vi.fn<typeof fetch>(async (entrada, init = {}) => {
@@ -56,6 +66,7 @@ export function simularApi(manejadores: Record<string, Manejador>) {
       ruta: url.pathname,
       parametros: url.searchParams,
       cuerpo: texto ? JSON.parse(texto) : undefined,
+      datos: init.body instanceof FormData ? init.body : undefined,
       cabeceras: new Headers(init.headers),
       credenciales: init.credentials,
     }

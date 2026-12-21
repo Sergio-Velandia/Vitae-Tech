@@ -82,6 +82,14 @@ export const NOMBRE_ETAPA: Record<Etapa, string> = {
   entrega: 'Entrega',
 }
 
+/** La etapa que sigue y el texto del botón que la registra. La última se llama Entrega, nunca "alta". */
+export const SIGUIENTE_ETAPA: Record<Etapa, { etapa: Exclude<Etapa, 'ingreso'>; boton: string } | null> = {
+  ingreso: { etapa: 'diagnostico', boton: 'Registrar diagnóstico' },
+  diagnostico: { etapa: 'tratamiento', boton: 'Registrar tratamiento' },
+  tratamiento: { etapa: 'entrega', boton: 'Registrar entrega' },
+  entrega: null,
+}
+
 export const NOMBRE_EVIDENCIA: Record<TipoEvidencia, string> = {
   resultado_herramienta: 'Resultado de herramienta',
   foto: 'Foto',
@@ -154,4 +162,22 @@ export function valorCampo(clave: string, valor: unknown): string {
   }
   if (clave === 'estadoFisico' && valor in NOMBRE_ESTADO_FISICO) return NOMBRE_ESTADO_FISICO[valor as EstadoFisico]
   return valor
+}
+
+/** "$ 180.000": pesos colombianos sin decimales. */
+export const pesos = (valor: number) => `$ ${valor.toLocaleString('es-CO', { maximumFractionDigits: 0 })}`
+
+/** "90 minutos (1 h 30 min)". */
+export function duracion(minutos: number): string {
+  const texto = minutos === 1 ? '1 minuto' : `${minutos.toLocaleString('es-CO')} minutos`
+  if (minutos < 60) return texto
+  const horas = Math.floor(minutos / 60)
+  const resto = minutos % 60
+  return `${texto} (${horas} h${resto ? ` ${resto} min` : ''})`
+}
+
+/** Un precio escrito por una persona ("180.000", "$ 180 000") como número; null si no es un entero. */
+export function leerPesos(texto: string): number | null {
+  const limpio = texto.replace(/[$\s.]/g, '')
+  return /^\d+$/.test(limpio) ? Number(limpio) : null
 }

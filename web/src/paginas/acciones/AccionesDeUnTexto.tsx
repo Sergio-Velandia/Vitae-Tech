@@ -1,0 +1,166 @@
+// Las acciones que piden un solo texto: confirmar o rechazar un equipo pendiente, darlo de baja y abrir un servicio.
+import { useNavigate } from 'react-router'
+import { abrirServicio, confirmarEquipo, darDeBaja, rechazarEquipo, rutaFicha } from '../../api/equipos.ts'
+import type { Equipo } from '../../api/tipos.ts'
+import { AreaTexto } from '../../componentes/Controles.tsx'
+import { Formulario } from '../../componentes/Formulario.tsx'
+import { useFormulario } from '../../utilidades/useFormulario.ts'
+import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
+
+interface Accion {
+  titulo: string
+  soloAdmin: boolean
+  noDisponible: (equipo: Equipo) => string | null
+  /** Lo que se explica antes del campo. */
+  explicacion: (equipo: Equipo) => string
+  campo: { nombre: 'motivo' | 'loQueBuscaCliente'; etiqueta: string; pista: string; min: number; max: number; vacio: string }
+  enviar: (equipo: Equipo, texto: string) => Promise<unknown>
+  textoEnviar: string
+  textoOcupado: string
+  /** El aviso que muestra la ficha al volver. */
+  hecho: (equipo: Equipo) => string
+}
+
+function PaginaDeUnTexto({ accion }: { accion: Accion }) {
+  return (
+    <PaginaDeEquipo titulo={accion.titulo} soloAdmin={accion.soloAdmin} noDisponible={accion.noDisponible}>
+      {(equipo) => <FormularioDeUnTexto accion={accion} equipo={equipo} />}
+    </PaginaDeEquipo>
+  )
+}
+
+function FormularioDeUnTexto({ accion, equipo }: { accion: Accion; equipo: Equipo }) {
+  const navegar = useNavigate()
+  const { nombre, etiqueta, pista, min, max, vacio } = accion.campo
+  const formulario = useFormulario({
+    borrador: `${accion.titulo}:${equipo.id}`,
+    inicial: { [nombre]: '' } as Record<string, string>,
+    validar: (valores) => {
+      const texto = (valores[nombre] ?? '').trim()
+      if (!texto) return { [nombre]: vacio }
+      if (texto.length < min || texto.length > max) return { [nombre]: `Debe tener entre ${min} y ${max} caracteres.` }
+      return {}
+    },
+  })
+
+  async function enviar() {
+    const listo = await formulario.enviar((valores) => accion.enviar(equipo, (valores[nombre] ?? '').trim()).then(() => undefined))
+    if (listo) navegar(rutaFicha(equipo), { state: { aviso: accion.hecho(equipo) } })
+  }
+
+  return (
+    <>
+      <p className="mt-6 max-w-prose">{accion.explicacion(equipo)}</p>
+      <Formulario
+        formulario={formulario}
+        alEnviar={enviar}
+        textoEnviar={accion.textoEnviar}
+        textoOcupado={accion.textoOcupado}
+        cancelar={rutaFicha(equipo)}
+      >
+        <AreaTexto {...formulario.campo(nombre)} etiqueta={etiqueta} pista={pista} maxLength={max} rows={5} />
+      </Formulario>
+    </>
+  )
+}
+
+const LO_QUE_BUSCA = {
+  nombre: 'loQueBuscaCliente',
+  etiqueta: 'Lo que busca el cliente',
+  pista: 'Con sus palabras: qué falla o qué necesita. Queda en la orden de servicio.',
+  min: 5,
+  max: 4000,
+  vacio: 'Escribe lo que busca el cliente.',
+} as const
+
+const MOTIVO = {
+  nombre: 'motivo',
+  etiqueta: 'Motivo',
+  pista: 'Queda en la línea de vida del equipo y lo ve el cliente.',
+  min: 5,
+  max: 500,
+  vacio: 'Escribe el motivo.',
+} as const
+
+const noPendiente = (equipo: Equipo) =>
+  equipo.estado === 'pendiente' ? null : 'Este equipo ya no está pendiente de revisión: alguien lo revisó antes.'
+
+export function PaginaConfirmarEquipo() {
+  return (
+    <PaginaDeUnTexto
+      accion={{
+        titulo: 'Confirmar equipo',
+        soloAdmin: true,
+        noDisponible: noPendiente,
+        explicacion: () =>
+          'Al confirmarlo, el equipo queda activo y se abre su primer servicio en Ingreso. Revisa antes sus datos en la ficha.',
+        campo: LO_QUE_BUSCA,
+        enviar: (equipo, texto) => confirmarEquipo(equipo, texto),
+        textoEnviar: 'Confirmar equipo',
+        textoOcupado: 'Confirmando…',
+        hecho: () => 'Confirmaste el equipo. Su primer servicio quedó abierto en Ingreso.',
+      }}
+    />
+  )
+}
+
+export function PaginaRechazarEquipo() {
+  return (
+    <PaginaDeUnTexto
+      accion={{
+        titulo: 'Rechazar registro',
+        soloAdmin: true,
+        noDisponible: noPendiente,
+        explicacion: () =>
+          'El equipo queda rechazado: no se borra y el cliente ve el motivo en su línea de vida. Si fue un error de datos, mejor confírmalo y corrígelo.',
+        campo: MOTIVO,
+        enviar: (equipo, texto) => rechazarEquipo(equipo, texto),
+        textoEnviar: 'Rechazar registro',
+        textoOcupado: 'Rechazando…',
+        hecho: () => 'Rechazaste el registro del equipo.',
+      }}
+    />
+  )
+}
+
+export function PaginaDarDeBaja() {
+  return (
+    <PaginaDeUnTexto
+      accion={{
+        titulo: 'Dar de baja',
+        soloAdmin: false,
+        noDisponible: (equipo) =>
+          equipo.estado === 'activo' || equipo.estado === 'pendiente'
+            ? null
+            : equipo.estado === 'de_baja'
+              ? 'Este equipo ya está de baja.'
+              : 'Un equipo rechazado no se da de baja.',
+        explicacion: () =>
+          'El equipo no se borra: queda de baja con toda su línea de vida y se puede seguir consultando. Esto no se deshace desde la app.',
+        campo: MOTIVO,
+        enviar: (equipo, texto) => darDeBaja(equipo, texto),
+        textoEnviar: 'Dar de baja',
+        textoOcupado: 'Dando de baja…',
+        hecho: () => 'El equipo quedó de baja.',
+      }}
+    />
+  )
+}
+
+export function PaginaAbrirServicio() {
+  return (
+    <PaginaDeUnTexto
+      accion={{
+        titulo: 'Abrir servicio',
+        soloAdmin: true,
+        noDisponible: (equipo) => (equipo.estado === 'activo' ? null : 'Solo se abre un servicio en un equipo activo.'),
+        explicacion: () => 'El servicio empieza en Ingreso y recibe su número de orden.',
+        campo: LO_QUE_BUSCA,
+        enviar: (equipo, texto) => abrirServicio(equipo, texto),
+        textoEnviar: 'Abrir servicio',
+        textoOcupado: 'Abriendo…',
+        hecho: () => 'Abriste el servicio en Ingreso. Ya puedes imprimir la orden para que el cliente la firme.',
+      }}
+    />
+  )
+}

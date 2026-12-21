@@ -49,6 +49,18 @@ function Contenido({ children, className }: { children: ReactNode; className: st
   )
 }
 
+function EnlaceMenu({ a, children }: { a: string; children: string }) {
+  return (
+    <NavLink
+      to={a}
+      end
+      className="inline-flex min-h-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
+    >
+      {children}
+    </NavLink>
+  )
+}
+
 /** Páginas sin sesión: iniciar sesión y definir la contraseña de una invitación. */
 export function MarcoPublico() {
   return (
@@ -94,13 +106,9 @@ export function MarcoApp() {
       <header className="border-b border-borde/40 bg-panel">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6">
           <Marca />
-          <nav aria-label="Principal" className="order-last w-full sm:order-none sm:w-auto">
-            <NavLink
-              to="/equipos"
-              className="inline-flex min-h-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
-            >
-              Equipos
-            </NavLink>
+          <nav aria-label="Principal" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
+            <EnlaceMenu a="/equipos">Equipos</EnlaceMenu>
+            {usuario.rol === 'admin' && <EnlaceMenu a="/revision">Por revisar</EnlaceMenu>}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-secundario md:inline">{usuario.nombre}</span>

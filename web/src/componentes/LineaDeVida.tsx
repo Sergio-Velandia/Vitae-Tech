@@ -1,11 +1,20 @@
 // La línea de vida del equipo: todos sus eventos en el tiempo (alta, servicios, cambios de componente, correcciones,
 // baja). Las etapas de un servicio (Ingreso, Diagnóstico, Tratamiento, Entrega) son otro nivel: solo el servicio en
 // curso las despliega; los entregados las muestran si la persona lo pide.
-import { useId, useState, type ReactNode } from 'react'
+import { createContext, use, useEffect, useId, useState, type ReactNode } from 'react'
 import { SesionTerminada } from '../api/errores.ts'
-import { pedirArchivo } from '../api/cliente.ts'
-import { obtenerHistorial, rutaEvidencia, TAMANO_HISTORIAL } from '../api/equipos.ts'
-import type { CambioComponente, Correccion, EventoHistorial, Evidencia, ListaPaginada, Servicio } from '../api/tipos.ts'
+import { pedir, pedirArchivo } from '../api/cliente.ts'
+import { obtenerHistorial, rutaEvidencia, rutaPartesInternas, TAMANO_HISTORIAL } from '../api/equipos.ts'
+import type {
+  CambioComponente,
+  Correccion,
+  Equipo,
+  EventoHistorial,
+  Evidencia,
+  ListaPaginada,
+  ParteInterna,
+  Servicio,
+} from '../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import {
   ETAPAS,
@@ -21,14 +30,54 @@ import {
 import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
 import { useArchivo } from '../utilidades/useArchivo.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
+import { useUsuario } from '../sesion/contexto.ts'
+import { AccionesDeServicio } from './AccionesDeServicio.tsx'
 import { Aviso } from './Aviso.tsx'
 import { Boton } from './Boton.tsx'
 import { ImagenProtegida } from './ImagenProtegida.tsx'
+import { ParteInternaDelEvento } from './ParteInternaDelEvento.tsx'
 
-export function LineaDeVida({ equipoId }: { equipoId: string }) {
+interface Linea {
+  equipo: Equipo
+  esAdmin: boolean
+  /** Solo en la sesión del técnico: la parte interna vigente de cada evento. null mientras carga o si falló. */
+  partes: Map<string, ParteInterna> | null
+}
+
+const ContextoLinea = createContext<Linea | null>(null)
+const useLinea = () => use(ContextoLinea)!
+
+/**
+ * La parte interna de todos los eventos, en una sola petición. Solo la pide el técnico: en la sesión del cliente
+ * esta ruta nunca se llama (la prueba de centinelas lo comprueba).
+ */
+function usePartesInternas(equipoId: string, esAdmin: boolean) {
+  const [partes, setPartes] = useState<{ equipoId: string; mapa: Map<string, ParteInterna> } | 'error' | null>(null)
+  useEffect(() => {
+    if (!esAdmin) return
+    const control = new AbortController()
+    pedir<ListaPaginada<ParteInterna>>(rutaPartesInternas(equipoId), { senal: control.signal }).then(
+      (lista) => setPartes({ equipoId, mapa: new Map(lista.elementos.map((parte) => [parte.eventoId, parte])) }),
+      (fallo: unknown) => {
+        if (!control.signal.aborted && !(fallo instanceof SesionTerminada)) setPartes('error')
+      },
+    )
+    return () => control.abort()
+  }, [equipoId, esAdmin])
+  return partes
+}
+
+export function LineaDeVida({ equipo }: { equipo: Equipo }) {
+  const esAdmin = useUsuario().rol === 'admin'
   const [primera, reintentar] = useConsulta<ListaPaginada<EventoHistorial>>(
-    `/api/equipos/${equipoId}/historial?pagina=1&tamano=${TAMANO_HISTORIAL}`,
+    `/api/equipos/${equipo.id}/historial?pagina=1&tamano=${TAMANO_HISTORIAL}`,
   )
+  const partes = usePartesInternas(equipo.id, esAdmin)
+  const linea: Linea = {
+    equipo,
+    esAdmin,
+    partes: partes && partes !== 'error' && partes.equipoId === equipo.id ? partes.mapa : null,
+  }
 
   return (
     <section aria-labelledby="linea-de-vida" className="mt-12">
@@ -36,10 +85,19 @@ export function LineaDeVida({ equipoId }: { equipoId: string }) {
         Línea de vida
       </h2>
       <p className="mt-1 text-secundario">Todo lo que le ha pasado al equipo, del registro a hoy.</p>
+      {partes === 'error' && (
+        <div className="mt-3 max-w-prose">
+          <Aviso>No se cargó la parte interna de los eventos. Recarga la página para intentarlo de nuevo.</Aviso>
+        </div>
+      )}
       <div className="mt-6">
         {primera.estado === 'cargando' && <CargaEnPagina texto="Cargando la línea de vida" />}
         {primera.estado === 'error' && <ErrorEnPagina error={primera.error} alReintentar={reintentar} />}
-        {primera.estado === 'lista' && <Eventos equipoId={equipoId} primera={primera.datos} />}
+        {primera.estado === 'lista' && (
+          <ContextoLinea value={linea}>
+            <Eventos equipoId={equipo.id} primera={primera.datos} />
+          </ContextoLinea>
+        )}
       </div>
     </section>
   )
@@ -89,6 +147,14 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
   )
 }
 
+/** Una parte interna guardada en un evento que no es un servicio (se muestra solo si existe). */
+function ParteInternaDeOtroEvento({ evento }: { evento: EventoHistorial }) {
+  const { equipo, esAdmin, partes } = useLinea()
+  const parte = partes?.get(evento.id)
+  if (!esAdmin || evento.tipo === 'servicio' || !parte) return null
+  return <ParteInternaDelEvento equipo={equipo} eventoId={evento.id} evento={`el evento del ${fechaHora(evento.fecha)}`} parte={parte} />
+}
+
 function ElementoLinea({ evento, porId }: { evento: EventoHistorial; porId: Map<string, EventoHistorial> }) {
   const enCurso = evento.servicio !== null && !evento.servicio.entregado
   return (
@@ -102,6 +168,7 @@ function ElementoLinea({ evento, porId }: { evento: EventoHistorial; porId: Map<
           <time dateTime={evento.fecha}>{fechaHora(evento.fecha)}</time>. Lo registró {quien(evento.rolAutor)}.
         </p>
         <ContenidoEvento evento={evento} porId={porId} />
+        <ParteInternaDeOtroEvento evento={evento} />
       </article>
     </li>
   )
@@ -166,6 +233,7 @@ function Texto({ nombre, children }: { nombre: string; children: string | null |
 }
 
 function EventoServicio({ evento, servicio }: { evento: EventoHistorial; servicio: Servicio }) {
+  const { equipo, esAdmin, partes } = useLinea()
   const [abierto, setAbierto] = useState(false)
   const idEtapas = useId()
   const entrega = servicio.etapas.find((etapa) => etapa.etapa === 'entrega')
@@ -197,6 +265,15 @@ function EventoServicio({ evento, servicio }: { evento: EventoHistorial; servici
         </>
       ) : (
         <DetalleServicio servicio={servicio} />
+      )}
+      <AccionesDeServicio equipo={equipo} servicio={servicio} esAdmin={esAdmin} />
+      {esAdmin && partes && (
+        <ParteInternaDelEvento
+          equipo={equipo}
+          eventoId={evento.id}
+          evento={`Servicio N.º ${numeroOrden(servicio.numeroOrden)}`}
+          parte={partes.get(evento.id)}
+        />
       )}
     </>
   )

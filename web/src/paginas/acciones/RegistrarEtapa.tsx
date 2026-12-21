@@ -1,0 +1,378 @@
+// La etapa que sigue del servicio abierto: Diagnóstico, Tratamiento (con sus cambios de componente) o Entrega. Las
+// etapas solo avanzan; la API rechaza una fuera de orden.
+import { Plus, Trash2 } from 'lucide-react'
+import { useNavigate } from 'react-router'
+import { registrarEtapa, rutaFicha } from '../../api/equipos.ts'
+import type { CampoFicha, Equipo, Servicio } from '../../api/tipos.ts'
+import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
+import { Aviso } from '../../componentes/Aviso.tsx'
+import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
+import { Campo } from '../../componentes/Campo.tsx'
+import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
+import { Formulario } from '../../componentes/Formulario.tsx'
+import { NOMBRE_ALMACENAMIENTO, NOMBRE_ETAPA, nombreCampo, numeroOrden, SIGUIENTE_ETAPA } from '../../utilidades/formato.ts'
+import { idDeCampo, useFormulario, type Errores } from '../../utilidades/useFormulario.ts'
+import { useServicioAbierto } from '../../utilidades/useServicioAbierto.ts'
+import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
+
+const LARGO = 4000
+const MEDIO = 500
+const MAXIMO_CAMBIOS = 20
+
+export function PaginaRegistrarEtapa() {
+  return (
+    <PaginaDeEquipo
+      titulo="Servicio en curso"
+      soloAdmin
+      noDisponible={(equipo) => (equipo.estado === 'activo' ? null : 'Este equipo no está activo: no tiene un servicio en curso.')}
+    >
+      {(equipo) => <CargarServicio equipo={equipo} />}
+    </PaginaDeEquipo>
+  )
+}
+
+
+function CargarServicio({ equipo }: { equipo: Equipo }) {
+  const [carga, reintentar] = useServicioAbierto(equipo.id)
+
+  if (carga.estado === 'cargando') return <div className="mt-6"><CargaEnPagina texto="Buscando el servicio en curso" /></div>
+  if (carga.estado === 'error') {
+    return (
+      <div className="mt-6">
+        <ErrorEnPagina error={carga.error} alReintentar={reintentar} />
+      </div>
+    )
+  }
+  const servicio = carga.datos
+  const etapa = servicio ? SIGUIENTE_ETAPA[servicio.etapaActual]?.etapa : null
+  if (!servicio || !etapa) {
+    return (
+      <div className="mt-6 max-w-2xl space-y-4">
+        <Aviso tipo="informacion">Este equipo no tiene un servicio en curso. Ábrelo desde la ficha.</Aviso>
+        <EnlaceBoton a={rutaFicha(equipo)} variante="secundario">
+          Volver a la ficha
+        </EnlaceBoton>
+      </div>
+    )
+  }
+  return (
+    <>
+      <p className="mt-6 max-w-prose">
+        Servicio N.º {numeroOrden(servicio.numeroOrden)}, en la etapa {NOMBRE_ETAPA[servicio.etapaActual]}. Lo que busca
+        el cliente: {servicio.loQueBuscaCliente}
+      </p>
+      <h2 className="mt-8 text-2xl font-semibold">{NOMBRE_ETAPA[etapa]}</h2>
+      {etapa === 'diagnostico' && <FormularioDiagnostico equipo={equipo} servicio={servicio} />}
+      {etapa === 'tratamiento' && <FormularioTratamiento equipo={equipo} servicio={servicio} />}
+      {etapa === 'entrega' && <FormularioEntrega equipo={equipo} servicio={servicio} />}
+    </>
+  )
+}
+
+function textoObligatorio(valor: string, vacio: string, max = LARGO, min = 5): string | undefined {
+  const texto = valor.trim()
+  if (!texto) return vacio
+  if (texto.length < min || texto.length > max) return `Debe tener entre ${min} y ${max} caracteres.`
+  return undefined
+}
+
+const textoOpcional = (valor: string, max = LARGO) =>
+  valor.trim().length > max ? `Debe tener como máximo ${max} caracteres.` : undefined
+
+const opcional = (valor: string) => valor.trim() || null
+
+/** Al registrar una etapa, la ficha vuelve con el aviso y el servicio actualizado. */
+function useAlTerminar(equipo: Equipo) {
+  const navegar = useNavigate()
+  return (aviso: string) => navegar(rutaFicha(equipo), { state: { aviso } })
+}
+
+function FormularioDiagnostico({ equipo, servicio }: { equipo: Equipo; servicio: Servicio }) {
+  const terminar = useAlTerminar(equipo)
+  const formulario = useFormulario({
+    borrador: `etapa:${servicio.id}:diagnostico`,
+    inicial: { diagnostico: '', solucionPropuesta: '', observacion: '' },
+    secciones: ['diagnostico'],
+    validar: (v) => ({
+      diagnostico: textoObligatorio(v.diagnostico, 'Escribe el diagnóstico.'),
+      solucionPropuesta: textoObligatorio(v.solucionPropuesta, 'Escribe la solución que propones.'),
+      observacion: textoOpcional(v.observacion),
+    }),
+  })
+
+  async function enviar() {
+    const listo = await formulario.enviar(async (v) => {
+      await registrarEtapa(servicio, {
+        diagnostico: { diagnostico: v.diagnostico.trim(), solucionPropuesta: v.solucionPropuesta.trim(), observacion: opcional(v.observacion) },
+      })
+    })
+    if (listo) terminar('Registraste el diagnóstico. El servicio pasó a la etapa Diagnóstico.')
+  }
+
+  return (
+    <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Registrar diagnóstico" textoOcupado="Registrando…" cancelar={rutaFicha(equipo)}>
+      <AreaTexto {...formulario.campo('diagnostico')} etiqueta="Diagnóstico" pista="Qué encontraste. El cliente lo lee en la orden y en la ficha." maxLength={LARGO} />
+      <AreaTexto {...formulario.campo('solucionPropuesta')} etiqueta="Solución propuesta" maxLength={LARGO} />
+      <AreaTexto {...formulario.campo('observacion')} etiqueta="Observación" opcional maxLength={LARGO} rows={3} />
+    </Formulario>
+  )
+}
+
+function FormularioEntrega({ equipo, servicio }: { equipo: Equipo; servicio: Servicio }) {
+  const terminar = useAlTerminar(equipo)
+  const formulario = useFormulario({
+    borrador: `etapa:${servicio.id}:entrega`,
+    inicial: { observacion: '' },
+    secciones: ['entrega'],
+    validar: (v) => ({ observacion: textoOpcional(v.observacion) }),
+  })
+
+  async function enviar() {
+    const listo = await formulario.enviar(async (v) => {
+      await registrarEtapa(servicio, { entrega: { observacion: opcional(v.observacion) } })
+    })
+    if (listo) terminar(`Registraste la entrega. El servicio N.º ${numeroOrden(servicio.numeroOrden)} quedó cerrado.`)
+  }
+
+  return (
+    <>
+      <p className="mt-2 max-w-prose text-secundario">
+        Al registrar la entrega, el servicio se cierra y la orden sale con el sello ENTREGADO.
+      </p>
+      <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Registrar entrega" textoOcupado="Registrando…" cancelar={rutaFicha(equipo)}>
+        <AreaTexto
+          {...formulario.campo('observacion')}
+          etiqueta="Observación de la entrega"
+          pista="Por ejemplo, cómo queda el equipo o qué recomendaste."
+          opcional
+          maxLength={LARGO}
+        />
+      </Formulario>
+    </>
+  )
+}
+
+interface CambioBorrador {
+  clase: string
+  componente: string
+  antes: string
+  despues: string
+  campoFicha: string
+  valorFicha: string
+}
+
+const CAMBIO_VACIO: CambioBorrador = { clase: '', componente: '', antes: '', despues: '', campoFicha: '', valorFicha: '' }
+
+const CAMPOS_FICHA: readonly CampoFicha[] = [
+  'procesador',
+  'ram_gb',
+  'almacenamiento_tipo',
+  'almacenamiento_gb',
+  'sistema_operativo',
+  'version_so',
+  'placa_base',
+  'grafica',
+  'fuente',
+  'red',
+  'perifericos',
+  'software_principal',
+  'antivirus',
+]
+
+const NUMERICOS: Partial<Record<CampoFicha, [number, number]>> = { ram_gb: [1, 4096], almacenamiento_gb: [1, 1_000_000] }
+
+function validarCambio(cambio: CambioBorrador, i: number): Errores {
+  const errores: Errores = {}
+  const clave = (campo: string) => `cambios.${i}.${campo}`
+  if (!cambio.clase) errores[clave('clase')] = 'Elige si el cambio es de hardware o de software.'
+  errores[clave('componente')] = textoObligatorio(cambio.componente, 'Escribe qué componente cambió.', 200, 2)
+  if (!cambio.antes.trim() && !cambio.despues.trim()) errores[clave('antes')] = 'Escribe lo que había, lo que quedó o las dos cosas.'
+  else errores[clave('antes')] = textoOpcional(cambio.antes, MEDIO)
+  errores[clave('despues')] = textoOpcional(cambio.despues, MEDIO)
+  const campo = cambio.campoFicha as CampoFicha | ''
+  if (campo) {
+    const valor = cambio.valorFicha.trim()
+    const rango = NUMERICOS[campo]
+    if (!valor) errores[clave('valorFicha')] = 'Escribe cómo queda ese dato en la ficha.'
+    else if (rango && !(/^\d+$/.test(valor) && Number(valor) >= rango[0] && Number(valor) <= rango[1])) {
+      errores[clave('valorFicha')] = `Escribe un número entero entre ${rango[0]} y ${rango[1].toLocaleString('es-CO')}, en GB.`
+    } else errores[clave('valorFicha')] = textoOpcional(valor, MEDIO)
+  }
+  return errores
+}
+
+function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio: Servicio }) {
+  const terminar = useAlTerminar(equipo)
+  const formulario = useFormulario({
+    borrador: `etapa:${servicio.id}:tratamiento`,
+    inicial: { loQueSeHizo: '', motivo: '', observacion: '', cambios: [] as CambioBorrador[] },
+    secciones: ['tratamiento'],
+    validar: (v) => ({
+      loQueSeHizo: textoObligatorio(v.loQueSeHizo, 'Escribe lo que se hizo.'),
+      motivo: textoObligatorio(v.motivo, 'Escribe por qué se hizo.'),
+      observacion: textoOpcional(v.observacion),
+      ...Object.assign({}, ...v.cambios.map(validarCambio)),
+    }),
+  })
+  const cambios = formulario.valores.cambios
+
+  function cambiarCambio(i: number, campo: keyof CambioBorrador, valor: string) {
+    const nuevos = cambios.map((c, j) => (j === i ? { ...c, [campo]: valor, ...(campo === 'campoFicha' ? { valorFicha: '' } : {}) } : c))
+    formulario.cambiar('cambios', nuevos)
+    const clave = `cambios.${i}.${campo}`
+    if (formulario.errores[clave]) {
+      formulario.setErrores((e) => ({ ...e, [clave]: validarCambio(nuevos[i]!, i)[clave] }))
+    }
+  }
+
+  function agregar() {
+    formulario.cambiar('cambios', [...cambios, { ...CAMBIO_VACIO }])
+    // El foco va al primer control del cambio nuevo.
+    requestAnimationFrame(() => document.getElementById(`cambios-${cambios.length}-clase`)?.querySelector('input')?.focus())
+  }
+
+  function quitar(i: number) {
+    formulario.cambiar('cambios', cambios.filter((_, j) => j !== i))
+    // Los errores de los cambios se renumeran: se vuelven a calcular al enviar.
+    formulario.setErrores((e) => Object.fromEntries(Object.entries(e).filter(([clave]) => !clave.startsWith('cambios.'))))
+    document.getElementById('agregar-cambio')?.focus()
+  }
+
+  async function enviar() {
+    const listo = await formulario.enviar(async (v) => {
+      await registrarEtapa(servicio, {
+        tratamiento: {
+          loQueSeHizo: v.loQueSeHizo.trim(),
+          motivo: v.motivo.trim(),
+          observacion: opcional(v.observacion),
+          cambios: v.cambios.map((c) => ({
+            clase: c.clase,
+            componente: c.componente.trim(),
+            antes: opcional(c.antes),
+            despues: opcional(c.despues),
+            campoFicha: c.campoFicha || null,
+            valorFicha: c.campoFicha ? c.valorFicha.trim() : null,
+          })),
+        },
+      })
+    })
+    if (listo) {
+      terminar(avisoDeTratamiento(cambios.length))
+    }
+  }
+
+  return (
+    <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Registrar tratamiento" textoOcupado="Registrando…" cancelar={rutaFicha(equipo)}>
+      <AreaTexto {...formulario.campo('loQueSeHizo')} etiqueta="Lo que se hizo" maxLength={LARGO} />
+      <AreaTexto {...formulario.campo('motivo')} etiqueta="Por qué se hizo" maxLength={LARGO} />
+      <AreaTexto {...formulario.campo('observacion')} etiqueta="Observación" opcional maxLength={LARGO} rows={3} />
+
+      <fieldset className="space-y-4">
+        <legend className="text-xl font-semibold">Cambios de componente</legend>
+        <p className="text-secundario">
+          Si cambiaste una pieza o un programa, regístralo: queda en la línea de vida y puede actualizar la ficha.
+        </p>
+        {cambios.map((cambio, i) => (
+          <FormularioCambio
+            key={i}
+            numero={i}
+            cambio={cambio}
+            errores={formulario.errores}
+            alCambiar={(campo, valor) => cambiarCambio(i, campo, valor)}
+            alQuitar={() => quitar(i)}
+          />
+        ))}
+        {cambios.length < MAXIMO_CAMBIOS ? (
+          <Boton id="agregar-cambio" variante="secundario" onClick={agregar}>
+            <Plus aria-hidden className="size-5" />
+            Agregar cambio de componente
+          </Boton>
+        ) : (
+          <p className="text-secundario">Llegaste al máximo de {MAXIMO_CAMBIOS} cambios en un tratamiento.</p>
+        )}
+      </fieldset>
+    </Formulario>
+  )
+}
+
+function avisoDeTratamiento(cantidad: number): string {
+  if (cantidad === 0) return 'Registraste el tratamiento. El servicio pasó a la etapa Tratamiento.'
+  return cantidad === 1
+    ? 'Registraste el tratamiento con un cambio de componente. El servicio pasó a la etapa Tratamiento.'
+    : `Registraste el tratamiento con ${cantidad} cambios de componente. El servicio pasó a la etapa Tratamiento.`
+}
+
+interface PropsCambio {
+  numero: number
+  cambio: CambioBorrador
+  errores: Errores
+  alCambiar: (campo: keyof CambioBorrador, valor: string) => void
+  alQuitar: () => void
+}
+
+function FormularioCambio({ numero, cambio, errores, alCambiar, alQuitar }: PropsCambio) {
+  const id = (campo: string) => idDeCampo(`cambios.${numero}.${campo}`)
+  const error = (campo: string) => errores[`cambios.${numero}.${campo}`]
+  const campoFicha = cambio.campoFicha as CampoFicha | ''
+  return (
+    <section aria-label={`Cambio ${numero + 1}`} className="space-y-4 rounded-md border border-borde/60 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Cambio {numero + 1}</h3>
+        <Boton variante="secundario" onClick={alQuitar} aria-label={`Quitar el cambio ${numero + 1}`}>
+          <Trash2 aria-hidden className="size-5" />
+          Quitar
+        </Boton>
+      </div>
+      <Opciones
+        id={id('clase')}
+        etiqueta="Clase"
+        valor={cambio.clase}
+        alCambiar={(v) => alCambiar('clase', v)}
+        error={error('clase')}
+        opciones={[
+          { valor: 'hardware', texto: 'Hardware' },
+          { valor: 'software', texto: 'Software' },
+        ]}
+      />
+      <Campo id={id('componente')} etiqueta="Componente" pista="Por ejemplo, memoria RAM o sistema operativo." valor={cambio.componente} alCambiar={(v) => alCambiar('componente', v)} error={error('componente')} maxLength={200} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo id={id('antes')} etiqueta="Lo que había" valor={cambio.antes} alCambiar={(v) => alCambiar('antes', v)} error={error('antes')} maxLength={MEDIO} />
+        <Campo id={id('despues')} etiqueta="Lo que quedó" valor={cambio.despues} alCambiar={(v) => alCambiar('despues', v)} error={error('despues')} maxLength={MEDIO} />
+      </div>
+      <Seleccion
+        id={id('campoFicha')}
+        etiqueta="Actualizar la ficha"
+        opcional
+        pista="Si el cambio modifica un dato de la ficha técnica, elige cuál."
+        valor={cambio.campoFicha}
+        alCambiar={(v) => alCambiar('campoFicha', v)}
+        vacia="No cambia la ficha"
+        opciones={CAMPOS_FICHA.map((c) => ({ valor: c, texto: nombreCampo(c) }))}
+        error={error('campoFicha')}
+      />
+      {campoFicha === 'almacenamiento_tipo' && (
+        <Seleccion
+          id={id('valorFicha')}
+          etiqueta="Tipo de almacenamiento nuevo"
+          valor={cambio.valorFicha}
+          alCambiar={(v) => alCambiar('valorFicha', v)}
+          vacia="Elige el tipo"
+          opciones={Object.entries(NOMBRE_ALMACENAMIENTO).map(([valor, texto]) => ({ valor, texto }))}
+          error={error('valorFicha')}
+        />
+      )}
+      {campoFicha && campoFicha !== 'almacenamiento_tipo' && (
+        <Campo
+          id={id('valorFicha')}
+          etiqueta={`${nombreCampo(campoFicha)} en la ficha`}
+          pista={NUMERICOS[campoFicha] ? 'En GB, solo el número.' : undefined}
+          inputMode={NUMERICOS[campoFicha] ? 'numeric' : undefined}
+          valor={cambio.valorFicha}
+          alCambiar={(v) => alCambiar('valorFicha', v)}
+          error={error('valorFicha')}
+          maxLength={MEDIO}
+        />
+      )}
+    </section>
+  )
+}
