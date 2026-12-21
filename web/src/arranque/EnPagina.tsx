@@ -66,3 +66,35 @@ export function EquipoNoEncontrado({ codigo }: { codigo: string }) {
     </RecuadroArranque>
   )
 }
+
+/**
+ * Un formulario no se pudo enviar por el sistema (sin conexión o error del servidor). Lo escrito sigue en el formulario
+ * y en el borrador de la pestaña.
+ */
+export function FalloAlEnviar({ fallo, alCerrar }: { fallo: 'sin-conexion' | 'sistema' | null; alCerrar: () => void }) {
+  if (!fallo) return null
+  return (
+    <RecuadroArranque
+      nivel={2}
+      rol="alert"
+      titulo={fallo === 'sin-conexion' ? 'Sin conexión con el servidor' : 'El sistema tuvo un error'}
+      acciones={<BotonArranque alPulsar={alCerrar}>Entendido</BotonArranque>}
+    >
+      <p>
+        {fallo === 'sin-conexion'
+          ? 'No hubo respuesta del servidor y no se guardó nada. Revisa tu conexión y vuelve a enviar: lo que escribiste sigue ahí.'
+          : 'No se guardó por una falla del sistema. Lo que escribiste sigue ahí; vuelve a enviar en un momento.'}
+      </p>
+    </RecuadroArranque>
+  )
+}
+
+/** Una página del técnico abierta con una cuenta de cliente. No dice qué habría: igual que una página que no existe. */
+export function PaginaSoloDelTecnico() {
+  useTitulo('Página no encontrada')
+  return (
+    <RecuadroArranque titulo="Esta página no existe" acciones={<EnlaceArranque a="/equipos">Ir a la lista de equipos</EnlaceArranque>}>
+      <p>Revisa la dirección o vuelve a la lista de equipos.</p>
+    </RecuadroArranque>
+  )
+}

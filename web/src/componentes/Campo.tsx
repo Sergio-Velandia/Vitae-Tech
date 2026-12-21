@@ -12,27 +12,29 @@ interface PropsCampo extends AtributosInput {
   alSalir?: () => void
   error?: string | undefined
   pista?: string
-  tipo?: 'text' | 'email' | 'password'
+  tipo?: 'text' | 'email' | 'password' | 'date'
+  /** Muestra "(opcional)" junto a la etiqueta. */
+  opcional?: boolean
   ref?: Ref<HTMLInputElement>
 }
 
-const CLASES_INPUT =
+export const CLASES_INPUT =
   'block min-h-12 w-full rounded-md border bg-panel px-3 text-base text-texto placeholder:text-secundario'
 
 /**
  * Campo de formulario con etiqueta visible. El error va con icono, texto y borde en los colores de la base (el rojo
  * es solo del N.º de la orden), ligado al campo con aria-describedby y anunciado con aria-live.
  */
-export function Campo({ id, etiqueta, valor, alCambiar, alSalir, error, pista, tipo = 'text', ref, ...resto }: PropsCampo) {
+export function Campo({ id, etiqueta, valor, alCambiar, alSalir, error, pista, tipo = 'text', opcional, ref, ...resto }: PropsCampo) {
   const idPista = `${id}-pista`
   const idError = `${id}-error`
   const describe = [pista ? idPista : null, idError].filter(Boolean).join(' ')
 
   return (
     <div>
-      <label htmlFor={id} className="block font-semibold">
+      <Etiqueta para={id} opcional={opcional}>
         {etiqueta}
-      </label>
+      </Etiqueta>
       {pista && (
         <p id={idPista} className="text-sm text-secundario">
           {pista}
@@ -55,7 +57,18 @@ export function Campo({ id, etiqueta, valor, alCambiar, alSalir, error, pista, t
   )
 }
 
-function MensajeDeCampo({ id, error }: { id: string; error: string | undefined }) {
+/** Etiqueta visible de un campo; los opcionales lo dicen, para no marcar con asterisco los obligatorios. */
+export function Etiqueta({ para, opcional, children }: { para: string; opcional?: boolean | undefined; children: string }) {
+  return (
+    <label htmlFor={para} className="block font-semibold">
+      {children}
+      {opcional && <span className="font-normal text-secundario"> (opcional)</span>}
+    </label>
+  )
+}
+
+/** El error de un campo: icono y texto, anunciado al aparecer. */
+export function MensajeDeCampo({ id, error }: { id: string; error: string | undefined }) {
   return (
     <p id={id} aria-live="polite" className="mt-1.5 flex min-h-0 gap-1.5 text-sm empty:mt-0">
       {error && (
@@ -71,7 +84,7 @@ function MensajeDeCampo({ id, error }: { id: string; error: string | undefined }
 /** Campo de contraseña con un botón para verla mientras se escribe (útil en el celular). */
 export function CampoContrasena(props: Omit<PropsCampo, 'tipo'>) {
   const [visible, setVisible] = useState(false)
-  const { id, etiqueta, valor, alCambiar, alSalir, error, pista, ref, ...resto } = props
+  const { id, etiqueta, valor, alCambiar, alSalir, error, pista, opcional: _opcional, ref, ...resto } = props
   const idPista = `${id}-pista`
   const idError = `${id}-error`
   const describe = [pista ? idPista : null, idError].filter(Boolean).join(' ')

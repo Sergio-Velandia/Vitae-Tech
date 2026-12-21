@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cerrarSesion, escucharFinDeSesion, iniciarSesion, obtenerUsuario, renovarSesion } from '../api/cliente.ts'
 import { ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
+import { borrarBorradores } from '../utilidades/borrador.ts'
 import { Contexto, type EstadoSesion } from './contexto.ts'
 
 function estadoPorError(error: unknown): EstadoSesion {
@@ -43,6 +44,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   const salir = useCallback(async () => {
     await cerrarSesion()
+    borrarBorradores()
     setEstado({ tipo: 'anonima', terminada: false })
   }, [])
 

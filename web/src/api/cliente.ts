@@ -122,11 +122,14 @@ export interface OpcionesPedido {
 function conToken(ruta: string, opciones: OpcionesPedido, acepta: string): Promise<Response> {
   const cabeceras: Record<string, string> = { Accept: acepta }
   if (token) cabeceras.Authorization = `Bearer ${token.valor}`
-  if (opciones.cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
+  // Un archivo va en multipart: el navegador pone el Content-Type con su separador.
+  const esFormulario = opciones.cuerpo instanceof FormData
+  if (opciones.cuerpo !== undefined && !esFormulario) cabeceras['Content-Type'] = 'application/json'
   return enviar(ruta, {
     method: opciones.metodo ?? 'GET',
     headers: cabeceras,
-    body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+    body:
+      opciones.cuerpo === undefined ? undefined : esFormulario ? (opciones.cuerpo as FormData) : JSON.stringify(opciones.cuerpo),
     signal: opciones.senal,
   })
 }

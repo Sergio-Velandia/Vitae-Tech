@@ -161,3 +161,39 @@ export interface EventoHistorial {
   cambio: CambioComponente | null
   correccion: Correccion | null
 }
+
+/** GET /api/empresas (solo admin). */
+export interface Empresa {
+  id: string
+  nombre: string
+  tipo: TipoEmpresa
+  activa: boolean
+}
+
+/** Una versión de la parte interna de un evento. Solo admin: el cliente nunca la pide ni la ve. */
+export interface ParteInterna {
+  id: string
+  eventoId: string
+  version: number
+  notas: string | null
+  precio: number | null
+  minutosInvertidos: number | null
+  motivoCambio: string | null
+  fecha: string
+}
+
+/** Campos de la ficha que un cambio de componente puede actualizar (snake_case, como los envía la API). */
+export type CampoFicha =
+  | 'procesador'
+  | 'ram_gb'
+  | 'almacenamiento_tipo'
+  | 'almacenamiento_gb'
+  | 'sistema_operativo'
+  | 'version_so'
+  | 'placa_base'
+  | 'grafica'
+  | 'fuente'
+  | 'red'
+  | 'perifericos'
+  | 'software_principal'
+  | 'antivirus'
