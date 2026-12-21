@@ -698,3 +698,45 @@ Aprobado por el dueño:
 - **Pendiente para el bloque 6:** al cerrar sesión desde una página que no es la lista, el inicio de sesión guarda
   esa página para volver a ella (`?volver=`), igual que cuando la sesión vence. No es un riesgo (la otra persona
   vería "no encontrado"), pero se revisará en la crítica.
+
+## 2026-12-20: plan del bloque 5b (correcciones y administración)
+
+Aprobado por el dueño, sin cambios previstos en la API ni dependencias nuevas:
+
+- **Correcciones, solo el técnico, cada una en su página y con motivo:** datos del equipo (identificación y ficha, con
+  los mismos pasos del alta), el texto y la fecha de una etapa registrada, y un cambio de componente (componente, lo
+  que había y lo que quedó). Antes de enviar, un paso "Revisa la corrección" muestra solo lo que cambia; si nada
+  cambia, no se envía.
+- **Resaltar lo que cambió**, palabra por palabra y sin librerías, en la línea de vida y en la revisión previa: lo
+  que sale tachado y lo que entra subrayado, con texto para lectores de pantalla y sin rojo. Si casi todo cambió, se
+  muestran los dos textos sin marcas.
+- **Administración** en un menú solo del técnico: empresas (crear, editar, desactivar y reactivar), usuarios (crear,
+  editar, desactivar y reactivar), membresías e invitaciones. El enlace de invitación se muestra una vez, con su
+  vencimiento y un botón para copiarlo, y nunca se guarda en el navegador.
+- **La app solo crea clientes** (un segundo técnico se crea por Swagger) y **las contraseñas siempre se definen con el
+  enlace de invitación**, que también sirve para quien olvidó la suya. La app no ofrece poner una contraseña.
+- **"Ajustar los datos antes de confirmar"** en la confirmación de un equipo pendiente: la API solo deja corregir un
+  pendiente al confirmarlo, y así el ajuste no aparece como una corrección en la línea de vida del cliente.
+
+Cómo quedó (2026-12-21):
+
+- **Comparación propia, sin dependencias.** `utilidades/diferencias.ts` compara por palabras con la subsecuencia
+  común más larga. No marca nada si los textos son iguales, si uno está vacío, si menos del 30 % de las palabras
+  coincide, o si la comparación pasaría de un millón de celdas (textos enormes): en esos casos se ven los dos textos
+  completos. Los espacios al final de una palabra quedan fuera de la marca.
+- **Las piezas del alta se comparten.** Los pasos (`FormularioPorPasos`, `usePasos`) y los campos del equipo
+  (`CamposDelEquipo`, `datosDelEquipo`) son los mismos en el alta, en la corrección de los datos y en "Ajustar y
+  confirmar". La corrección envía la identificación o la ficha completas solo si algo de ellas cambió; la otra va en
+  `null`.
+- **La fecha de una etapa se escribe en hora de Colombia** (`datetime-local`) y viaja en `null` si no se tocó, para
+  que la API la conserve.
+- **Dos motivos sin confusión.** En el Tratamiento, "Por qué se hizo" es un campo de la etapa y "Motivo de la
+  corrección" es el de la corrección; los errores de la API (`Etapa.Motivo` y `Motivo`) llegan cada uno a su campo.
+- **El enlace de invitación vive solo en la memoria de la página.** No pasa por el borrador ni por el almacenamiento
+  del navegador (hay prueba), y editar los datos de la cuenta no lo borra de la pantalla. Si el navegador no deja
+  copiar, el enlace queda seleccionado para copiarlo a mano.
+- **Verificación.** 183 pruebas del frontend (36 nuevas), las mismas en Linux con Node 24, 12 sabotajes atrapados y
+  un recorrido contra la API real: ajustar y confirmar, corregir una etapa dos veces, un cambio y los datos del
+  equipo, Laura viendo lo resaltado sin enlaces para corregir, crear empresa y cliente, invitación usada por el
+  cliente nuevo, desactivar y reactivar. Los clientes no pidieron ni una ruta del técnico. El recorrido también
+  confirmó el límite de 5 inicios de sesión por minuto del mismo correo: el script tuvo que reutilizar la sesión.

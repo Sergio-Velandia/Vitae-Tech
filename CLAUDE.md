@@ -67,8 +67,9 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
-| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar, rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto y parte interna. Las del admin no existen para el cliente |
-| `web/src/utilidades` | SPA | `useConsulta`, `useServicioAbierto`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión) y formatos iguales a los del PDF (hora de Colombia) |
+| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
+| `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
+| `web/src/utilidades` | SPA | `useConsulta`, `useServicioAbierto`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
@@ -220,7 +221,20 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    7 sabotajes atrapados y un recorrido de punta a punta contra la API real (alta de Laura, revisión, servicio
    completo, evidencia, foto, parte interna, orden y baja; Laura no pidió `/interno` ni una vez). Publicado como
    `v0.4.0-beta.1`.
-5b. Correcciones y administración de empresas, usuarios e invitaciones.
+5b. Correcciones y administración de empresas, usuarios e invitaciones, con el plan aprobado en
+   [docs/decisiones.md](docs/decisiones.md). **Hecho, falta la revisión del dueño**: correcciones con motivo (datos del
+   equipo, etapa y cambio) con lo que cambió resaltado palabra por palabra, "Ajustar los datos y confirmar", y
+   administración (la app solo crea clientes; contraseñas siempre por enlace de invitación). 183 pruebas del frontend,
+   12 sabotajes atrapados y un recorrido contra la API real. Sin cambios en la API.
+5c. **Requisitos del mapa que faltan, antes del bloque 6** (verificados en el código el 2026-12-21; todavía sin plan
+   ni código):
+   - RF-15: fecha del último servicio en el listado de equipos. Falta del todo: `EquipoDto` no la trae y la lista no
+     la muestra.
+   - RF-16: buscar por serial, nombre o usuario asignado (este último solo el admin), no solo por código. Falta:
+     `GET /api/equipos?buscar=` solo filtra por `CodigoQr`. Hay que definir qué es "nombre" (marca y modelo, o la
+     empresa); "asignado a" no sale nunca en versiones ni documentos (Ley 1581), así que buscar por él es solo del admin.
+   - RF-18: panel del técnico con los pendientes de revisión y los equipos sin servicio en más de seis meses. A medias:
+     existe la cola "Por revisar" (`/revision`), pero no hay panel ni consulta de equipos sin servicio reciente.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
    tres ajustes del login que pidió el dueño al revisarlo:
    - quitar los "…" del texto de ejemplo del correo (`nombre@empresa.com`);
@@ -232,7 +246,7 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
      vistazo Activo, Pendiente y De baja;
    - agregar la foto no se llama "Corrección": título propio ("Foto agregada"), en la app y en el PDF; "Corrección"
      queda para errores reales;
-   - en las correcciones de texto, resaltar solo la parte que cambió entre "Antes" y "Ahora" (pasa al bloque 5b, a
+   - en las correcciones de texto, resaltar solo la parte que cambió entre "Antes" y "Ahora" (hecho en el bloque 5b, a
      pedido del dueño);
    - "Lo registró el técnico" solo cuando no sea lo normal (por ejemplo, si lo registró el cliente), sin repetirlo en
      cada evento;
@@ -242,8 +256,8 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    - al cerrar sesión de forma explícita, el inicio de sesión no ofrece volver a la página anterior (se limpia el
      destino guardado). Si la sesión vence o se entra por el QR, el regreso se mantiene.
 
-**Siguiente paso: el bloque 5b** (correcciones con motivo y antes/después resaltando lo que cambió, y administración
-de empresas, usuarios, membresías e invitaciones). El dueño aprobó el bloque 5 el 2026-12-20.
+**Siguiente paso: la revisión del bloque 5b por el dueño** (capturas antes del push) y después el plan del 5c
+(RF-15, RF-16 y RF-18), antes del bloque 6. El dueño aprobó el bloque 5 el 2026-12-20.
 
 Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 

@@ -6,6 +6,26 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Agregado
+
+- Correcciones en el frontend, solo para el técnico, cada una en su página y con motivo: los datos del equipo (con los
+  mismos pasos del alta), el texto y la fecha de una etapa registrada, y un cambio de componente. Se abren desde la
+  ficha ("Corregir datos del equipo") y desde cada etapa y cada cambio de la línea de vida, en equipos activos o de
+  baja. Un último paso, "Revisa la corrección", muestra solo lo que cambia; si nada cambia, no deja seguir.
+- Lo que cambió en una corrección se resalta palabra por palabra, en la línea de vida y en la revisión: lo que sale
+  va tachado y lo que entra subrayado, sin rojo y con "quitado" y "agregado" para los lectores de pantalla. Si cambió
+  casi todo, se muestran los dos textos sin marcas.
+- "Ajustar los datos y confirmar" en la ficha de un equipo pendiente: el técnico corrige lo que el cliente escribió
+  mal y lo confirma en el mismo paso, sin que aparezca como una corrección en la línea de vida.
+- Administración, en un menú solo del técnico:
+  - empresas: crear, editar, desactivar y reactivar;
+  - usuarios: crear clientes (sin contraseña), editar el nombre y el correo, desactivar y reactivar. La propia cuenta
+    no se puede desactivar. Un segundo técnico se sigue creando por Swagger;
+  - empresas de cada cliente: asignar y quitar;
+  - enlace de invitación: se muestra una vez, con su vencimiento y un botón para copiarlo, y nunca se guarda en el
+    navegador. Sirve también para quien olvidó su contraseña. Sin una empresa activa, la página pide asignarla antes.
+- Para el cliente, las páginas de corrección y de administración no existen y no piden nada a la API.
+
 ## [0.4.0-beta.1] - 2026-12-20
 
 Fase 4 de 8: vistas y PDF (en curso). Primera versión de prueba con el trabajo del técnico en la app; faltan las

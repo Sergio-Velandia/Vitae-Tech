@@ -158,8 +158,13 @@ Por ahora tiene:
 - la ficha del equipo (la página que abre el QR) con su línea de vida y el PDF del historial;
 - el alta de un equipo con su ficha técnica, por el técnico o por el cliente (queda pendiente hasta que el técnico lo
   revise);
-- el trabajo del técnico desde la ficha: confirmar o rechazar, abrir un servicio, registrar sus etapas con los cambios
-  de componente, subir evidencias y la foto, la parte interna (solo la ve él), imprimir la orden y dar de baja;
+- el trabajo del técnico desde la ficha: confirmar o rechazar (con la opción de ajustar los datos antes), abrir un
+  servicio, registrar sus etapas con los cambios de componente, subir evidencias y la foto, la parte interna (solo la
+  ve él), imprimir la orden y dar de baja;
+- las correcciones con motivo (datos del equipo, una etapa o un cambio de componente), con lo que cambió resaltado
+  palabra por palabra en la línea de vida;
+- la administración del técnico: empresas, clientes, sus empresas y el enlace de invitación para que cada uno defina
+  su contraseña;
 - las pantallas del sistema (carga, sin conexión, error y página que no existe).
 
 Lo que se escribe en un formulario se guarda en la pestaña hasta enviarlo, para no perderlo si el celular recarga. Más detalles en [web/README.md](web/README.md).
