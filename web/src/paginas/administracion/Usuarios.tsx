@@ -263,9 +263,9 @@ function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; e
   return (
     <>
       <EncabezadoDetalle volver={LISTA} textoVolver="Usuarios" titulo={usuario.nombre}>
+        <span className="block break-all text-texto">{usuario.correo}</span>
         {rolDe(usuario)}. {estadoDeCuenta(usuario)}.
       </EncabezadoDetalle>
-      <p className="mt-1 break-all">{usuario.correo}</p>
 
       {usuario.activo && (
         <Seccion titulo="Enlace de invitación">
