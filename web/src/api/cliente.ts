@@ -119,8 +119,8 @@ export interface OpcionesPedido {
   senal?: AbortSignal
 }
 
-function conToken(ruta: string, opciones: OpcionesPedido): Promise<Response> {
-  const cabeceras: Record<string, string> = { Accept: 'application/json' }
+function conToken(ruta: string, opciones: OpcionesPedido, acepta: string): Promise<Response> {
+  const cabeceras: Record<string, string> = { Accept: acepta }
   if (token) cabeceras.Authorization = `Bearer ${token.valor}`
   if (opciones.cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
   return enviar(ruta, {
@@ -136,19 +136,63 @@ async function asegurarToken(): Promise<void> {
 }
 
 /** Petición con sesión. Renueva el token si hace falta y, ante un 401, renueva y reintenta una vez. */
-export async function pedir<T>(ruta: string, opciones: OpcionesPedido = {}): Promise<T> {
+async function conSesion(ruta: string, opciones: OpcionesPedido, acepta: string): Promise<Response> {
   if (!token || token.venceEn - Date.now() < MARGEN_MS) await asegurarToken()
 
-  let respuesta = await conToken(ruta, opciones)
+  let respuesta = await conToken(ruta, opciones, acepta)
   if (respuesta.status === 401) {
     await asegurarToken()
-    respuesta = await conToken(ruta, opciones)
+    respuesta = await conToken(ruta, opciones, acepta)
     if (respuesta.status === 401) terminarSesion()
   }
 
   if (!respuesta.ok) throw await errorDe(respuesta)
+  return respuesta
+}
+
+export async function pedir<T>(ruta: string, opciones: OpcionesPedido = {}): Promise<T> {
+  const respuesta = await conSesion(ruta, opciones, 'application/json')
   if (respuesta.status === 204) return undefined as T
   return (await respuesta.json()) as T
+}
+
+/** Un archivo que entregó la API: el contenido y el nombre que ella le puso (Content-Disposition), si lo trae. */
+export interface Archivo {
+  contenido: Blob
+  nombre: string | null
+}
+
+/**
+ * Descarga con sesión un archivo protegido (foto, evidencia, etiqueta, PDF). Va con el token como cualquier otra
+ * petición: esas rutas nunca se abren con su URL directa, porque el navegador no mandaría el token y la API
+ * respondería 401.
+ */
+export async function pedirArchivo(ruta: string, senal?: AbortSignal): Promise<Archivo> {
+  const respuesta = await conSesion(ruta, { senal }, '*/*')
+  return { contenido: await respuesta.blob(), nombre: nombreDeArchivo(respuesta.headers.get('Content-Disposition')) }
+}
+
+/**
+ * El nombre del archivo en Content-Disposition: primero filename* (UTF-8, RFC 6266), luego filename. Solo el nombre,
+ * sin carpetas, para que nadie pueda proponer una ruta.
+ */
+export function nombreDeArchivo(cabecera: string | null): string | null {
+  if (!cabecera) return null
+  let nombre: string | null = null
+  const extendido = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(cabecera)
+  if (extendido?.[1]) {
+    try {
+      nombre = decodeURIComponent(extendido[1].trim())
+    } catch {
+      nombre = null
+    }
+  }
+  if (!nombre) {
+    const simple = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(cabecera)
+    nombre = (simple?.[1] ?? simple?.[2])?.trim() ?? null
+  }
+  const limpio = nombre?.split(/[\\/]/).pop()?.trim()
+  return limpio ? limpio : null
 }
 
 export async function iniciarSesion(correo: string, contrasena: string): Promise<void> {

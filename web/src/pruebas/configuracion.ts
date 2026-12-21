@@ -1,6 +1,9 @@
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach } from 'vitest'
 import { olvidarToken } from '../api/cliente.ts'
+import { simularUrlsBlob } from './urlsBlob.ts'
+
+beforeEach(simularUrlsBlob)
 
 afterEach(() => {
   cleanup()

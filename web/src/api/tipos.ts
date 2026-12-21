@@ -34,3 +34,130 @@ export interface DetalleProblema {
   status?: number
   errors?: Record<string, string[]>
 }
+
+/** Listados por páginas: ?pagina (desde 1) y ?tamano (1 a 100). */
+export interface ListaPaginada<T> {
+  elementos: T[]
+  pagina: number
+  tamano: number
+  total: number
+}
+
+export type EstadoEquipo = 'pendiente' | 'activo' | 'de_baja' | 'rechazado'
+export type TipoEquipo = 'escritorio' | 'portatil' | 'todo_en_uno' | 'servidor'
+export type TipoAlmacenamiento = 'hdd' | 'ssd' | 'nvme' | 'emmc' | 'otro'
+export type EstadoFisico = 'bueno' | 'regular' | 'malo'
+
+export interface FichaTecnica {
+  procesador: string
+  ramGb: number
+  almacenamientoTipo: TipoAlmacenamiento
+  almacenamientoGb: number
+  sistemaOperativo: string
+  versionSo: string
+  usoPrincipal: string
+  /** Dato personal (Ley 1581): se ve en la app, nunca en los documentos impresos. */
+  asignadoA: string
+  fechaCompra: string | null
+  garantiaHasta: string | null
+  placaBase: string | null
+  grafica: string | null
+  fuente: string | null
+  red: string | null
+  perifericos: string | null
+  estadoFisico: EstadoFisico | null
+  softwarePrincipal: string | null
+  antivirus: string | null
+  licenciasAlDia: boolean | null
+  ubicacion: string | null
+  horarioUso: string | null
+}
+
+/** GET /api/equipos, /api/equipos/{id} y /api/equipos/codigo/{codigo}. */
+export interface Equipo {
+  id: string
+  empresaId: string
+  empresaNombre: string
+  codigoQr: string
+  tipo: TipoEquipo
+  marca: string
+  modelo: string
+  serial: string | null
+  codigoInterno: string | null
+  estado: EstadoEquipo
+  registradoEn: string
+  ficha: FichaTecnica | null
+  tieneFoto: boolean
+}
+
+export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion'
+export type Etapa = 'ingreso' | 'diagnostico' | 'tratamiento' | 'entrega'
+export type TipoEvidencia = 'resultado_herramienta' | 'foto' | 'captura'
+
+export interface EtapaServicio {
+  etapa: Etapa
+  fecha: string
+  diagnostico: string | null
+  solucionPropuesta: string | null
+  loQueSeHizo: string | null
+  motivo: string | null
+  observacion: string | null
+  corregida: boolean
+}
+
+export interface Evidencia {
+  id: string
+  tipo: TipoEvidencia
+  descripcion: string | null
+  tipoContenido: string
+  tamano: number
+  fecha: string
+}
+
+export interface Servicio {
+  id: string
+  numeroOrden: number
+  fecha: string
+  loQueBuscaCliente: string
+  etapaActual: Etapa
+  entregado: boolean
+  etapas: EtapaServicio[]
+  evidencias: Evidencia[]
+}
+
+export interface CambioComponente {
+  id: string
+  numeroOrden: number
+  clase: 'hardware' | 'software'
+  componente: string
+  antes: string | null
+  despues: string | null
+  /** Campo de la ficha que actualizó, en snake_case ("ram_gb"). */
+  campoFicha: string | null
+  equipoOrigenCodigo: string | null
+  equipoDestinoCodigo: string | null
+  corregido: boolean
+}
+
+export interface Correccion {
+  objetivo: 'evento' | 'equipo'
+  eventoCorregidoId: string | null
+  motivo: string
+  /** Cómo estaba y cómo quedó. Las del equipo traen las secciones "identificacion" y "ficha". */
+  versionAnterior: unknown
+  versionNueva: unknown
+  datosPersonales: { campo: string; valorAnterior: string | null; valorNuevo: string | null }[]
+}
+
+/** GET /api/equipos/{id}/historial. La misma respuesta para los dos roles: no trae nada interno. */
+export interface EventoHistorial {
+  id: string
+  tipo: TipoEvento
+  fecha: string
+  rolAutor: Rol
+  motivo: string | null
+  versionAnterior: unknown
+  servicio: Servicio | null
+  cambio: CambioComponente | null
+  correccion: Correccion | null
+}

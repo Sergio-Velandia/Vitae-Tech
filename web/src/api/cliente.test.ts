@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import { json, noAutorizado, simularApi, tokens, usuarioCliente } from '../pruebas/apiSimulada.ts'
-import { cerrarSesion, escucharFinDeSesion, iniciarSesion, obtenerUsuario, pedir, renovarSesion } from './cliente.ts'
+import { archivo, json, noAutorizado, simularApi, tokens, usuarioCliente } from '../pruebas/apiSimulada.ts'
+import {
+  cerrarSesion,
+  escucharFinDeSesion,
+  iniciarSesion,
+  nombreDeArchivo,
+  obtenerUsuario,
+  pedir,
+  pedirArchivo,
+  renovarSesion,
+} from './cliente.ts'
 import { ErrorApi, ErrorDelSistema, ErrorSinConexion, SesionTerminada } from './errores.ts'
 
 describe('cliente de la API', () => {
@@ -132,5 +141,45 @@ describe('cliente de la API', () => {
     await obtenerUsuario()
 
     expect(api.contar('POST /api/auth/refresh')).toBe(2)
+  })
+
+  describe('archivos protegidos', () => {
+    it('se piden con el token y, ante un 401, se renueva y se reintenta una vez', async () => {
+      let llamadas = 0
+      const api = simularApi({
+        'POST /api/auth/refresh': () => json(tokens()),
+        'GET /api/equipos/x/foto': () => (++llamadas === 1 ? noAutorizado() : archivo('jpeg', 'image/jpeg')),
+      })
+
+      const { contenido, nombre } = await pedirArchivo('/api/equipos/x/foto')
+
+      expect(await contenido.text()).toBe('jpeg')
+      expect(contenido.type).toBe('image/jpeg')
+      expect(nombre).toBeNull()
+      expect(api.contar('POST /api/auth/refresh')).toBe(2)
+      const pedidas = api.peticiones.filter((p) => p.ruta === '/api/equipos/x/foto')
+      expect(pedidas.map((p) => p.cabeceras.get('Authorization')?.startsWith('Bearer '))).toEqual([true, true])
+    })
+
+    it('un 404 es ErrorApi, como en cualquier otra petición', async () => {
+      simularApi({
+        'POST /api/auth/refresh': () => json(tokens()),
+        'GET /api/equipos/x/foto': () => json({ title: 'Foto no encontrada', status: 404 }, 404),
+      })
+      await expect(pedirArchivo('/api/equipos/x/foto')).rejects.toBeInstanceOf(ErrorApi)
+    })
+
+    it.each([
+      ["attachment; filename=historial-VT-TREB0001.pdf; filename*=UTF-8''historial-VT-TREB0001.pdf", 'historial-VT-TREB0001.pdf'],
+      ["attachment; filename*=UTF-8''orden%20n%C2%BA%201.pdf", 'orden nº 1.pdf'],
+      ['attachment; filename="evidencia 1.txt"', 'evidencia 1.txt'],
+      ['attachment; filename=../../secreto.txt', 'secreto.txt'],
+      ["attachment; filename*=UTF-8''..%5C..%5Cotro.pdf", 'otro.pdf'],
+      ["attachment; filename*=UTF-8''%E0%A4%A", null],
+      ['inline', null],
+      [null, null],
+    ])('el nombre del archivo de %s es %s', (cabecera, esperado) => {
+      expect(nombreDeArchivo(cabecera)).toBe(esperado)
+    })
   })
 })

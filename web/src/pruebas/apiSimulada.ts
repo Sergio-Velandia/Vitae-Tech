@@ -6,6 +6,8 @@ import type { RespuestaTokens, Usuario } from '../api/tipos.ts'
 export interface PeticionSimulada {
   metodo: string
   ruta: string
+  /** La consulta (?pagina=2&buscar=...). Las rutas se simulan sin ella. */
+  parametros: URLSearchParams
   cuerpo: unknown
   cabeceras: Headers
   credenciales: RequestCredentials | undefined
@@ -52,6 +54,7 @@ export function simularApi(manejadores: Record<string, Manejador>) {
     const peticion: PeticionSimulada = {
       metodo,
       ruta: url.pathname,
+      parametros: url.searchParams,
       cuerpo: texto ? JSON.parse(texto) : undefined,
       cabeceras: new Headers(init.headers),
       credenciales: init.credentials,
@@ -69,11 +72,20 @@ export function simularApi(manejadores: Record<string, Manejador>) {
   }
 }
 
-/** Sesión abierta: la cookie sirve y /me responde. */
+/** Un archivo como lo entrega la API: su tipo y, si se descarga, su nombre. */
+export function archivo(contenido: string, tipo: string, nombre?: string): Response {
+  const cabeceras: Record<string, string> = { 'Content-Type': tipo }
+  if (nombre) cabeceras['Content-Disposition'] = `attachment; filename=${nombre}; filename*=UTF-8''${encodeURIComponent(nombre)}`
+  // Texto y no Blob: el Blob de jsdom no es el de Node, y el Response de Node lo convertiría en "[object Blob]".
+  return new Response(contenido, { headers: cabeceras })
+}
+
+/** Sesión abierta: la cookie sirve y /me responde. La lista de equipos responde vacía si la prueba no dice otra cosa. */
 export function conSesion(extra: Record<string, Manejador> = {}) {
   return simularApi({
     'POST /api/auth/refresh': () => json(tokens()),
     'GET /api/auth/me': () => json(usuarioCliente),
+    'GET /api/equipos': () => json({ elementos: [], pagina: 1, tamano: 20, total: 0 }),
     ...extra,
   })
 }

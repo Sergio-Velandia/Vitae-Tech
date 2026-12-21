@@ -1,0 +1,157 @@
+// Cómo se escriben los datos en pantalla: igual que en los PDF de la API (TextosPdf), para que la ficha y el
+// documento impreso digan lo mismo. Fechas en hora de Colombia, sin depender de la zona horaria del celular.
+import type {
+  EstadoEquipo,
+  EstadoFisico,
+  Etapa,
+  Rol,
+  TipoAlmacenamiento,
+  TipoEquipo,
+  TipoEvidencia,
+} from '../api/tipos.ts'
+
+/** Colombia está en UTC−5 todo el año, sin horario de verano. */
+const DESFASE_COLOMBIA_MS = -5 * 3_600_000
+
+const MESES = [
+  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre',
+  'diciembre',
+]
+
+const enColombia = (iso: string) => new Date(Date.parse(iso) + DESFASE_COLOMBIA_MS)
+const dosCifras = (n: number) => String(n).padStart(2, '0')
+
+/** "20 de noviembre de 2026" */
+export function fecha(iso: string): string {
+  const local = enColombia(iso)
+  return `${local.getUTCDate()} de ${MESES[local.getUTCMonth()]} de ${local.getUTCFullYear()}`
+}
+
+/** "20 de noviembre de 2026, 13:38" */
+export function fechaHora(iso: string): string {
+  const local = enColombia(iso)
+  return `${fecha(iso)}, ${dosCifras(local.getUTCHours())}:${dosCifras(local.getUTCMinutes())}`
+}
+
+/** Un día sin hora ("2026-03-15"), como la fecha de compra. */
+export function dia(texto: string): string {
+  const [anio, mes, diaDelMes] = texto.split('-').map(Number)
+  if (!anio || !mes || !diaDelMes) return texto
+  return `${diaDelMes} de ${MESES[mes - 1]} de ${anio}`
+}
+
+/** El número de la orden con seis cifras, como en un talonario: 000128. */
+export const numeroOrden = (numero: number) => String(numero).padStart(6, '0')
+
+export function tamanoArchivo(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`
+}
+
+export const NOMBRE_TIPO_EQUIPO: Record<TipoEquipo, string> = {
+  escritorio: 'Escritorio',
+  portatil: 'Portátil',
+  todo_en_uno: 'Todo en uno',
+  servidor: 'Servidor',
+}
+
+export const NOMBRE_ESTADO: Record<EstadoEquipo, string> = {
+  pendiente: 'Pendiente de revisión',
+  activo: 'Activo',
+  de_baja: 'De baja',
+  rechazado: 'Rechazado',
+}
+
+export const NOMBRE_ALMACENAMIENTO: Record<TipoAlmacenamiento, string> = {
+  hdd: 'HDD',
+  ssd: 'SSD',
+  nvme: 'NVMe',
+  emmc: 'eMMC',
+  otro: 'Otro',
+}
+
+export const NOMBRE_ESTADO_FISICO: Record<EstadoFisico, string> = { bueno: 'Bueno', regular: 'Regular', malo: 'Malo' }
+
+/** El vocabulario de la historia clínica (capa A): las etapas de un servicio. */
+export const ETAPAS: readonly Etapa[] = ['ingreso', 'diagnostico', 'tratamiento', 'entrega']
+export const NOMBRE_ETAPA: Record<Etapa, string> = {
+  ingreso: 'Ingreso',
+  diagnostico: 'Diagnóstico',
+  tratamiento: 'Tratamiento',
+  entrega: 'Entrega',
+}
+
+export const NOMBRE_EVIDENCIA: Record<TipoEvidencia, string> = {
+  resultado_herramienta: 'Resultado de herramienta',
+  foto: 'Foto',
+  captura: 'Captura',
+}
+
+/** Quién registró un evento: el rol, como en el PDF. */
+export const quien = (rol: Rol) => (rol === 'admin' ? 'el técnico' : 'el cliente')
+
+export const siNo = (valor: boolean) => (valor ? 'Sí' : 'No')
+
+const NOMBRE_CAMPO: Record<string, string> = {
+  tipo: 'Tipo',
+  marca: 'Marca',
+  modelo: 'Modelo',
+  serial: 'Serial',
+  codigoInterno: 'Código interno',
+  procesador: 'Procesador',
+  ramGb: 'RAM',
+  almacenamientoTipo: 'Tipo de almacenamiento',
+  almacenamientoGb: 'Almacenamiento',
+  sistemaOperativo: 'Sistema operativo',
+  versionSo: 'Versión del sistema',
+  usoPrincipal: 'Uso principal',
+  asignadoA: 'Asignado a',
+  fechaCompra: 'Fecha de compra',
+  garantiaHasta: 'Garantía hasta',
+  placaBase: 'Placa base',
+  grafica: 'Gráfica',
+  fuente: 'Fuente de poder',
+  red: 'Red',
+  perifericos: 'Periféricos',
+  estadoFisico: 'Estado físico',
+  softwarePrincipal: 'Software principal',
+  antivirus: 'Antivirus',
+  licenciasAlDia: 'Licencias al día',
+  ubicacion: 'Ubicación',
+  horarioUso: 'Horario de uso',
+  fotoAdjuntoId: 'Foto del equipo',
+  loQueBuscaCliente: 'Lo que busca el cliente',
+  diagnostico: 'Diagnóstico',
+  solucionPropuesta: 'Solución propuesta',
+  loQueSeHizo: 'Lo que se hizo',
+  motivo: 'Por qué se hizo',
+  observacion: 'Observación',
+  fecha: 'Fecha',
+  componente: 'Componente',
+  antes: 'Antes',
+  despues: 'Después',
+}
+
+/** Nombre de un campo en camelCase ("ramGb") o snake_case ("ram_gb"). */
+export function nombreCampo(clave: string): string {
+  const camel = clave.replace(/_([a-z])/g, (_, letra: string) => letra.toUpperCase())
+  return NOMBRE_CAMPO[camel] ?? clave
+}
+
+/** Un valor de las versiones de una corrección, escrito para quien lee. */
+export function valorCampo(clave: string, valor: unknown): string {
+  if (clave === 'fotoAdjuntoId') return valor == null ? 'sin foto' : 'con foto'
+  if (valor == null || valor === '') return '(vacío)'
+  if (typeof valor === 'boolean') return siNo(valor)
+  if (typeof valor === 'number') return clave === 'ramGb' || clave === 'almacenamientoGb' ? `${valor} GB` : String(valor)
+  if (typeof valor !== 'string') return JSON.stringify(valor)
+  if (clave === 'fecha' && !Number.isNaN(Date.parse(valor))) return fechaHora(valor)
+  if ((clave === 'fechaCompra' || clave === 'garantiaHasta') && /^\d{4}-\d{2}-\d{2}$/.test(valor)) return dia(valor)
+  if (clave === 'tipo' && valor in NOMBRE_TIPO_EQUIPO) return NOMBRE_TIPO_EQUIPO[valor as TipoEquipo]
+  if (clave === 'almacenamientoTipo' && valor in NOMBRE_ALMACENAMIENTO) {
+    return NOMBRE_ALMACENAMIENTO[valor as TipoAlmacenamiento]
+  }
+  if (clave === 'estadoFisico' && valor in NOMBRE_ESTADO_FISICO) return NOMBRE_ESTADO_FISICO[valor as EstadoFisico]
+  return valor
+}
