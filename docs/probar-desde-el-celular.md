@@ -20,7 +20,7 @@ Solo es para desarrollo. Nunca uses este certificado ni esta autoridad en un ser
 | La API por https en la IP de la red (`https://IP:8443`), con Swagger | Disponible |
 | Login, renovación con la cookie y cierre de sesión desde el navegador del celular | Disponible, desde Swagger y desde el frontend |
 | El frontend por https en la IP de la red (`https://IP:5173`): inicio de sesión, invitación y tema | Disponible (`npm run dev:red`) |
-| El QR de la etiqueta abre la ficha del equipo | Llega con la ficha, en el bloque 4 de la Fase 4 |
+| El QR de la etiqueta abre la ficha del equipo: datos, foto, línea de vida y PDF del historial | Disponible |
 
 ## 1. Requisitos
 
@@ -138,6 +138,23 @@ Con el frontend levantado, la misma prueba desde la aplicación:
 2. Inicia sesión con un usuario de prueba: llegas a "Equipos".
 3. Recarga la página: sigues dentro. El token de acceso se perdió al recargar y la cookie recuperó la sesión.
 4. Pulsa "Cerrar sesión" y recarga: vuelve a pedir el inicio de sesión.
+
+### El QR de la etiqueta
+
+Con `APP_URL_FRONTEND` en la IP de la red, el QR de cada etiqueta lleva a `https://IP:5173/equipos/{código}`.
+
+1. En el computador, abre `https://IP:5173/equipos/VT-TREB0001` e inicia sesión con un usuario que vea ese equipo
+   (en el seed, el admin o la clienta con dos empresas). La etiqueta de activo aparece en la ficha.
+2. Cierra la sesión en el celular si la tenías abierta y escanea el QR de la pantalla con la cámara.
+3. El celular abre la ficha y pide iniciar sesión con el texto "Inicia sesión para ver el equipo VT-TREB0001".
+4. Al entrar vuelves a la ficha: etiqueta, datos, foto si tiene y la línea de vida. Solo el servicio en curso muestra
+   sus etapas.
+5. Pulsa "Descargar historial en PDF": se descarga `historial-VT-TREB0001.pdf`, sin la parte interna (notas, precio
+   ni minutos) ni "asignado a".
+6. Con un usuario que no ve ese equipo (en el seed, el cliente de una sola empresa) la ficha dice "Equipo no
+   encontrado", lo mismo que con un código que no existe.
+
+Si el QR abre `localhost`, la API se levantó sin `docker-compose.red-local.yml` o sin `APP_URL_FRONTEND` en `.env`.
 
 ## Si la IP cambia
 

@@ -37,11 +37,12 @@ muestra "Sin conexión con el servidor".
 
 | Carpeta | Qué hay |
 |---|---|
-| `src/api` | Cliente de la API: token en memoria, renovación con la cookie y errores tipados |
+| `src/api` | Cliente de la API: token en memoria, renovación con la cookie, errores tipados y archivos protegidos (`pedirArchivo`) |
 | `src/sesion` | Estado de la sesión, rutas que piden sesión y el regreso seguro después de iniciar sesión |
-| `src/arranque` | La voz del sistema (capa C): carga, sin conexión, error del sistema, página que no existe y estados vacíos |
-| `src/componentes` | Piezas de la base: campos, botones, avisos y los marcos de las páginas |
-| `src/paginas` | Iniciar sesión, crear la contraseña de una invitación y la lista de equipos |
+| `src/arranque` | La voz del sistema (capa C): carga, sin conexión, error del sistema, página o equipo que no existe y estados vacíos, a pantalla completa o dentro de una página |
+| `src/componentes` | Piezas de la base: campos, botones, avisos, marcos de las páginas, la línea de vida y las imágenes que llegan con el token |
+| `src/paginas` | Iniciar sesión, crear la contraseña de una invitación, la lista de equipos y la ficha del equipo (`/equipos/:codigo`, la ruta del QR) |
+| `src/utilidades` | Consultas a la API, archivos con URL `blob:` y formatos iguales a los del PDF |
 | `src/tema` | Tema oscuro (el de siempre) y claro |
 | `src/estilos.css` | Paleta, tokens por tema y fuentes |
 | `public/fuentes` | Fuentes autoalojadas en woff2 con sus licencias |

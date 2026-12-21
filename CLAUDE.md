@@ -64,9 +64,10 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
 | `scripts/certificado-local.mjs`, `docker-compose.red-local.yml` | — | https en la red local para probar desde un celular (`docs/probar-desde-el-celular.md`) |
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
-| `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
+| `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
-| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos, botones, avisos y marcos; páginas; tema oscuro y claro |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos, botones, avisos, marcos, línea de vida e imágenes con token; páginas (lista de equipos y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
@@ -92,6 +93,9 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 - **Frontend: el token de acceso solo en memoria y nunca dos renovaciones a la vez.** La API revoca todas las sesiones
   si recibe dos veces el mismo refresh: toda petición con sesión pasa por `pedir` o `renovarSesion` de
   `web/src/api/cliente.ts`, que comparten la renovación en curso y se turnan entre pestañas con Web Locks.
+- **Frontend: los archivos protegidos (foto, evidencias, etiqueta, PDF) nunca se abren con su URL.** Se piden con
+  `pedirArchivo` y se muestran con URL `blob:`. La ficha nunca llama a rutas `/interno` ni pinta campos que no conoce
+  (prueba con centinelas en `FichaEquipo.test.tsx`).
 
 ## Comandos
 
@@ -202,7 +206,10 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
    invitación, trabajo de Node en la CI. **Hecho y revisado por el dueño**: 73 pruebas del frontend, CI en verde en la
    rama, Node 24 LTS fijado, recuadro de arranque como panel compacto centrado (opción A).
-4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF.
+4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF. **Hecho**: búsqueda por
+   código en la API (`?buscar=`), 248 pruebas de .NET y 113 del frontend. Falta que el dueño lo revise y haga la
+   prueba del QR desde su celular (`.env` local ya con `IP_RED_LOCAL` y `APP_URL_FRONTEND`; la Wi-Fi del computador
+   estaba como red pública y sin regla de firewall).
 5. Trabajo del técnico.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
    tres ajustes del login que pidió el dueño al revisarlo:
@@ -210,7 +217,8 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    - "Cerrar sesión" más discreto en el celular;
    - un elemento de identidad a la derecha del formulario en escritorio, donde hoy queda espacio vacío.
 
-**Siguiente paso: el bloque 4** (consulta), cuando el dueño dé la señal.
+**Siguiente paso:** la revisión del bloque 4 y la prueba del QR desde el celular; luego `v0.4.0-beta.1` si el dueño
+lo aprueba, y el bloque 5 (trabajo del técnico).
 
 Si la fase se alarga: `v0.4.0-beta.1` con los bloques 1 a 4 y `v0.4.0` al cerrar. Los
 pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):

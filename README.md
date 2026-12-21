@@ -151,8 +151,9 @@ npm ci
 npm run dev                 # http://localhost:5173; reenvía /api a la API en http://localhost:8080
 ```
 
-Por ahora tiene el inicio de sesión, la invitación para crear la contraseña y las pantallas del sistema (carga, sin
-conexión, error y página que no existe). Más detalles en [web/README.md](web/README.md).
+Por ahora tiene el inicio de sesión, la invitación para crear la contraseña, la lista de equipos con búsqueda por
+código, la ficha del equipo (la página que abre el QR) con su línea de vida y el PDF del historial, y las pantallas del
+sistema (carga, sin conexión, error y página que no existe). Más detalles en [web/README.md](web/README.md).
 
 Para abrir la API y el frontend desde un celular en la misma red Wi-Fi (y escanear el QR de una etiqueta), sigue
 [Probar desde el celular](docs/probar-desde-el-celular.md): certificado https local con mkcert,

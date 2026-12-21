@@ -45,6 +45,16 @@ Fase 4 de 8: vistas y PDF (en curso).
   el mismo refresh.
 - `npm run dev:red` sirve el frontend por https en la red local con el certificado de mkcert, para probar desde un
   celular.
+- `GET /api/equipos?buscar=`: filtra la lista por una parte del código VT, sin distinguir mayúsculas (hasta 100
+  caracteres). No amplía lo visible: el filtro de empresa sigue aplicándose.
+- Consulta en el frontend:
+  - lista de equipos por páginas, con búsqueda por código; la página y la búsqueda quedan en la URL;
+  - ficha del equipo en `/equipos/{código}`, la ruta que abre el QR: etiqueta de activo, foto, datos, ficha técnica y
+    línea de vida con todos los eventos. Solo el servicio en curso despliega sus etapas; los entregados las muestran,
+    con sus evidencias, si se piden;
+  - evidencias, foto y etiqueta descargadas con el token y mostradas con URL `blob:` que se liberan al salir; nunca se
+    abren con la URL de la API;
+  - botón para descargar el PDF del historial, con el nombre que pone la API.
 
 ## [0.3.0] - 2026-12-20
 

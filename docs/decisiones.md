@@ -614,3 +614,32 @@ Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
   sin descargar navegadores.
 - **Acciones de la CI alineadas:** `actions/checkout@v7` en los dos trabajos, `actions/setup-node@v7` y
   `actions/setup-dotnet@v6` (la última versión mayor que existe; no hay v7). Todas corren sobre Node 24.
+
+## 2026-12-20: consulta en el frontend (bloque 4 de la Fase 4)
+
+- **Buscar por código en la API, no en el navegador.** La lista llega por páginas, así que filtrar en el frontend solo
+  buscaría en la página cargada. Se agregó `?buscar=` a `GET /api/equipos` (contiene, sin distinguir mayúsculas,
+  máximo 100 caracteres) en lugar de una ruta nueva. El aislamiento sigue solo en los filtros globales: hay prueba de
+  que un cliente no encuentra un equipo de otra empresa aunque escriba su código completo, y se comprobó que falla si
+  la búsqueda se salta el filtro. Los comodines de LIKE (`%`, `_`) se buscan como texto.
+- **Los archivos protegidos nunca van por su URL.** Foto, evidencias, etiqueta y PDF piden token; un `<img src>` o
+  un enlace directo los pediría sin él. El frontend los descarga con `pedirArchivo` (la misma sesión y la misma
+  renovación única que el resto) y los muestra con una URL `blob:` que se libera al cambiar de página. Las
+  evidencias se traen solo cuando se pide verlas o descargarlas. El nombre del archivo sale de `Content-Disposition`,
+  sin carpetas.
+- **Etapas: solo el servicio en curso las despliega.** Los servicios entregados quedan plegados con un botón "Ver
+  etapas y evidencias" (`aria-expanded`), para que el cliente pueda revisar un servicio cerrado sin que la línea de
+  vida se vuelva una lista de etapas. La línea de vida va del más antiguo al más reciente, como el PDF, y pide hasta
+  100 eventos por página con un botón para traer más.
+- **La ficha dice lo mismo que el PDF.** Fechas en hora de Colombia (UTC−5 fijo, sin depender de la zona del
+  celular), N.º de orden con seis cifras, "Lo registró el técnico/el cliente" y los mismos nombres de campos.
+- **"Asignado a" sí aparece en la app.** Es un dato personal (Ley 1581): no va en las versiones ni en los PDF, pero la
+  API lo entrega a los usuarios de la empresa dueña del equipo, que es su finalidad. La corrección de ese dato también
+  se muestra en la app (el PDF remite a ella).
+- **La ficha nunca pide la parte interna.** Prueba con centinelas: aunque la respuesta trajera notas, precio o minutos,
+  la ficha solo pinta los campos que conoce y no llama a ninguna ruta `/interno`, ni para el cliente ni para el
+  admin. La vista interna del técnico llega en el bloque 5.
+- **Capa C dentro de las páginas.** Carga, sin conexión, error del sistema, equipo no encontrado y estados vacíos usan
+  el recuadro de arranque; los datos de la ficha y la línea de vida van en la base. Los sellos y el papel siguen solo
+  en los PDF.
+
