@@ -40,9 +40,10 @@ muestra "Sin conexión con el servidor".
 | `src/api` | Cliente de la API: token en memoria, renovación con la cookie, errores tipados y archivos protegidos (`pedirArchivo`) |
 | `src/sesion` | Estado de la sesión, rutas que piden sesión y el regreso seguro después de iniciar sesión |
 | `src/arranque` | La voz del sistema (capa C): carga, sin conexión, error del sistema, página o equipo que no existe y estados vacíos, a pantalla completa o dentro de una página |
-| `src/componentes` | Piezas de la base: campos, botones, avisos, marcos de las páginas, la línea de vida y las imágenes que llegan con el token |
-| `src/paginas` | Iniciar sesión, crear la contraseña de una invitación, la lista de equipos y la ficha del equipo (`/equipos/:codigo`, la ruta del QR) |
-| `src/utilidades` | Consultas a la API, archivos con URL `blob:` y formatos iguales a los del PDF |
+| `src/componentes` | Piezas de la base: campos y controles de formulario, botones, avisos, marcos de las páginas, la línea de vida con las acciones de cada servicio, la parte interna del técnico y las imágenes que llegan con el token |
+| `src/paginas` | Iniciar sesión, crear la contraseña de una invitación, la lista de equipos (y "Por revisar") y la ficha del equipo (`/equipos/:codigo`, la ruta del QR) |
+| `src/paginas/acciones` | Una página por acción: alta del equipo, confirmar, rechazar, dar de baja, abrir servicio, registrar la etapa siguiente, evidencia, foto y parte interna. Las del técnico no existen para el cliente |
+| `src/utilidades` | Consultas a la API, formularios (`useFormulario`) con borrador en la pestaña (`borrador.ts`), archivos con URL `blob:` y formatos iguales a los del PDF |
 | `src/tema` | Tema oscuro (el de siempre) y claro |
 | `src/estilos.css` | Paleta, tokens por tema y fuentes |
 | `public/fuentes` | Fuentes autoalojadas en woff2 con sus licencias |

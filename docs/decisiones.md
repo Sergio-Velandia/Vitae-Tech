@@ -666,3 +666,35 @@ Aprobado por el dueño:
 - **Criterio de salida 1 cumplido:** el QR de la etiqueta abre la ficha en un celular real (ver "Dónde quedamos" en
   CLAUDE.md).
 
+
+## 2026-12-20: trabajo del técnico en el frontend (bloque 5 de la Fase 4)
+
+- **Mensajes de validación de la API en español (no estaba en el plan).** Al probar los formularios contra la API
+  real, los errores de `[Required]`, `[StringLength]` y `[Range]` salían en inglés y llegaban tal cual a la persona.
+  Se tradujeron en un solo lugar (`Validacion/MensajesEnEspanol.cs`, un proveedor de metadatos de MVC) en vez de
+  escribir un mensaje en cada atributo; los mensajes propios de cada campo se respetan. Tres pruebas lo cubren.
+- **Cada acción en su página.** Confirmar, rechazar, dar de baja, abrir servicio, cada etapa, evidencia, foto y parte
+  interna tienen su ruta bajo `/equipos/:codigo/…`, sin ventanas emergentes: en el celular se navegan igual, el botón
+  atrás funciona y el foco va al título. Al terminar, la ficha muestra un aviso con lo que se hizo.
+- **Las páginas del técnico no existen para el cliente.** Responden "Esta página no existe" sin pedir nada a la API,
+  igual que un recurso de otra empresa responde 404 y no 403. La API sigue siendo la que protege; esto solo evita
+  mostrar formularios que fallarían.
+- **Parte interna en la ficha, con una sola petición.** El técnico pide `GET /api/equipos/{id}/interno` una vez y la
+  línea de vida la muestra en un recuadro con borde punteado "Parte interna. Solo la ves tú." en cada servicio (y en
+  otro evento solo si ya tiene una). Editar abre su página con las versiones anteriores y pide el motivo del cambio.
+  La prueba de centinelas cubre ahora los dos roles: el cliente nunca llama a `/interno` y el técnico ve lo interno
+  solo dentro del recuadro.
+- **El servicio en curso se busca desde el final del historial.** Es el último servicio, así que se pide la última
+  página (y la anterior). Lo usan el panel de acciones de la ficha y la página de la etapa.
+- **Imprimir la orden en una pestaña nueva.** La pestaña se abre dentro del clic (si no, el navegador la bloquea) y
+  recibe el PDF con URL `blob:` cuando llega. Sin visor de PDF (`navigator.pdfViewerEnabled` falso, como en Chrome
+  para Android) el PDF se descarga.
+- **Borrador por persona.** La clave lleva el id del usuario (`vitae-borrador:{usuario}:{formulario}`), solo se
+  recuperan los campos que el formulario conoce y todos se borran al cerrar sesión: en un computador compartido nadie
+  ve lo que escribió otro. Los archivos no se guardan en el borrador.
+- **Alta en tres pasos también en escritorio.** Identificación, ficha técnica y más datos (todo opcional). Un error
+  de la API lleva al paso que tiene el campo. Con una sola empresa, el cliente no tiene que elegirla. "Lo que busca el
+  cliente" solo aparece para el técnico, porque la API solo se lo acepta a él.
+- **Pendiente para el bloque 6:** al cerrar sesión desde una página que no es la lista, el inicio de sesión guarda
+  esa página para volver a ella (`?volver=`), igual que cuando la sesión vence. No es un riesgo (la otra persona
+  vería "no encontrado"), pero se revisará en la crítica.

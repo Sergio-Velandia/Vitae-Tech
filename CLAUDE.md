@@ -66,8 +66,9 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
 | `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
-| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos, botones, avisos, marcos, línea de vida e imágenes con token; páginas (lista de equipos y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
-| `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan) y formatos iguales a los del PDF (hora de Colombia) |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar, rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto y parte interna. Las del admin no existen para el cliente |
+| `web/src/utilidades` | SPA | `useConsulta`, `useServicioAbierto`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
@@ -214,8 +215,11 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    firewall.
 5. Trabajo del técnico, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md): cola de revisión, alta del
    equipo por el técnico y por el cliente (RF-07), servicio por etapas desde la ficha, evidencias y foto, parte
-   interna solo para el admin, imprimir la orden, baja y borrador de los formularios en la pestaña. Al terminar,
-   `v0.4.0-beta.1` (el dueño ya dio el OK para el tag).
+   interna solo para el admin, imprimir la orden, baja y borrador de los formularios en la pestaña. **Hecho**: 251
+   pruebas de .NET (incluidos los mensajes de validación en español, que no estaban en el plan) y 147 del frontend,
+   7 sabotajes atrapados y un recorrido de punta a punta contra la API real (alta de Laura, revisión, servicio
+   completo, evidencia, foto, parte interna, orden y baja; Laura no pidió `/interno` ni una vez). Publicado como
+   `v0.4.0-beta.1`.
 5b. Correcciones y administración de empresas, usuarios e invitaciones.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
    tres ajustes del login que pidió el dueño al revisarlo:
@@ -233,7 +237,8 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
      cada evento;
    - limitar la altura de la vista previa de las evidencias.
 
-**Siguiente paso: el bloque 5** (trabajo del técnico).
+**Siguiente paso: el bloque 5b** (correcciones y administración de empresas, usuarios e invitaciones), después de
+que el dueño revise el bloque 5.
 
 Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 
