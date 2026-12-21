@@ -232,13 +232,18 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
      vistazo Activo, Pendiente y De baja;
    - agregar la foto no se llama "Corrección": título propio ("Foto agregada"), en la app y en el PDF; "Corrección"
      queda para errores reales;
-   - en las correcciones de texto, resaltar solo la parte que cambió entre "Antes" y "Ahora";
+   - en las correcciones de texto, resaltar solo la parte que cambió entre "Antes" y "Ahora" (pasa al bloque 5b, a
+     pedido del dueño);
    - "Lo registró el técnico" solo cuando no sea lo normal (por ejemplo, si lo registró el cliente), sin repetirlo en
      cada evento;
    - limitar la altura de la vista previa de las evidencias.
 
-**Siguiente paso: el bloque 5b** (correcciones y administración de empresas, usuarios e invitaciones), después de
-que el dueño revise el bloque 5.
+   Y uno de la sesión, que pidió el dueño al aprobar el bloque 5:
+   - al cerrar sesión de forma explícita, el inicio de sesión no ofrece volver a la página anterior (se limpia el
+     destino guardado). Si la sesión vence o se entra por el QR, el regreso se mantiene.
+
+**Siguiente paso: el bloque 5b** (correcciones con motivo y antes/después resaltando lo que cambió, y administración
+de empresas, usuarios, membresías e invitaciones). El dueño aprobó el bloque 5 el 2026-12-20.
 
 Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 
