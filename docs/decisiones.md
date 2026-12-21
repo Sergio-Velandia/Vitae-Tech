@@ -642,4 +642,7 @@ Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
 - **Capa C dentro de las páginas.** Carga, sin conexión, error del sistema, equipo no encontrado y estados vacíos usan
   el recuadro de arranque; los datos de la ficha y la línea de vida van en la base. Los sellos y el papel siguen solo
   en los PDF.
+- **Aprobado por el dueño al revisar el bloque 4:** la búsqueda en la API, "asignado a" visible en la app para la
+  empresa dueña y el botón "Ver etapas y evidencias" en los servicios entregados. Los cinco ajustes visuales que pidió
+  quedan anotados en CLAUDE.md para la crítica del bloque 6.
 

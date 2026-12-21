@@ -206,10 +206,10 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
 3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
    invitación, trabajo de Node en la CI. **Hecho y revisado por el dueño**: 73 pruebas del frontend, CI en verde en la
    rama, Node 24 LTS fijado, recuadro de arranque como panel compacto centrado (opción A).
-4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF. **Hecho**: búsqueda por
-   código en la API (`?buscar=`), 248 pruebas de .NET y 113 del frontend. Falta que el dueño lo revise y haga la
-   prueba del QR desde su celular (`.env` local ya con `IP_RED_LOCAL` y `APP_URL_FRONTEND`; la Wi-Fi del computador
-   estaba como red pública y sin regla de firewall).
+4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF. **Hecho y revisado por el
+   dueño**: búsqueda por código en la API (`?buscar=`), 248 pruebas de .NET y 113 del frontend. Queda la prueba del QR
+   desde su celular (`.env` local ya con `IP_RED_LOCAL` y `APP_URL_FRONTEND`; la Wi-Fi del computador estaba como
+   red pública y sin regla de firewall).
 5. Trabajo del técnico.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
    tres ajustes del login que pidió el dueño al revisarlo:
@@ -217,8 +217,17 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    - "Cerrar sesión" más discreto en el celular;
    - un elemento de identidad a la derecha del formulario en escritorio, donde hoy queda espacio vacío.
 
-**Siguiente paso:** la revisión del bloque 4 y la prueba del QR desde el celular; luego `v0.4.0-beta.1` si el dueño
-lo aprueba, y el bloque 5 (trabajo del técnico).
+   Y cinco de la consulta, que pidió el dueño al revisar el bloque 4 (para la crítica):
+   - el estado del equipo en la lista como etiqueta visual (borde, icono y texto, sin rojo), para distinguir de un
+     vistazo Activo, Pendiente y De baja;
+   - agregar la foto no se llama "Corrección": título propio ("Foto agregada"), en la app y en el PDF; "Corrección"
+     queda para errores reales;
+   - en las correcciones de texto, resaltar solo la parte que cambió entre "Antes" y "Ahora";
+   - "Lo registró el técnico" solo cuando no sea lo normal (por ejemplo, si lo registró el cliente), sin repetirlo en
+     cada evento;
+   - limitar la altura de la vista previa de las evidencias.
+
+**Siguiente paso: el bloque 5** (trabajo del técnico), empezando por su plan.
 
 Si la fase se alarga: `v0.4.0-beta.1` con los bloques 1 a 4 y `v0.4.0` al cerrar. Los
 pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
