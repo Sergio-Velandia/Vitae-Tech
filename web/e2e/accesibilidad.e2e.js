@@ -92,6 +92,12 @@ function revisar() {
       for (const id of el.getAttribute(atributo).split(/\s+/)) if (!document.getElementById(id)) problemas.push(`${atributo} sin destino: ${id}`)
     }
   }
+  // El recorrido de un servicio: sus cuatro palabras caben y no se tocan.
+  for (const recorrido of [...document.querySelectorAll('[data-recorrido]')].filter(visible)) {
+    const palabras = [...recorrido.querySelectorAll('span')].map((p) => p.getBoundingClientRect())
+    const separaciones = palabras.map((p, i) => (palabras[i + 1]?.left ?? recorrido.getBoundingClientRect().right) - p.right)
+    if (separaciones.length !== 4 || Math.min(...separaciones) < 4) problemas.push(`recorrido apretado: ${separaciones.map(Math.round)}`)
+  }
   for (const img of document.querySelectorAll('img:not([alt])')) problemas.push(`imagen sin alt: ${img.src}`)
   if (document.documentElement.lang !== 'es') problemas.push('sin idioma')
   if (document.documentElement.scrollWidth > window.innerWidth) problemas.push('se desborda a lo ancho')
@@ -180,6 +186,14 @@ for (const quien of Object.keys(PAGINAS)) {
   test(`las páginas de ${quien} cumplen AA`, async ({ browser }) => {
     const { pagina } = await sesionDe(browser, quien)
     expect(await revisarPaginas(pagina, PAGINAS[quien])).toEqual([])
+
+    // Aquí y no en una prueba aparte: la API deja iniciar cinco sesiones por minuto con el mismo correo.
+    if (!PAGINAS[quien].includes(FICHA)) return
+    await pagina.goto(FICHA)
+    await expect(pagina.getByText('Etapa 2 de 4, Diagnóstico.')).toBeAttached()
+    // Los días que lleva el servicio son para el técnico; el cliente lee qué significa la etapa.
+    await expect(pagina.getByText(/Lleva \d+ día|Ingresó hoy/)).toHaveCount(quien === 'tecnico' ? 1 : 0)
+    await expect(pagina.getByText('El técnico ya encontró la falla. Falta repararla.')).toHaveCount(quien === 'tecnico' ? 0 : 1)
   })
 }
 
@@ -194,24 +208,6 @@ test('con la API caída, el recuadro del sistema cumple AA y tiene su letra', as
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.fonts.check('24px VT323'))).toBe(true)
   expect(await revisarTodo(page)).toEqual([])
-})
-
-test('el recorrido del servicio cabe en un celular sin que sus palabras se toquen, y solo el técnico ve cuántos días lleva', async ({ browser }) => {
-  for (const [quien, ruta] of [['tecnico', '/panel'], ['tecnico', FICHA], ['laura', FICHA]]) {
-    const { pagina } = await sesionDe(browser, quien)
-    await pagina.setViewportSize({ width: 375, height: 800 })
-    await pagina.goto(ruta)
-    await esperarContenido(pagina)
-    await expect(pagina.getByText(/^Etapa \d de 4, /).first()).toBeAttached()
-    const separaciones = await pagina.evaluate(() =>
-      [...document.querySelectorAll('[data-recorrido]')].flatMap((recorrido) => {
-        const palabras = [...recorrido.querySelectorAll('span')].map((p) => p.getBoundingClientRect())
-        return [...palabras.slice(1).map((p, i) => p.left - palabras[i].right), recorrido.getBoundingClientRect().right - palabras.at(-1).right]
-      }))
-    expect(separaciones.length).toBeGreaterThanOrEqual(4)
-    expect(Math.min(...separaciones)).toBeGreaterThanOrEqual(4)
-    await expect(pagina.getByText(/Lleva \d+ día|Ingresó hoy/)).toHaveCount(quien === 'laura' ? 0 : separaciones.length / 4)
-  }
 })
 
 test('axe-core encuentra un error si lo hay', async ({ page }) => {
