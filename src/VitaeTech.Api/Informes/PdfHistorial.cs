@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using Net.Codecrete.QrCodeGenerator;
 using SkiaSharp;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
@@ -7,8 +9,8 @@ using VitaeTech.Api.Inventario;
 namespace VitaeTech.Api.Informes;
 
 /// <summary>
-/// PDF del historial de un equipo (CU-11): identificación, ficha técnica y la línea de vida completa, del evento más
-/// antiguo al más reciente. Se arma solo con los DTO que ven los dos roles, así que no puede llevar la parte interna
+/// PDF del historial de un equipo (CU-11): datos del técnico, QR, resumen, identificación, ficha técnica y la línea de vida
+/// completa, del evento más antiguo al más reciente (en la app va al revés: un documento se lee desde el principio). Se arma solo con los DTO que ven los dos roles, así que no puede llevar la parte interna
 /// (RNF-02), ni siquiera cuando lo descarga el admin. Tampoco lleva "asignado a" ni nombres de personas: es un
 /// documento que se imprime y circula (Ley 1581).
 /// </summary>
@@ -17,15 +19,23 @@ internal static class PdfHistorial
     private const float AltoEncabezadoCorto = 30;
     private const float AltoPie = 24;
 
-    public static byte[] Generar(EquipoDto equipo, IReadOnlyList<EventoHistorialDto> eventos, string urlFicha, DateTimeOffset ahora)
+    /// <summary>34 mm: un módulo mide cerca de 1 mm y se lee con cualquier celular.</summary>
+    private const float LadoQr = 96;
+
+    /// <summary>La columna del QR y su enlace, a la derecha de la primera página.</summary>
+    private const float AnchoColumnaQr = 140;
+
+    public static byte[] Generar(EquipoDto equipo, IReadOnlyList<EventoHistorialDto> eventos, string urlFicha, OpcionesTecnico tecnico,
+        DateTimeOffset ahora)
     {
         var maqueta = new MaquetaPdf(
             PapelPdf.Margen,
             PapelPdf.Margen + AltoEncabezadoCorto,
             PapelPdf.Alto - PapelPdf.Margen - AltoPie,
-            (lienzo, pagina, total) => Marco(lienzo, pagina, total, equipo.CodigoQr, ahora));
+            (lienzo, pagina, total) => Marco(lienzo, pagina, total, equipo.CodigoQr, tecnico, ahora));
 
-        Encabezado(maqueta, equipo, urlFicha, ahora);
+        Encabezado(maqueta, equipo, urlFicha, tecnico);
+        Resumen(maqueta, eventos);
         Identificacion(maqueta, equipo);
         Ficha(maqueta, equipo.Ficha);
         LineaDeVida(maqueta, equipo.CodigoQr, eventos);
@@ -35,54 +45,117 @@ internal static class PdfHistorial
     }
 
     /// <summary>En todas las páginas, el pie; desde la segunda, un encabezado corto para no perder el equipo de vista.</summary>
-    private static void Marco(SKCanvas lienzo, int pagina, int total, string codigo, DateTimeOffset ahora)
+    private static void Marco(SKCanvas lienzo, int pagina, int total, string codigo, OpcionesTecnico tecnico, DateTimeOffset ahora)
     {
         var derecha = PapelPdf.Margen + PapelPdf.AnchoUtil;
         if (pagina > 1)
         {
             Estilos.Secundario.Dibujar(lienzo, $"Historial del equipo {codigo}", PapelPdf.Margen, PapelPdf.Margen);
-            Estilos.Etiqueta.Dibujar(lienzo, "Vitae Tech", derecha, PapelPdf.Margen, SKTextAlign.Right);
+            var nombre = Estilos.Etiqueta.Envolver(tecnico.NombreComercial.Trim(), PapelPdf.AnchoUtil / 2);
+            Estilos.Etiqueta.Dibujar(lienzo, nombre.Count == 1 ? nombre[0] : $"{nombre[0]}…", derecha, PapelPdf.Margen, SKTextAlign.Right);
             Lineas.Horizontal(lienzo, PapelPdf.Margen + 18, PapelPdf.Margen, derecha);
         }
 
         var pie = PapelPdf.Alto - PapelPdf.Margen - 14;
         Lineas.Horizontal(lienzo, pie - 4, PapelPdf.Margen, derecha);
-        Estilos.Secundario.Dibujar(lienzo, $"{TextosPdf.NotaHora} Generado el {TextosPdf.FechaHora(ahora)}.", PapelPdf.Margen, pie);
+        Estilos.Secundario.Dibujar(lienzo, $"{TextosPdf.NotaHora} Generado con Vitae Tech el {TextosPdf.FechaHora(ahora)}.", PapelPdf.Margen, pie);
         Estilos.Secundario.Dibujar(lienzo, $"Página {pagina} de {total}", derecha, pie, SKTextAlign.Right);
     }
 
-    private static void Encabezado(MaquetaPdf maqueta, EquipoDto equipo, string urlFicha, DateTimeOffset ahora)
+    /// <summary>
+    /// A la izquierda, quién atiende el equipo y qué documento es; a la derecha, el QR que abre la ficha en la app, donde
+    /// están las evidencias, con su enlace debajo para quien no pueda escanearlo.
+    /// </summary>
+    private static void Encabezado(MaquetaPdf maqueta, EquipoDto equipo, string urlFicha, OpcionesTecnico tecnico)
     {
-        maqueta.Bloque(Estilos.Marca.AltoLinea, (lienzo, y) =>
-        {
-            Estilos.Marca.Dibujar(lienzo, "Vitae Tech", PapelPdf.Margen, y);
-            Estilos.Secundario.Dibujar(lienzo, $"Generado el {TextosPdf.FechaHora(ahora)}", PapelPdf.Margen + PapelPdf.AnchoUtil,
-                y + ((Estilos.Marca.AltoLinea - Estilos.Secundario.AltoLinea) / 2), SKTextAlign.Right);
-        });
-        maqueta.Espacio(14);
-        maqueta.Texto("Historial del equipo", Estilos.Titulo);
-        maqueta.Texto(equipo.CodigoQr, Estilos.MonoGrande);
-        maqueta.Texto($"{TextosPdf.Nombre(equipo.Tipo)} {equipo.Marca} {equipo.Modelo}, de {equipo.EmpresaNombre}", Estilos.Cuerpo);
-        maqueta.Espacio(6);
+        const float espacioTrasTecnico = 14;
+        // 12 puntos: los cuatro módulos en blanco que un lector necesita alrededor del QR.
+        const float espacioTrasQr = 12;
+        const float anchoIzquierda = PapelPdf.AnchoUtil - AnchoColumnaQr - 20;
+        const float derecha = PapelPdf.Margen + PapelPdf.AnchoUtil;
 
-        // El enlace lleva a la ficha en la app, donde están las evidencias y la foto.
-        maqueta.Texto("Versión en línea, con las evidencias:", Estilos.Secundario);
-        foreach (var linea in Estilos.Mono.Envolver(urlFicha, PapelPdf.AnchoUtil))
+        var lineasTecnico = PiezasPdf.Tecnico(tecnico, anchoIzquierda);
+        List<(string Texto, Estilo Estilo)> lineasTitulo =
+        [
+            ("Historial del equipo", Estilos.Titulo),
+            (equipo.CodigoQr, Estilos.MonoGrande),
+            .. Estilos.Cuerpo.Envolver($"{TextosPdf.Nombre(equipo.Tipo)} {equipo.Marca} {equipo.Modelo}, de {equipo.EmpresaNombre}", anchoIzquierda)
+                .Select(l => (l, Estilos.Cuerpo)),
+        ];
+        var enlace = LineasDelEnlace(urlFicha);
+        var qr = QrCode.EncodeText(urlFicha, QrCode.Ecc.Quartile);
+
+        var altoIzquierda = lineasTecnico.Concat(lineasTitulo).Sum(l => l.Estilo.AltoLinea) + espacioTrasTecnico;
+        var altoDerecha = LadoQr + espacioTrasQr + (enlace.Count * Estilos.MonoPequeno.AltoLinea) + Estilos.Secundario.AltoLinea;
+        maqueta.Bloque(Math.Max(altoIzquierda, altoDerecha), (lienzo, y) =>
         {
-            maqueta.Bloque(Estilos.Mono.AltoLinea, (lienzo, y) =>
+            var arriba = y;
+            foreach (var (texto, estilo) in lineasTecnico)
             {
-                Estilos.Mono.Dibujar(lienzo, linea, PapelPdf.Margen, y, otroColor: PapelPdf.AzulVitae);
-                lienzo.DrawUrlAnnotation(SKRect.Create(PapelPdf.Margen, y, Estilos.Mono.Medir(linea), Estilos.Mono.AltoLinea), urlFicha);
-            });
-        }
+                estilo.Dibujar(lienzo, texto, PapelPdf.Margen, arriba);
+                arriba += estilo.AltoLinea;
+            }
+
+            arriba += espacioTrasTecnico;
+            foreach (var (texto, estilo) in lineasTitulo)
+            {
+                estilo.Dibujar(lienzo, texto, PapelPdf.Margen, arriba);
+                arriba += estilo.AltoLinea;
+            }
+
+            PiezasPdf.Qr(lienzo, qr, derecha - LadoQr, y, LadoQr);
+            lienzo.DrawUrlAnnotation(SKRect.Create(derecha - LadoQr, y, LadoQr, LadoQr), urlFicha);
+            arriba = y + LadoQr + espacioTrasQr;
+            foreach (var linea in enlace)
+            {
+                var ancho = Estilos.MonoPequeno.Medir(linea);
+                Estilos.MonoPequeno.Dibujar(lienzo, linea, derecha, arriba, SKTextAlign.Right);
+                lienzo.DrawUrlAnnotation(SKRect.Create(derecha - ancho, arriba, ancho, Estilos.MonoPequeno.AltoLinea), urlFicha);
+                arriba += Estilos.MonoPequeno.AltoLinea;
+            }
+
+            Estilos.Secundario.Dibujar(lienzo, "En línea, con las evidencias", derecha, arriba, SKTextAlign.Right);
+        });
 
         maqueta.Regla(10, 14);
     }
 
-    private static void Seccion(MaquetaPdf maqueta, string titulo)
+    /// <summary>El enlace en una línea si cabe; si no, partido antes de "/equipos/", donde menos estorba para copiarlo.</summary>
+    private static List<string> LineasDelEnlace(string url)
+    {
+        var corte = url.LastIndexOf("/equipos/", StringComparison.Ordinal);
+        return Estilos.MonoPequeno.Medir(url) <= AnchoColumnaQr || corte <= 0
+            ? Estilos.MonoPequeno.Envolver(url, AnchoColumnaQr)
+            : [.. Estilos.MonoPequeno.Envolver(url[..corte], AnchoColumnaQr), .. Estilos.MonoPequeno.Envolver(url[corte..], AnchoColumnaQr)];
+    }
+
+    /// <summary>Lo primero que se busca en un historial: cuántos servicios tuvo, cuándo fue el último y si hay uno en curso.</summary>
+    private static void Resumen(MaquetaPdf maqueta, IReadOnlyList<EventoHistorialDto> eventos)
+    {
+        var servicios = eventos.Select(e => e.Servicio).OfType<ServicioDto>().ToList();
+        var ultimo = servicios.Where(s => s.Entregado)
+            .Select(s => (s.NumeroOrden, Entrega: s.Etapas.Single(e => e.Etapa == Dominio.Etapa.Entrega).Fecha))
+            .OrderBy(s => s.Entrega)
+            .Cast<(long NumeroOrden, DateTimeOffset Entrega)?>()
+            .LastOrDefault();
+
+        Seccion(maqueta, "Resumen");
+        maqueta.Fila("Servicios realizados", servicios.Count(s => s.Entregado).ToString(CultureInfo.InvariantCulture));
+        maqueta.Fila("Último servicio entregado", ultimo is { } u
+            ? $"N.º {TextosPdf.NumeroOrden(u.NumeroOrden)}, el {TextosPdf.Fecha(u.Entrega)}"
+            : "Ninguno todavía");
+        if (servicios.FirstOrDefault(s => !s.Entregado) is { } enCurso)
+        {
+            maqueta.Fila("Servicio en curso", $"N.º {TextosPdf.NumeroOrden(enCurso.NumeroOrden)}, en la etapa {TextosPdf.Nombre(enCurso.EtapaActual)}");
+        }
+
+        maqueta.Espacio(12);
+    }
+
+    private static void Seccion(MaquetaPdf maqueta, string titulo, float? contenidoMinimo = null)
     {
         // El título no queda solo al pie de la página: necesita espacio para él y unas líneas de contenido.
-        maqueta.Asegurar(Estilos.Seccion.AltoLinea + (3 * Estilos.Cuerpo.AltoLinea));
+        maqueta.Asegurar(Estilos.Seccion.AltoLinea + 4 + (contenidoMinimo ?? (3 * Estilos.Cuerpo.AltoLinea)));
         maqueta.Texto(titulo, Estilos.Seccion);
         maqueta.Espacio(4);
     }
@@ -136,9 +209,13 @@ internal static class PdfHistorial
 
     private static void LineaDeVida(MaquetaPdf maqueta, string codigo, IReadOnlyList<EventoHistorialDto> eventos)
     {
-        Seccion(maqueta, "Línea de vida");
+        // El comienzo de un evento (la regla, su fecha, su título y unas líneas) va junto, para que ni la regla ni el título
+        // de la sección queden solos al pie de una página.
+        const float espacioRegla = 4, trasRegla = 8;
+        static float Comienzo(EventoHistorialDto evento) => espacioRegla + trasRegla + (evento.Servicio is null ? AltoTitulo : AltoTituloServicio);
+        Seccion(maqueta, "Línea de vida", Estilos.Secundario.AltoLinea + 6 + (eventos.Count > 0 ? Comienzo(eventos[0]) : 0));
         maqueta.Texto(eventos.Count == 1
-            ? "1 evento, del más antiguo al más reciente."
+            ? "1 evento."
             : $"{eventos.Count} eventos, del más antiguo al más reciente.", Estilos.Secundario);
         maqueta.Espacio(6);
 
@@ -146,7 +223,12 @@ internal static class PdfHistorial
         var porId = eventos.ToDictionary(e => e.Id);
         foreach (var evento in eventos)
         {
-            maqueta.Regla(4, 8);
+            maqueta.Asegurar(Comienzo(evento));
+            if (!maqueta.AlComienzo)
+            {
+                maqueta.Regla(espacioRegla, trasRegla);
+            }
+
             switch (evento.Tipo)
             {
                 case TipoEvento.Servicio when evento.Servicio is { } servicio:
@@ -168,6 +250,14 @@ internal static class PdfHistorial
         }
     }
 
+    /// <summary>Lo que ocupan la fecha, el título de un evento y su primer campo: la etiqueta y dos líneas.</summary>
+    private static readonly float AltoTitulo =
+        Estilos.Secundario.AltoLinea + Estilos.Subseccion.AltoLinea + Estilos.Etiqueta.AltoLinea + (2 * Estilos.Cuerpo.AltoLinea);
+
+    /// <summary>En un servicio, el título lleva el sello al lado y debajo empieza su primera etapa.</summary>
+    private static readonly float AltoTituloServicio =
+        Estilos.Secundario.AltoLinea + Lineas.MedidaSello(entregado: true, 9).Height + 6 + (3 * Estilos.Cuerpo.AltoLinea);
+
     /// <summary>La fecha y, solo si no fue el técnico, que es lo normal, quién lo registró.</summary>
     private static string CuandoYQuien(EventoHistorialDto evento) =>
         evento.RolAutor == Rol.Admin
@@ -177,7 +267,7 @@ internal static class PdfHistorial
     /// <summary>Fecha en una línea pequeña y el título del evento debajo.</summary>
     private static void TituloEvento(MaquetaPdf maqueta, EventoHistorialDto evento, string titulo)
     {
-        maqueta.Asegurar(Estilos.Secundario.AltoLinea + Estilos.Subseccion.AltoLinea + (2 * Estilos.Cuerpo.AltoLinea));
+        maqueta.Asegurar(AltoTitulo);
         maqueta.Texto(CuandoYQuien(evento), Estilos.Secundario);
         maqueta.Texto(titulo, Estilos.Subseccion);
     }
@@ -221,7 +311,7 @@ internal static class PdfHistorial
     private static void Servicio(MaquetaPdf maqueta, EventoHistorialDto evento, ServicioDto servicio)
     {
         var sello = Lineas.MedidaSello(servicio.Entregado, 9);
-        maqueta.Asegurar(Estilos.Secundario.AltoLinea + sello.Height + 6 + (3 * Estilos.Cuerpo.AltoLinea));
+        maqueta.Asegurar(AltoTituloServicio);
         maqueta.Texto(CuandoYQuien(evento), Estilos.Secundario);
         var alto = Math.Max(Estilos.Subseccion.AltoLinea, sello.Height + 6);
         maqueta.Bloque(alto, (lienzo, y) =>
@@ -338,15 +428,28 @@ internal static class PdfHistorial
         maqueta.Campo("Motivo", correccion.Motivo);
 
         // Lo registrado no se edita: la corrección guarda cómo estaba y cómo quedó cada campo.
-        foreach (var (clave, antes, ahora) in cambios)
+        var campos = cambios.Select(c =>
         {
-            maqueta.Fila(TextosPdf.NombreCampo(clave),
-                $"Antes: {TextosPdf.ValorCampo(clave, antes)}\nAhora: {TextosPdf.ValorCampo(clave, ahora)}");
+            var (antes, ahora) = (TextosPdf.ValorCampo(c.Clave, c.Antes), TextosPdf.ValorCampo(c.Clave, c.Ahora));
+            return (Nombre: TextosPdf.NombreCampo(c.Clave), antes, ahora, Diferencias: DiferenciasTexto.Comparar(antes, ahora));
+        }).ToList();
+        if (campos.Any(c => c.Diferencias is not null))
+        {
+            maqueta.Texto("Tachado, lo que se quitó. En negrita y subrayado, lo que se agregó.", Estilos.Secundario);
+        }
+
+        foreach (var (nombre, antes, ahora, diferencias) in campos)
+        {
+            // Si cambió casi todo, marcar palabra por palabra estorba: van los dos textos sin marcas, como en la app.
+            var (tramosAntes, tramosAhora) = diferencias ?? (SinMarcas(antes), SinMarcas(ahora));
+            maqueta.FilaCorregida(nombre, tramosAntes, tramosAhora);
         }
 
         // Los datos personales corregidos ("asignado a") no se imprimen: se consultan en la app.
         maqueta.Espacio(6);
     }
+
+    private static List<(string, Marca)> SinMarcas(string texto) => [.. DiferenciasTexto.Palabras(texto).Select(p => (p, Marca.Igual))];
 
     private static string QueCorrige(CorreccionDto correccion, Dictionary<Guid, EventoHistorialDto> porId)
     {

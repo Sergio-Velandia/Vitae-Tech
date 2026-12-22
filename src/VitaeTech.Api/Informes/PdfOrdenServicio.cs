@@ -102,16 +102,7 @@ internal static class PdfOrdenServicio
         var etapa = TextosPdf.Nombre(servicio.EtapaActual);
         // La columna izquierda no invade la del número y el sello.
         const float anchoIzquierda = PapelPdf.AnchoUtil - 180;
-        var lineas = new List<(string Texto, Estilo Estilo)>();
-        lineas.AddRange(Estilos.Marca.Envolver(tecnico.NombreComercial.Trim(), anchoIzquierda).Select(l => (l, Estilos.Marca)));
-        // Teléfono y correo en una línea, para que una orden completa quepa en una hoja; se parte solo si no cabe.
-        var contacto = new List<string> { $"Teléfono: {tecnico.Telefono.Trim()}. Correo: {tecnico.Correo.Trim()}" };
-        if (!string.IsNullOrWhiteSpace(tecnico.Nit))
-        {
-            contacto.Add($"NIT/RUT: {tecnico.Nit.Trim()}");
-        }
-
-        lineas.AddRange(contacto.SelectMany(c => Estilos.Secundario.Envolver(c, anchoIzquierda)).Select(l => (l, Estilos.Secundario)));
+        var lineas = PiezasPdf.Tecnico(tecnico, anchoIzquierda);
         var altoTecnico = lineas.Sum(l => l.Estilo.AltoLinea);
         var altoIzquierda = altoTecnico + 10 + Estilos.Titulo.AltoLinea + 6 + Estilos.Cuerpo.AltoLinea + Estilos.Secundario.AltoLinea;
 

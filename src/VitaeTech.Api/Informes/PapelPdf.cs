@@ -58,6 +58,7 @@ internal static class PapelPdf
 internal static class Estilos
 {
     public static readonly Estilo Cuerpo = new(PapelPdf.Sans, 10f, PapelPdf.Tinta, 1.4f);
+    public static readonly Estilo Agregado = new(PapelPdf.SansSeminegrita, 10f, PapelPdf.Tinta, 1.4f);
     public static readonly Estilo Secundario = new(PapelPdf.Sans, 8.5f, PapelPdf.TintaSecundaria, 1.4f);
     public static readonly Estilo Etiqueta = new(PapelPdf.SansSeminegrita, 8.5f, PapelPdf.TintaSecundaria, 1.4f);
     public static readonly Estilo Marca = new(PapelPdf.SansSeminegrita, 11f, PapelPdf.Tinta, 1.3f);
@@ -65,6 +66,7 @@ internal static class Estilos
     public static readonly Estilo Seccion = new(PapelPdf.SansSeminegrita, 13f, PapelPdf.Tinta, 1.4f);
     public static readonly Estilo Subseccion = new(PapelPdf.SansSeminegrita, 10.5f, PapelPdf.Tinta, 1.4f);
     public static readonly Estilo Mono = new(PapelPdf.Mono, 9.5f, PapelPdf.Tinta, 1.47f);
+    public static readonly Estilo MonoPequeno = new(PapelPdf.Mono, 8f, PapelPdf.AzulVitae, 1.4f);
     public static readonly Estilo MonoGrande = new(PapelPdf.Mono, 14f, PapelPdf.Tinta, 1.3f);
     public static readonly Estilo Numero = new(PapelPdf.Mono, 18f, PapelPdf.RojoConsecutivo, 1.2f);
     public static readonly Estilo NumeroPequeno = new(PapelPdf.Mono, 10.5f, PapelPdf.RojoConsecutivo, 1.4f);

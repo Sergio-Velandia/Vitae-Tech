@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Informes;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
@@ -68,11 +70,27 @@ public class InformesTests(ApiFixture api)
             "Lo que buscaba el cliente", "Lo que busca el cliente (prueba)", "Etapa: Ingreso", "Etapa: Diagnóstico (corregida)",
             "Después", "Solución de prueba", "Etapa: Tratamiento", "Lo que se hizo (prueba)", "Etapa: Entrega", "Cambio de hardware",
             "Memoria RAM", "16 GB", "Corrección", "Motivo de prueba", $"Corrige el servicio N.º {numero}, etapa Diagnóstico",
-            "Evidencia de prueba", $"{ApiFixture.UrlFrontend}/equipos/{e.Equipo.CodigoQr}", "Página 1 de",
+            "Evidencia de prueba", $"/equipos/{e.Equipo.CodigoQr}", "Página 1 de", "Generado con Vitae Tech el",
+            // Quién atiende el equipo, con los mismos datos que la orden.
+            ApiFixture.Tecnico.NombreComercial, $"Teléfono: {ApiFixture.Tecnico.Telefono}. Correo: {ApiFixture.Tecnico.Correo}",
+            $"NIT/RUT: {ApiFixture.Tecnico.Nit}",
+            "Resumen Servicios realizados 1 Último servicio entregado",
         })
         {
             Assert.Contains(esperado, texto, StringComparison.Ordinal);
         }
+
+        Assert.DoesNotContain("Servicio en curso", texto, StringComparison.Ordinal);
+        // El QR lleva a la ficha y su enlace, partido o no, está escrito debajo.
+        var url = $"{ApiFixture.UrlFrontend}/equipos/{e.Equipo.CodigoQr}";
+        var (leido, caja) = Pdf.Qr(pdf);
+        Assert.Equal(url, leido);
+        var primera = Pdf.PalabrasDeLaPrimera(pdf);
+        Assert.Contains(url, string.Concat(primera.Where(p => p.Caja.Top < caja.Bottom && p.Caja.Right > caja.Left && p.Caja.Top > caja.Bottom - 45).Select(p => p.Texto)),
+            StringComparison.Ordinal);
+        // Del más antiguo al más reciente.
+        var orden = new[] { "Etapa: Ingreso", "Cambio de hardware", "Corrige el servicio" }.Select(t => texto.IndexOf(t, StringComparison.Ordinal)).ToList();
+        Assert.Equal(orden.Order(), orden);
 
         Assert.Empty(Fugas(texto));
         // La primera versión interna del servicio no lleva centinela: se busca por su texto.
@@ -105,9 +123,120 @@ public class InformesTests(ApiFixture api)
         // Control: si el centinela llegara al documento, la extracción con PdfPig lo vería (también partido en líneas).
         var equipo = new EquipoDto(Guid.NewGuid(), Guid.NewGuid(), "Empresa", "VT-CONTROL1", TipoEquipo.Portatil, "CENTINELA-MARCA",
             "Modelo", "Serial", null, EstadoEquipo.Activo, Guid.NewGuid(), DateTimeOffset.UtcNow, null, false);
-        var pdf = PdfHistorial.Generar(equipo, [], "https://app.vitae.test/equipos/VT-CONTROL1", DateTimeOffset.UtcNow);
+        var pdf = PdfHistorial.Generar(equipo, [], "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, DateTimeOffset.UtcNow);
 
         Assert.Contains("notas o motivo centinela", Fugas(Pdf.Texto(pdf)));
+    }
+
+    private static readonly DateTimeOffset _hora = new(2026, 3, 14, 15, 30, 0, TimeSpan.Zero);
+
+    private static EquipoDto EquipoDePrueba(string empresa = "Empresa de prueba", string modelo = "Modelo") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), empresa, "VT-CONTROL1", TipoEquipo.Portatil, "Marca", modelo, "Serial", null, EstadoEquipo.Activo,
+            Guid.NewGuid(), _hora, null, false);
+
+    [Fact]
+    public async Task El_resumen_dice_cuantos_servicios_hubo_el_ultimo_entregado_y_la_etapa_del_que_esta_en_curso()
+    {
+        var equipo = await api.Datos.CrearEquipoAsync(await api.Datos.CrearEmpresaAsync());
+        var http = await api.ClienteComoAsync(api.Datos.Admin);
+        async Task<string> TextoAsync() => Pdf.Texto(await (await http.GetAsync($"/api/equipos/{equipo.Id}/historial.pdf")).Content.ReadAsByteArrayAsync());
+
+        Assert.Contains("Servicios realizados 0 Último servicio entregado Ninguno todavía Identificación", await TextoAsync(), StringComparison.Ordinal);
+
+        await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega, _hora.AddDays(-30));
+        var ultimo = await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega, _hora);
+        var enCurso = await api.Datos.CrearServicioAsync(equipo, Etapa.Diagnostico, _hora.AddDays(10));
+
+        Assert.Contains($"Servicios realizados 2 Último servicio entregado N.º {await NumeroOrdenAsync(ultimo.Id)}, el 14 de marzo de 2026 "
+            + $"Servicio en curso N.º {await NumeroOrdenAsync(enCurso.Id)}, en la etapa Diagnóstico Identificación", await TextoAsync(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("http://localhost:5173")]
+    [InlineData("https://un-dominio-bastante-largo-para-el-inventario.ejemplo.com.co")]
+    public void Con_nombres_largos_nada_se_monta_sobre_el_qr(string origen)
+    {
+        var tecnico = new OpcionesTecnico
+        {
+            NombreComercial = string.Concat(Enumerable.Repeat("Servicio Largo ", 6)),
+            Telefono = "601 555 0100",
+            Correo = $"{new string('c', 60)}@pruebas.test",
+        };
+        var url = $"{origen}/equipos/VT-CONTROL1";
+        var pdf = PdfHistorial.Generar(EquipoDePrueba(new string('E', 120), string.Concat(Enumerable.Repeat("modelo largo ", 10))), [], url, tecnico, _hora);
+
+        var (leido, caja) = Pdf.Qr(pdf);
+        Assert.Equal(url, leido);
+        // La zona silenciosa: cuatro módulos en blanco. Un QR de este tamaño tiene 33 módulos o más.
+        var margen = caja.Width / 33 * 4;
+        Assert.Empty(Pdf.PalabrasDeLaPrimera(pdf).Where(p => p.Caja.Right > caja.Left - margen && p.Caja.Top > caja.Bottom - margen).Select(p => p.Texto));
+    }
+
+    private static EventoHistorialDto Correccion(string campo, string antes, string ahora) =>
+        new(Guid.NewGuid(), TipoEvento.Correccion, _hora, Guid.NewGuid(), "Autor", Rol.Admin, null, null, null, null, new CorreccionDto(
+            ObjetivoCorreccion.Evento, null, "Motivo de la corrección.",
+            JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["etapa"] = "diagnostico", [campo] = antes }),
+            JsonSerializer.SerializeToElement(new Dictionary<string, string> { ["etapa"] = "diagnostico", [campo] = ahora }), []));
+
+    [Fact]
+    public void Una_correccion_marca_solo_las_palabras_que_cambiaron_sin_depender_del_color()
+    {
+        var pdf = PdfHistorial.Generar(EquipoDePrueba(),
+            [Correccion("diagnostico", "Solo tiene 4 GB de RAM y se congela.", "Solo tiene 8 GB de RAM y se congela mucho.")],
+            "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, _hora);
+
+        var (tachadas, subrayadas) = Pdf.Marcadas(pdf);
+        Assert.Equal(["4", "congela."], tachadas);
+        Assert.Equal(["8", "congela", "mucho."], subrayadas);
+        var texto = Pdf.Texto(pdf);
+        Assert.Contains("Antes: Solo tiene 4 GB de RAM y se congela.", texto, StringComparison.Ordinal);
+        Assert.Contains("Ahora: Solo tiene 8 GB de RAM y se congela mucho.", texto, StringComparison.Ordinal);
+        Assert.Contains("Tachado, lo que se quitó. En negrita y subrayado, lo que se agregó.", texto, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Ninguna_pagina_termina_en_un_titulo_o_en_una_regla_sin_su_evento()
+    {
+        // Con cada cantidad de eventos, el corte de página cae en un sitio distinto.
+        var eventos = Enumerable.Range(0, 40).Select(i => new EventoHistorialDto(Guid.NewGuid(), TipoEvento.Baja, _hora.AddDays(i), Guid.NewGuid(),
+            "Autor", Rol.Admin, string.Concat(Enumerable.Repeat("motivo largo ", i * 3)) + "fin.", null, null, null, null)).ToList();
+        for (var lineasDelModelo = 0; lineasDelModelo < 24; lineasDelModelo++)
+        {
+            var equipo = EquipoDePrueba(modelo: string.Concat(Enumerable.Repeat("modelo largo de prueba para mover el corte ", lineasDelModelo)));
+            var pdf = PdfHistorial.Generar(equipo, eventos, "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, _hora);
+            Assert.All(Pdf.Paginas(pdf), p =>
+            {
+                var contenido = p[..p.IndexOf("Fechas y horas en hora de Colombia", StringComparison.Ordinal)].TrimEnd();
+                Assert.False(contenido.EndsWith("del más antiguo al más reciente.", StringComparison.Ordinal) || contenido.EndsWith("Baja", StringComparison.Ordinal), contenido);
+            });
+            Assert.Empty(Pdf.ReglasSolasAlPie(pdf));
+        }
+    }
+
+    [Fact]
+    public void Si_cambio_casi_todo_van_los_dos_textos_sin_marcas_ni_explicacion()
+    {
+        var pdf = PdfHistorial.Generar(EquipoDePrueba(), [Correccion("diagnostico", "La batería está agotada.", "Falla el cargador original")],
+            "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, _hora);
+
+        var (tachadas, subrayadas) = Pdf.Marcadas(pdf);
+        Assert.Empty(tachadas);
+        Assert.Empty(subrayadas);
+        Assert.DoesNotContain("Tachado", Pdf.Texto(pdf), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Una_correccion_de_textos_largos_pasa_de_pagina_sin_perder_palabras()
+    {
+        var antes = Largo("texto");
+        var pdf = PdfHistorial.Generar(EquipoDePrueba(), [Correccion("diagnostico", antes, antes.Replace("texto0200", "cambiado", StringComparison.Ordinal))],
+            "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, _hora);
+
+        // Lo que se dibuja fuera de la hoja también se extrae: se mira que cada palabra caiga dentro del área del contenido.
+        Assert.Equal(antes.Split(' ').Length * 2 - 1, Pdf.PalabrasDentroDeLaHoja(pdf).Count(p => p.StartsWith("texto0", StringComparison.Ordinal)));
+        var (tachadas, subrayadas) = Pdf.Marcadas(pdf);
+        Assert.Equal(["texto0200"], tachadas);
+        Assert.Equal(["cambiado"], subrayadas);
     }
 
     [Fact]

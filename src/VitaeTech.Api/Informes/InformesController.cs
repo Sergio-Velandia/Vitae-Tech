@@ -27,7 +27,8 @@ public sealed class InformesController(
 {
     /// <summary>Historial del equipo en PDF, para imprimir o enviar (CU-11).</summary>
     /// <remarks>
-    /// Identificación, ficha técnica y la línea de vida completa, con las fechas en hora de Colombia. Es el mismo documento
+    /// Arriba, los datos del técnico (App__Tecnico__*) y el QR del equipo. Después, un resumen, la identificación, la ficha
+    /// técnica y la línea de vida completa, con las fechas en hora de Colombia; las correcciones marcan lo que cambió. Es el mismo documento
     /// para el admin y para el cliente: nunca lleva la parte interna. Tampoco lleva "asignado a" ni nombres de personas,
     /// porque circula impreso; eso, y los archivos de las evidencias, se consultan en la app, a la que enlaza.
     /// </remarks>
@@ -57,8 +58,9 @@ public sealed class InformesController(
         }
 
         var eventos = await lector.LineaDeVidaAsync(id, ct);
-        var urlFicha = $"{opcionesApp.Value.UrlFrontend.TrimEnd('/')}/equipos/{Uri.EscapeDataString(equipo.CodigoQr)}";
-        return Pdf(PdfHistorial.Generar(equipo, eventos, urlFicha, reloj.GetUtcNow()), $"historial-{equipo.CodigoQr}.pdf");
+        // La misma dirección que lleva el QR de la etiqueta pegada en el equipo.
+        var urlFicha = EtiquetaActivo.UrlDelEquipo(opcionesApp.Value.UrlFrontend, equipo.CodigoQr);
+        return Pdf(PdfHistorial.Generar(equipo, eventos, urlFicha, tecnico.Value, reloj.GetUtcNow()), $"historial-{equipo.CodigoQr}.pdf");
     }
 
     /// <summary>Orden de servicio en PDF, para imprimir y firmar.</summary>

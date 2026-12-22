@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace VitaeTech.Api;
 
 /// <summary>
-/// Datos del técnico que encabezan la orden de servicio (sección "App:Tecnico"). Son la otra parte del documento que
-/// firma el cliente. Llegan por variables de entorno (App__Tecnico__NombreComercial, App__Tecnico__Telefono,
+/// Datos del técnico que encabezan la orden de servicio y el historial en PDF (sección "App:Tecnico"). En la orden son la
+/// otra parte del documento que firma el cliente. Llegan por variables de entorno (App__Tecnico__NombreComercial, App__Tecnico__Telefono,
 /// App__Tecnico__Correo y App__Tecnico__Nit); nunca van escritos en el código. Solo Development trae valores, ficticios.
 /// </summary>
 public sealed class OpcionesTecnico

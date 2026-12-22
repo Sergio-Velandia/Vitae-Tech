@@ -117,13 +117,17 @@ internal sealed class Estilo(SKTypeface fuente, float tamano, SKColor color, flo
     {
         using var f = NuevaFuente();
         using var pintura = new SKPaint { Color = otroColor ?? color, IsAntialias = true };
-        var metricas = f.Metrics;
         var linea = Limpiar(texto).Replace('\n', ' ');
-        lienzo.DrawText(linea, x, LineaBase(arriba, metricas), alineacion, f, pintura);
+        lienzo.DrawText(linea, x, LineaBase(arriba), alineacion, f, pintura);
     }
 
     /// <summary>La línea base que centra el alto de la fuente dentro del alto de línea.</summary>
-    private float LineaBase(float arriba, SKFontMetrics m) => arriba + ((AltoLinea - (m.Descent - m.Ascent)) / 2) - m.Ascent;
+    public float LineaBase(float arriba)
+    {
+        using var f = NuevaFuente();
+        var m = f.Metrics;
+        return arriba + ((AltoLinea - (m.Descent - m.Ascent)) / 2) - m.Ascent;
+    }
 }
 
 /// <summary>
@@ -157,6 +161,9 @@ internal sealed class MaquetaPdf
     public float Abajo { get; }
 
     public int Paginas => paginas.Count;
+
+    /// <summary>Si la página actual todavía no tiene contenido.</summary>
+    public bool AlComienzo => Y <= arribaActual;
 
     public void NuevaPagina()
     {
@@ -260,6 +267,36 @@ internal sealed class MaquetaPdf
                 estilo.Dibujar(lienzo, lineasValor[i], PapelPdf.Margen + sangria + anchoEtiqueta, y + (i * estilo.AltoLinea));
             }
         });
+    }
+
+    /// <summary>
+    /// Un campo corregido: cómo estaba y cómo quedó, con las palabras que cambiaron marcadas. Va línea por línea, no en un
+    /// solo bloque como <see cref="Fila"/>, porque dos textos largos no caben en una página.
+    /// </summary>
+    public void FilaCorregida(string etiqueta, IEnumerable<(string, Marca)> antes, IEnumerable<(string, Marca)> ahora)
+    {
+        const float anchoEtiqueta = 140;
+        var etiquetas = Estilos.Etiqueta.Envolver(etiqueta, anchoEtiqueta - 10);
+        var lineas = PiezasPdf.EnvolverMarcado(antes.Prepend(("Antes:", Marca.Igual)), PapelPdf.AnchoUtil - anchoEtiqueta)
+            .Concat(PiezasPdf.EnvolverMarcado(ahora.Prepend(("Ahora:", Marca.Igual)), PapelPdf.AnchoUtil - anchoEtiqueta)).ToList();
+        // La etiqueta queda al lado de las primeras líneas: no se separa de ellas.
+        Asegurar(Math.Min(lineas.Count, Math.Max(2, etiquetas.Count)) * Estilos.Cuerpo.AltoLinea);
+        for (var i = 0; i < lineas.Count; i++)
+        {
+            var linea = lineas[i];
+            var nombre = i < etiquetas.Count ? etiquetas[i] : null;
+            Bloque(Estilos.Cuerpo.AltoLinea, (lienzo, y) =>
+            {
+                if (nombre is not null)
+                {
+                    Estilos.Etiqueta.Dibujar(lienzo, nombre, PapelPdf.Margen, y + ((Estilos.Cuerpo.AltoLinea - Estilos.Etiqueta.AltoLinea) / 2));
+                }
+
+                PiezasPdf.DibujarMarcado(lienzo, linea, PapelPdf.Margen + anchoEtiqueta, y);
+            });
+        }
+
+        Espacio(3);
     }
 
     /// <summary>Una línea horizontal fina, de margen a margen.</summary>
