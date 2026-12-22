@@ -224,8 +224,13 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
       <p className="text-secundario">
         Va en la etapa {NOMBRE_ETAPA[servicio.etapa]}. Ingresó el {fecha(servicio.fecha)}.
       </p>
-      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+      <div className="mt-3 flex flex-wrap items-center gap-3">
         {esAdmin && siguiente && <EnlaceBoton a={`${rutaFicha(equipo)}/servicio/etapa`}>{siguiente.boton}</EnlaceBoton>}
+        {esAdmin && (
+          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/servicios/${servicio.id}/evidencia`}>
+            Agregar evidencia
+          </EnlaceBoton>
+        )}
         <a href={`#${anclaDeServicio(servicio.numeroOrden)}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
           Ver el servicio
         </a>

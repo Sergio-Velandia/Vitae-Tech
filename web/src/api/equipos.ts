@@ -34,6 +34,7 @@ export function obtenerHistorial(equipoId: string, pagina: number, senal?: Abort
 }
 
 export const rutaEtiqueta = (equipo: Pick<Equipo, 'id'>) => `/api/equipos/${equipo.id}/etiqueta`
+export const rutaServicio = (id: string) => `/api/servicios/${encodeURIComponent(id)}`
 export const rutaFoto = (equipo: Pick<Equipo, 'id'>) => `/api/equipos/${equipo.id}/foto`
 export const rutaEvidencia = (id: string) => `/api/evidencias/${id}/contenido`
 
@@ -110,20 +111,4 @@ export const guardarParteInterna = (eventoId: string, cuerpo: Record<string, unk
 
 export function descargarOrden(servicio: Pick<Servicio, 'id'>, copias: 'cliente' | 'todas'): Promise<Archivo> {
   return pedirArchivo(`/api/servicios/${servicio.id}/orden.pdf?copias=${copias}`)
-}
-
-/**
- * El servicio abierto del equipo, si tiene uno. Es el último servicio de la línea de vida, así que se busca desde la
- * última página del historial (y la anterior, por si después del servicio hubo otros eventos en el cambio de página).
- */
-export async function obtenerServicioAbierto(equipoId: string, senal?: AbortSignal): Promise<Servicio | null> {
-  const primera = await obtenerHistorial(equipoId, 1, senal)
-  const ultimaPagina = Math.max(1, Math.ceil(primera.total / TAMANO_HISTORIAL))
-  const paginas = [primera]
-  if (ultimaPagina > 2) paginas.push(await obtenerHistorial(equipoId, ultimaPagina - 1, senal))
-  if (ultimaPagina > 1) paginas.push(await obtenerHistorial(equipoId, ultimaPagina, senal))
-  const eventos = paginas.flatMap((p) => p.elementos)
-  const servicios = eventos.flatMap((e) => (e.servicio ? [e.servicio] : []))
-  const ultimo = servicios.at(-1)
-  return ultimo && !ultimo.entregado ? ultimo : null
 }

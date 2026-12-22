@@ -2,7 +2,7 @@
 // etapas solo avanzan; la API rechaza una fuera de orden.
 import { Plus, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { registrarEtapa, rutaFicha, rutaLista } from '../../api/equipos.ts'
+import { registrarEtapa, rutaFicha, rutaLista, rutaServicio } from '../../api/equipos.ts'
 import type { CampoFicha, Equipo, ListaPaginada, Servicio } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
@@ -10,10 +10,9 @@ import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
 import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
-import { NOMBRE_ALMACENAMIENTO, NOMBRE_ETAPA, nombreCampo, numeroOrden, SIGUIENTE_ETAPA } from '../../utilidades/formato.ts'
+import { conServicioAbierto, NOMBRE_ALMACENAMIENTO, NOMBRE_ETAPA, nombreCampo, numeroOrden, SIGUIENTE_ETAPA } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { idDeCampo, useFormulario, type Errores } from '../../utilidades/useFormulario.ts'
-import { useServicioAbierto } from '../../utilidades/useServicioAbierto.ts'
 import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
 
 const LARGO = 4000
@@ -30,14 +29,26 @@ export function PaginaRegistrarEtapa() {
         equipo.estado === 'activo' || equipo.estado === 'de_baja' ? null : 'Este equipo no está activo: no tiene un servicio en curso.'
       }
     >
-      {(equipo) => <CargarServicio equipo={equipo} />}
+      {(equipo) =>
+        conServicioAbierto(equipo) ? <CargarServicio equipo={equipo} id={equipo.ultimoServicio!.id} /> : <SinServicioEnCurso equipo={equipo} />
+      }
     </PaginaDeEquipo>
   )
 }
 
+function SinServicioEnCurso({ equipo }: { equipo: Equipo }) {
+  return (
+    <div className="mt-6 max-w-2xl space-y-4">
+      <Aviso tipo="informacion">Este equipo no tiene un servicio en curso. Ábrelo desde la ficha.</Aviso>
+      <EnlaceBoton a={rutaFicha(equipo)} variante="secundario">
+        Volver a la ficha
+      </EnlaceBoton>
+    </div>
+  )
+}
 
-function CargarServicio({ equipo }: { equipo: Equipo }) {
-  const [carga, reintentar] = useServicioAbierto(equipo.id)
+function CargarServicio({ equipo, id }: { equipo: Equipo; id: string }) {
+  const [carga, reintentar] = useConsulta<Servicio>(rutaServicio(id))
 
   if (carga.estado === 'cargando') return <div className="mt-6"><CargaEnPagina texto="Buscando el servicio en curso" /></div>
   if (carga.estado === 'error') {
@@ -48,17 +59,9 @@ function CargarServicio({ equipo }: { equipo: Equipo }) {
     )
   }
   const servicio = carga.datos
-  const etapa = servicio ? SIGUIENTE_ETAPA[servicio.etapaActual]?.etapa : null
-  if (!servicio || !etapa) {
-    return (
-      <div className="mt-6 max-w-2xl space-y-4">
-        <Aviso tipo="informacion">Este equipo no tiene un servicio en curso. Ábrelo desde la ficha.</Aviso>
-        <EnlaceBoton a={rutaFicha(equipo)} variante="secundario">
-          Volver a la ficha
-        </EnlaceBoton>
-      </div>
-    )
-  }
+  const etapa = SIGUIENTE_ETAPA[servicio.etapaActual]?.etapa
+  // Pudo cerrarse en otra pestaña mientras se abría esta.
+  if (!etapa) return <SinServicioEnCurso equipo={equipo} />
   return (
     <>
       <p className="mt-6 max-w-prose">

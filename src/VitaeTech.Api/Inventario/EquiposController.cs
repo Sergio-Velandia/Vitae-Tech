@@ -497,7 +497,7 @@ public sealed class EquiposController(
             // El abierto primero; si no hay, el de la última entrega.
             UltimoServicio = servicios[e.Id]
                 .OrderByDescending(r => r.Entrega ?? DateTimeOffset.MaxValue).ThenByDescending(r => r.NumeroOrden)
-                .Select(r => new UltimoServicioDto(r.NumeroOrden, r.Etapa, r.Entrega ?? r.Ingreso))
+                .Select(r => new UltimoServicioDto(r.ServicioId, r.NumeroOrden, r.Etapa, r.Entrega ?? r.Ingreso))
                 .FirstOrDefault(),
         })];
     }

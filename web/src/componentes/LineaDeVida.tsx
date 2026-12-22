@@ -282,7 +282,7 @@ function EventoServicio({ evento, servicio }: { evento: EventoHistorial; servici
       ) : (
         <DetalleServicio servicio={servicio} />
       )}
-      <AccionesDeServicio equipo={equipo} servicio={servicio} esAdmin={esAdmin} />
+      <AccionesDeServicio servicio={servicio} esAdmin={esAdmin} />
       {esAdmin && partes && (
         <ParteInternaDelEvento
           equipo={equipo}

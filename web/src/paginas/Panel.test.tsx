@@ -6,7 +6,7 @@ import { renderizarApp } from '../pruebas/renderizar.tsx'
 
 const pendiente = { ...equipoDePrueba, id: 'p1', codigoQr: 'VT-PEND0001', estado: 'pendiente' as const, ultimoServicio: null }
 const enCurso = { ...equipoDePrueba, id: 'c1', codigoQr: 'VT-CURS0001' }
-const olvidado = { ...equipoDePrueba, id: 'o1', codigoQr: 'VT-OLVI0001', ultimoServicio: { numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-03-02T15:00:00+00:00' } }
+const olvidado = { ...equipoDePrueba, id: 'o1', codigoQr: 'VT-OLVI0001', ultimoServicio: { id: 's1', numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-03-02T15:00:00+00:00' } }
 
 /** Cada lista del panel responde según su filtro, como la API. */
 function listas(p: PeticionSimulada): Response {

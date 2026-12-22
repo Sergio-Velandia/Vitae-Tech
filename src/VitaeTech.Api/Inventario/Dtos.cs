@@ -36,10 +36,11 @@ public sealed record EquipoDto(
 }
 
 /// <summary>El servicio más reciente de un equipo (RF-15).</summary>
+/// <param name="Id">Id del servicio, para <c>GET /api/servicios/{id}</c>.</param>
 /// <param name="NumeroOrden" example="128">Número de la orden de servicio.</param>
 /// <param name="Etapa" example="entrega">Etapa en la que va: "ingreso", "diagnostico", "tratamiento" o "entrega".</param>
 /// <param name="Fecha">La de entrega si ya se entregó; la de ingreso si sigue en curso. Con sus correcciones.</param>
-public sealed record UltimoServicioDto(long NumeroOrden, Etapa Etapa, DateTimeOffset Fecha);
+public sealed record UltimoServicioDto(Guid Id, long NumeroOrden, Etapa Etapa, DateTimeOffset Fecha);
 
 /// <summary>Equipos que piden atención del técnico (RF-18), para <c>?atencion=</c>.</summary>
 public enum Atencion

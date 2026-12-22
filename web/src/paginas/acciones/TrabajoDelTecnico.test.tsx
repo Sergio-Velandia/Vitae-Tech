@@ -14,7 +14,7 @@ import { renderizarApp } from '../../pruebas/renderizar.tsx'
 const pendiente = { ...equipoDePrueba, estado: 'pendiente' as const }
 const entregado = {
   ...equipoDePrueba,
-  ultimoServicio: { numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-12-02T18:38:00+00:00' },
+  ultimoServicio: { id: 'e2', numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-12-02T18:38:00+00:00' },
 }
 
 /** El cuerpo del POST a `ruta` (la renovación de la sesión también es un POST: se filtra por ruta). */
@@ -40,10 +40,10 @@ describe('acciones en la ficha', () => {
     expect(within(acciones).getByRole('link', { name: 'Registrar tratamiento' }).getAttribute('href')).toBe(`${FICHA}/servicio/etapa`)
     expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe(`${FICHA}/foto`)
     expect(screen.getAllByRole('button', { name: 'Imprimir las tres copias' })).toHaveLength(2)
-    // Agregar evidencia solo en el servicio en curso.
-    expect(screen.getAllByRole('link', { name: 'Agregar evidencia' }).map((a) => a.getAttribute('href'))).toEqual([
-      `${FICHA}/servicios/e5/evidencia`,
-    ])
+    // Agregar evidencia va arriba, junto a la etapa siguiente, y solo ahí.
+    const evidencia = within(acciones).getByRole('link', { name: 'Agregar evidencia' })
+    expect(evidencia.getAttribute('href')).toBe(`${FICHA}/servicios/e5/evidencia`)
+    expect(screen.getAllByRole('link', { name: 'Agregar evidencia' })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Dar de baja el equipo' }).getAttribute('href')).toBe(`${FICHA}/baja`)
   })
 
@@ -312,7 +312,7 @@ describe('etapas del servicio', () => {
   })
 
   it('sin servicio en curso no hay etapa que registrar', async () => {
-    apiDelEquipo({ usuario: usuarioAdmin, historial: historialSinServicioAbierto })
+    apiDelEquipo({ usuario: usuarioAdmin, equipo: entregado })
     renderizarApp(`${FICHA}/servicio/etapa`)
     expect(await screen.findByText('Este equipo no tiene un servicio en curso. Ábrelo desde la ficha.')).toBeTruthy()
   })

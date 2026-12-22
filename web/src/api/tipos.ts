@@ -97,6 +97,7 @@ export interface Equipo {
 }
 
 export interface UltimoServicio {
+  id: string
   numeroOrden: number
   etapa: Etapa
   /** La de la entrega si ya se entregó; si sigue en curso, la del ingreso. */

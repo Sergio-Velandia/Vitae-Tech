@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Tests.Infra;
 
@@ -44,12 +45,15 @@ public sealed class AtencionTests(ApiFixture api)
         await api.Datos.CrearServicioAsync(abierto, Etapa.Diagnostico, _ahora.AddDays(-20));
         await api.Datos.CrearServicioAsync(abierto, Etapa.Entrega, _ahora.AddDays(-5));
 
-        var lista = (await ListarAsync(await api.ClienteComoAsync(usuario), empresa)).Elementos.ToDictionary(e => e.Id);
+        var cliente = await api.ClienteComoAsync(usuario);
+        var lista = (await ListarAsync(cliente, empresa)).Elementos.ToDictionary(e => e.Id);
 
         Assert.Null(lista[sinServicios.Id].UltimoServicio);
         Assert.Equal(Etapa.Entrega, lista[entregado.Id].UltimoServicio!.Etapa);
         Igual(_ahora.AddDays(-10).AddHours((int)Etapa.Entrega), lista[entregado.Id].UltimoServicio!.Fecha);
         Assert.Equal(Etapa.Diagnostico, lista[abierto.Id].UltimoServicio!.Etapa);
+        var servicio = await (await cliente.GetAsync($"/api/servicios/{lista[abierto.Id].UltimoServicio!.Id}")).LeerAsync<ServicioDto>();
+        Assert.Equal(abierto.Id, servicio.EquipoId);
         Igual(_ahora.AddDays(-20), lista[abierto.Id].UltimoServicio!.Fecha);
     }
 

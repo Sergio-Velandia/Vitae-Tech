@@ -4,7 +4,7 @@
 // También aquí: ajustar los datos de un equipo pendiente al confirmarlo, que no deja una corrección en su línea de vida.
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { buscarEvento, confirmarConAjustes, corregir, rutaFicha } from '../../api/equipos.ts'
+import { buscarEvento, confirmarConAjustes, corregir, rutaFicha, rutaServicio } from '../../api/equipos.ts'
 import type { Equipo, Etapa, EventoHistorial, Servicio } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
@@ -276,7 +276,7 @@ export function PaginaCorregirEtapa() {
 
 function CargarServicio({ equipo }: { equipo: Equipo }) {
   const { servicioId = '', etapa = '' } = useParams()
-  const [consulta, reintentar] = useConsulta<Servicio>(`/api/servicios/${encodeURIComponent(servicioId)}`)
+  const [consulta, reintentar] = useConsulta<Servicio>(rutaServicio(servicioId))
   if (consulta.estado === 'cargando') return <div className="mt-6"><CargaEnPagina texto="Cargando el servicio" /></div>
   if (consulta.estado === 'error') {
     return (

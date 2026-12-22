@@ -1,16 +1,16 @@
-// Lo que se hace con un servicio desde la línea de vida: imprimir la orden (los dos roles) y, para el técnico,
-// las tres copias y agregar evidencias. Registrar la etapa siguiente va arriba, en las acciones de la ficha.
+// Lo que se hace con un servicio desde la línea de vida: imprimir la orden (los dos roles) y, para el técnico, las tres
+// copias. Registrar la etapa siguiente y agregar evidencias van arriba, en las acciones de la ficha.
 import { Printer } from 'lucide-react'
 import { useState } from 'react'
-import { rutaFicha, descargarOrden } from '../api/equipos.ts'
+import { descargarOrden } from '../api/equipos.ts'
 import { ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
-import type { Equipo, Servicio } from '../api/tipos.ts'
+import type { Servicio } from '../api/tipos.ts'
 import { numeroOrden } from '../utilidades/formato.ts'
 import { abrirArchivo } from '../utilidades/guardarArchivo.ts'
 import { Aviso } from './Aviso.tsx'
-import { Boton, EnlaceBoton } from './Boton.tsx'
+import { Boton } from './Boton.tsx'
 
-export function AccionesDeServicio({ equipo, servicio, esAdmin }: { equipo: Equipo; servicio: Servicio; esAdmin: boolean }) {
+export function AccionesDeServicio({ servicio, esAdmin }: { servicio: Servicio; esAdmin: boolean }) {
   const [abriendo, setAbriendo] = useState<'cliente' | 'todas' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const numero = numeroOrden(servicio.numeroOrden)
@@ -45,11 +45,6 @@ export function AccionesDeServicio({ equipo, servicio, esAdmin }: { equipo: Equi
           <Boton variante="secundario" ocupado={abriendo === 'todas'} textoOcupado="Preparando las copias…" onClick={() => void imprimir('todas')}>
             Imprimir las tres copias
           </Boton>
-        )}
-        {esAdmin && !servicio.entregado && (
-          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/servicios/${servicio.id}/evidencia`}>
-            Agregar evidencia
-          </EnlaceBoton>
         )}
       </div>
       <Aviso>{error}</Aviso>

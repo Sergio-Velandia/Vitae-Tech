@@ -40,6 +40,9 @@ export function apiDelEquipo({ usuario, equipo = equipoDePrueba, historial = his
     [`GET /api/equipos/${ID_EQUIPO}/foto`]: () => new Response('jpeg', { headers: { 'Content-Type': 'image/jpeg' } }),
     [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json(pagina(historial)),
     [`GET /api/equipos/${ID_EQUIPO}/interno`]: () => json(pagina([])),
+    ...Object.fromEntries(
+      historial.flatMap(({ servicio }) => (servicio ? [[`GET /api/servicios/${servicio.id}`, () => json(servicio)]] : [])),
+    ),
     ...extra,
   })
 }
