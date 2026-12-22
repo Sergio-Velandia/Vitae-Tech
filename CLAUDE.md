@@ -211,7 +211,10 @@ Encargo del 2026-12-21, de corrido y sin visto bueno entre pasos:
 3. Cierre: punta a punta y accesibilidad en la CI, trazabilidad, capturas, documentación y 0.4.0. **Hecho.** Al escribir la
    trazabilidad se completaron tres huecos: lista por empresa, PDF solo de equipos confirmados y piezas movidas en los dos
    historiales.
-4. Repaso general en `docs/repaso-fase-4.md`, solo diagnóstico. **Siguiente.**
+4. Repaso general en [docs/repaso-fase-4.md](docs/repaso-fase-4.md), solo diagnóstico. **Hecho.** Sin fugas de datos.
+
+**Siguiente:** el OK del dueño para publicar `0.4.0`, y qué hallazgos del repaso entran antes. Los más delicados son el 1 y el 3
+(renovación de la sesión).
 
 Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
 completo): `web/e2e/servicio-completo.e2e.js`.

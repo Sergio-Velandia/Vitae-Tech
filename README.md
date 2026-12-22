@@ -252,6 +252,7 @@ Playwright, y lint con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IB
 
 - [Decisiones del proyecto](docs/decisiones.md): qué se decidió, cuándo y por qué.
 - [Trazabilidad](docs/trazabilidad.md): dónde se cumple cada requisito y qué prueba lo demuestra.
+- [Repaso de la Fase 4](docs/repaso-fase-4.md): qué funciona, qué falla y qué se propone.
 - [Registro de cambios](CHANGELOG.md).
 - [Probar desde el celular](docs/probar-desde-el-celular.md): https en la red local.
 - El banner se regenera con `node docs/banner/generar.js` después de cambiar el estado de una fase en ese archivo.
