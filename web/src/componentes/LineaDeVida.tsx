@@ -6,7 +6,7 @@ import { createContext, use, useEffect, useId, useState, type ReactNode } from '
 import { Link } from 'react-router'
 import { SesionTerminada } from '../api/errores.ts'
 import { pedir, pedirArchivo } from '../api/cliente.ts'
-import { obtenerHistorial, rutaEvidencia, rutaFicha, rutaPartesInternas, TAMANO_HISTORIAL } from '../api/equipos.ts'
+import { obtenerHistorial, rutaEvidencia, rutaFicha, rutaHistorial, rutaPartesInternas, TAMANO_HISTORIAL } from '../api/equipos.ts'
 import type {
   CambioComponente,
   Correccion,
@@ -75,9 +75,7 @@ function usePartesInternas(equipoId: string, esAdmin: boolean) {
 
 export function LineaDeVida({ equipo }: { equipo: Equipo }) {
   const esAdmin = useUsuario().rol === 'admin'
-  const [primera, reintentar] = useConsulta<ListaPaginada<EventoHistorial>>(
-    `/api/equipos/${equipo.id}/historial?pagina=1&tamano=${TAMANO_HISTORIAL}`,
-  )
+  const [primera, reintentar] = useConsulta<ListaPaginada<EventoHistorial>>(rutaHistorial(equipo.id, 1))
   const partes = usePartesInternas(equipo.id, esAdmin)
   const linea: Linea = {
     equipo,
@@ -90,13 +88,12 @@ export function LineaDeVida({ equipo }: { equipo: Equipo }) {
       <h2 id="linea-de-vida" className="text-2xl font-semibold">
         Línea de vida
       </h2>
-      <p className="mt-1 text-secundario">Todo lo que le ha pasado al equipo, del registro a hoy.</p>
       {partes === 'error' && (
         <div className="mt-3 max-w-prose">
           <Aviso>No se cargó la parte interna de los eventos. Recarga la página para intentarlo de nuevo.</Aviso>
         </div>
       )}
-      <div className="mt-6">
+      <div className="mt-1">
         {primera.estado === 'cargando' && <CargaEnPagina texto="Cargando la línea de vida" />}
         {primera.estado === 'error' && <ErrorEnPagina error={primera.error} alReintentar={reintentar} />}
         {primera.estado === 'lista' && (
@@ -114,8 +111,9 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
   const [mas, setMas] = useState<{ eventos: EventoHistorial[]; ultimaPagina: number }>({ eventos: [], ultimaPagina: 1 })
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState(false)
-  const eventos = [...primera.elementos, ...mas.eventos]
-  const porId = new Map(eventos.map((evento) => [evento.id, evento]))
+  // Sin repetir: si se registra algo mientras tanto, los eventos se corren y el último de una página vuelve en la siguiente.
+  const porId = new Map([...primera.elementos, ...mas.eventos].map((evento) => [evento.id, evento]))
+  const eventos = [...porId.values()]
 
   async function cargarMas() {
     setCargando(true)
@@ -134,7 +132,7 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
   return (
     <>
       <p className="text-secundario">
-        {primera.total === 1 ? '1 evento' : `${primera.total} eventos`}, del más antiguo al más reciente.
+        {primera.total === 1 ? '1 evento' : `${primera.total} eventos`}, del más reciente al más antiguo.
       </p>
       <ol className="mt-6">
         {eventos.map((evento) => (

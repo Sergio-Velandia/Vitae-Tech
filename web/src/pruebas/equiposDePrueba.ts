@@ -49,7 +49,7 @@ export const equipoDePrueba: Equipo = {
 const base = { rolAutor: 'admin' as const, motivo: null, queLePasa: null, versionAnterior: null, servicio: null, cambio: null, correccion: null }
 const etapaVacia = { diagnostico: null, solucionPropuesta: null, loQueSeHizo: null, motivo: null, observacion: null, corregida: false }
 
-export const historialDePrueba: EventoHistorial[] = [
+const cronologico: EventoHistorial[] = [
   { ...base, id: 'e1', tipo: 'alta', fecha: '2026-11-20T18:38:00+00:00' },
   {
     ...base,
@@ -119,6 +119,9 @@ export const historialDePrueba: EventoHistorial[] = [
     },
   },
 ]
+
+/** Como lo pide la app: lo más reciente primero. */
+export const historialDePrueba = cronologico.toReversed()
 
 export function pagina<T>(elementos: T[], total = elementos.length, numero = 1, tamano = 100): ListaPaginada<T> {
   return { elementos, pagina: numero, tamano, total }

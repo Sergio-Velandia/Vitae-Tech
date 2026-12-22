@@ -26,7 +26,7 @@ const accionesEnviadas = (api: ReturnType<typeof apiDelEquipo>) =>
 async function abrirFicha() {
   const app = renderizarApp(FICHA)
   await screen.findByRole('heading', { level: 1, name: 'Marca Ficticia Modelo X1' })
-  await screen.findByText('5 eventos, del más antiguo al más reciente.')
+  await screen.findByText('5 eventos, del más reciente al más antiguo.')
   return app
 }
 

@@ -19,29 +19,31 @@ namespace VitaeTech.Api.Historial;
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public sealed class HistorialController(VitaeDbContext db, RegistroServicios registro, LectorHistorial lector) : ControllerBase
 {
-    /// <summary>Línea de vida del equipo, del evento más antiguo al más reciente, por páginas (RF-14).</summary>
+    /// <summary>Línea de vida del equipo, por páginas (RF-14).</summary>
     /// <remarks>
     /// Cada evento trae su detalle según el tipo: un servicio con sus etapas y cambios, un cambio de componente, una
     /// corrección con su versión anterior y la nueva. Los eventos siguen firmados con el nombre de su autor aunque hoy
     /// esté desactivado. Es la misma respuesta para el admin y para el cliente.
     /// </remarks>
     /// <param name="equipoId">Equipo.</param>
+    /// <param name="orden">"cronologico" (por defecto, del evento más antiguo al más reciente) o "reciente" (al revés).</param>
     /// <param name="paginacion">Página y tamaño (máximo 100).</param>
     /// <param name="ct">Cancelación.</param>
-    /// <response code="400">Página o tamaño fuera de rango.</response>
+    /// <response code="400">Orden desconocido, o página o tamaño fuera de rango.</response>
     /// <response code="404">El equipo no existe o no es visible para el usuario.</response>
     [HttpGet("equipos/{equipoId:guid}/historial")]
     [ProducesResponseType<ListaPaginada<EventoHistorialDto>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Historial(Guid equipoId, [FromQuery] Paginacion paginacion, CancellationToken ct)
+    public async Task<IActionResult> Historial(Guid equipoId, [FromQuery] Paginacion paginacion, CancellationToken ct,
+        [FromQuery] OrdenHistorial orden = OrdenHistorial.Cronologico)
     {
         if (!await db.Equipos.AnyAsync(e => e.Id == equipoId, ct))
         {
             return EquipoNoEncontrado();
         }
 
-        return Ok(await lector.HistorialAsync(equipoId, paginacion, ct));
+        return Ok(await lector.HistorialAsync(equipoId, orden, paginacion, ct));
     }
 
     /// <summary>Abre un servicio para un equipo activo (RF-10). Solo admin.</summary>

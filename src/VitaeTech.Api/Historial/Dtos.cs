@@ -269,3 +269,13 @@ public sealed record EventoHistorialDto(
     /// <summary>En el alta de un cliente: lo que contó que le pasa al equipo.</summary>
     public string? QueLePasa { get; init; }
 }
+
+/// <summary>El orden de la línea de vida, para <c>?orden=</c>.</summary>
+public enum OrdenHistorial
+{
+    /// <summary>Del evento más antiguo al más reciente. Es el del PDF.</summary>
+    Cronologico,
+
+    /// <summary>Del más reciente al más antiguo. Es el de la app.</summary>
+    Reciente,
+}

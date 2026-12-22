@@ -8,7 +8,7 @@ import { mirarElPaso, renderizarApp } from '../../pruebas/renderizar.tsx'
 type Api = ReturnType<typeof apiDelEquipo>
 const enviado = (api: Api, ruta: string) => api.peticiones.find((p) => p.metodo === 'POST' && p.ruta === ruta)?.cuerpo
 const CORRECCIONES = `/api/equipos/${ID_EQUIPO}/correcciones`
-const servicioEntregado = historialDePrueba[1]!.servicio!
+const servicioEntregado = historialDePrueba.find((e) => e.id === 'e2')!.servicio!
 /** Los pasos ocultos del formulario también están en el DOM: solo cuenta lo que se ve. */
 const visibles = (texto: RegExp) => screen.queryAllByText(texto).filter((el) => !el.closest('[hidden]'))
 const pendiente = { ...equipoDePrueba, estado: 'pendiente' as const }
@@ -29,7 +29,7 @@ describe('enlaces para corregir', () => {
     apiConCorreccion()
     const { usuario } = renderizarApp(FICHA)
     expect((await screen.findByRole('link', { name: 'Corregir datos del equipo' })).getAttribute('href')).toBe(`${FICHA}/corregir`)
-    await screen.findByText('5 eventos, del más antiguo al más reciente.')
+    await screen.findByText('5 eventos, del más reciente al más antiguo.')
     await usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
     const entregado = screen.getByRole('list', { name: 'Etapas del servicio N.º 000001' })
     expect(within(entregado).getAllByRole('link').map((a) => a.textContent)).toEqual([
@@ -47,7 +47,7 @@ describe('enlaces para corregir', () => {
     document.body.innerHTML = ''
     apiConCorreccion({}, usuarioCliente)
     const cliente = renderizarApp(FICHA)
-    await screen.findByText('5 eventos, del más antiguo al más reciente.')
+    await screen.findByText('5 eventos, del más reciente al más antiguo.')
     await cliente.usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
     expect(screen.queryByRole('link', { name: /Corregir/ })).toBeNull()
   })

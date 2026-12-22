@@ -442,6 +442,17 @@ public class ServiciosTests(ApiFixture api)
         Assert.Equal([TipoEvento.Servicio, TipoEvento.Servicio, TipoEvento.Servicio, TipoEvento.Alta], todos.Select(e => e.Tipo));
         Assert.All(todos.Take(3), e => Assert.True(e.Servicio!.Entregado));
         Assert.Equal(HttpStatusCode.BadRequest, fueraDeRango.StatusCode);
+
+        // La app pide lo más reciente primero: es el mismo orden al revés, también entre páginas.
+        var recientes = new List<EventoHistorialDto>();
+        foreach (var pagina in (int[])[1, 2])
+        {
+            recientes.AddRange((await (await admin.GetAsync($"/api/equipos/{equipo.Id}/historial?orden=reciente&pagina={pagina}&tamano=2"))
+                .LeerAsync<ListaPaginada<EventoHistorialDto>>()).Elementos);
+        }
+
+        Assert.Equal(todos.Select(e => e.Id).Reverse(), recientes.Select(e => e.Id));
+        Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"/api/equipos/{equipo.Id}/historial?orden=otro")).StatusCode);
     }
 
     [Fact]

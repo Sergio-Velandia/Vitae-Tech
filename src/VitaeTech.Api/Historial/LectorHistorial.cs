@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
@@ -16,16 +17,17 @@ namespace VitaeTech.Api.Historial;
 /// </summary>
 public sealed class LectorHistorial(VitaeDbContext db)
 {
-    /// <summary>Una página de la línea de vida, del evento más antiguo al más reciente.</summary>
-    public async Task<ListaPaginada<EventoHistorialDto>> HistorialAsync(Guid equipoId, Paginacion paginacion, CancellationToken ct)
+    /// <summary>Una página de la línea de vida, en el orden pedido.</summary>
+    public async Task<ListaPaginada<EventoHistorialDto>> HistorialAsync(Guid equipoId, OrdenHistorial orden, Paginacion paginacion,
+        CancellationToken ct)
     {
-        var pagina = await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct))).PaginarAsync(paginacion, ct);
+        var pagina = await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct), orden)).PaginarAsync(paginacion, ct);
         return new ListaPaginada<EventoHistorialDto>(await DetallarAsync(pagina.Elementos, ct), pagina.Pagina, pagina.Tamano, pagina.Total);
     }
 
-    /// <summary>La línea de vida completa, sin páginas, para el PDF del historial.</summary>
+    /// <summary>La línea de vida completa, sin páginas y del más antiguo al más reciente, para el PDF del historial.</summary>
     public async Task<List<EventoHistorialDto>> LineaDeVidaAsync(Guid equipoId, CancellationToken ct) =>
-        await DetallarAsync(await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct))).ToListAsync(ct), ct);
+        await DetallarAsync(await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct), OrdenHistorial.Cronologico)).ToListAsync(ct), ct);
 
     /// <summary>
     /// Los cambios hechos en otros equipos que movieron una pieza desde este o hacia este: quedan en los dos historiales.
@@ -37,19 +39,23 @@ public sealed class LectorHistorial(VitaeDbContext db)
             .Select(c => c.EventoId)
             .ToListAsync(ct);
 
-    private IQueryable<Evento> Ordenados(Guid equipoId, List<Guid> piezasMovidas) =>
-        db.Eventos.AsNoTracking()
-            .Where(e => e.EquipoId == equipoId || piezasMovidas.Contains(e.Id))
-            // Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en
-            // el mismo instante) manda el orden lógico.
-            .OrderBy(e => VitaeDbContext.FechaVigente(e.Id))
-            .ThenBy(e => e.Tipo == TipoEvento.Alta ? 0
-                : e.Tipo == TipoEvento.Confirmacion || e.Tipo == TipoEvento.Rechazo ? 1
-                : e.Tipo == TipoEvento.Servicio ? 2
-                : e.Tipo == TipoEvento.CambioComponente ? 3
-                : e.Tipo == TipoEvento.Correccion ? 4
-                : 5)
-            .ThenBy(e => e.Id);
+    /// <summary>
+    /// Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en el mismo
+    /// instante) manda el orden lógico. Un orden es exactamente el otro al revés.
+    /// </summary>
+    private IQueryable<Evento> Ordenados(Guid equipoId, List<Guid> piezasMovidas, OrdenHistorial orden)
+    {
+        Expression<Func<Evento, int>> lugar = e => e.Tipo == TipoEvento.Alta ? 0
+            : e.Tipo == TipoEvento.Confirmacion || e.Tipo == TipoEvento.Rechazo ? 1
+            : e.Tipo == TipoEvento.Servicio ? 2
+            : e.Tipo == TipoEvento.CambioComponente ? 3
+            : e.Tipo == TipoEvento.Correccion ? 4
+            : 5;
+        var eventos = db.Eventos.AsNoTracking().Where(e => e.EquipoId == equipoId || piezasMovidas.Contains(e.Id));
+        return orden == OrdenHistorial.Reciente
+            ? eventos.OrderByDescending(e => VitaeDbContext.FechaVigente(e.Id)).ThenByDescending(lugar).ThenByDescending(e => e.Id)
+            : eventos.OrderBy(e => VitaeDbContext.FechaVigente(e.Id)).ThenBy(lugar).ThenBy(e => e.Id);
+    }
 
     /// <summary>Un evento con su detalle, o null si no existe o no es visible.</summary>
     public async Task<EventoHistorialDto?> EventoAsync(Guid id, CancellationToken ct)

@@ -34,7 +34,7 @@ function apiDeLaFicha(extra: Parameters<typeof conSesion>[0] = {}) {
 async function abrirFicha(ruta = `/equipos/${equipoDePrueba.codigoQr}`) {
   const app = renderizarApp(ruta)
   await screen.findByRole('heading', { level: 1, name: 'Marca Ficticia Modelo X1' })
-  await screen.findByText('5 eventos, del más antiguo al más reciente.')
+  await screen.findByText('5 eventos, del más reciente al más antiguo.')
   return app
 }
 
@@ -177,7 +177,7 @@ describe('ficha del equipo', () => {
 
       const linea = screen.getByRole('region', { name: 'Línea de vida' })
       const titulos = within(linea).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-      expect(titulos).toEqual(['Alta', 'Servicio N.º 000001', 'Cambio de componente', 'Corrección', 'Servicio N.º 000002'])
+      expect(titulos).toEqual(['Servicio N.º 000002', 'Corrección', 'Cambio de componente', 'Servicio N.º 000001', 'Alta'])
       expect(within(linea).getByText('20 de noviembre de 2026, 13:38')).toBeTruthy()
     })
 
@@ -242,7 +242,7 @@ describe('ficha del equipo', () => {
     it('solo dice quién registró un evento si no fue el técnico', async () => {
       apiDeLaFicha({
         [`GET /api/equipos/${ID_EQUIPO}/historial`]: () =>
-          json(pagina([{ ...historialDePrueba[0]!, rolAutor: 'cliente' }, ...historialDePrueba.slice(1)])),
+          json(pagina(historialDePrueba.map((e) => (e.tipo === 'alta' ? { ...e, rolAutor: 'cliente' as const } : e)))),
       })
       await abrirFicha()
       expect(within(screen.getByRole('article', { name: 'Alta' })).getByText(/Lo registró el cliente\./)).toBeTruthy()
@@ -263,7 +263,7 @@ describe('ficha del equipo', () => {
       }
       apiDeLaFicha({
         [`GET /api/equipos/${ID_EQUIPO}/historial`]: () =>
-          json(pagina([...historialDePrueba.slice(0, 4), { ...historialDePrueba[3]!, id: 'foto', correccion }])),
+          json(pagina([{ ...historialDePrueba.find((e) => e.id === 'e4')!, id: 'foto', correccion }, ...historialDePrueba.slice(1)])),
       })
       await abrirFicha()
       const evento = screen.getByRole('article', { name: titulo })
@@ -277,15 +277,18 @@ describe('ficha del equipo', () => {
       const api = apiDeLaFicha({
         [`GET /api/equipos/${ID_EQUIPO}/historial`]: (peticion) =>
           peticion.parametros.get('pagina') === '2'
-            ? json(pagina([{ ...historialDePrueba[0]!, id: 'ultimo', tipo: 'baja', motivo: 'Se reemplazó por uno nuevo.' }], 101, 2))
+            ? // Se registró algo mientras tanto: el último de la primera página vuelve en la segunda.
+              json(pagina([historialDePrueba.at(-1)!, { ...historialDePrueba.at(-1)!, id: 'primero', tipo: 'baja', motivo: 'Se reemplazó por uno nuevo.' }], 101, 2))
             : json(pagina(historialDePrueba, 101)),
       })
       const { usuario } = renderizarApp(`/equipos/${equipoDePrueba.codigoQr}`)
-      await screen.findByText('101 eventos, del más antiguo al más reciente.')
+      await screen.findByText('101 eventos, del más reciente al más antiguo.')
 
       await usuario.click(screen.getByRole('button', { name: 'Mostrar más eventos' }))
 
       expect(await screen.findByText('Se reemplazó por uno nuevo.')).toBeTruthy()
+      expect(screen.getAllByRole('article', { name: 'Alta' })).toHaveLength(1)
+      expect(api.peticiones.filter((p) => p.ruta.endsWith('/historial')).map((p) => p.parametros.get('orden'))).toEqual(['reciente', 'reciente'])
       expect(api.peticiones.filter((p) => p.ruta.endsWith('/historial')).map((p) => p.parametros.get('pagina'))).toEqual(['1', '2'])
     })
   })

@@ -26,11 +26,12 @@ export function rutaLista({ pagina = 1, tamano = TAMANO_LISTA, buscar, estado, a
 
 export const rutaEquipo = (codigo: string) => `/api/equipos/codigo/${encodeURIComponent(codigo)}`
 
+/** La línea de vida, con lo más reciente primero. El PDF va al revés, en orden cronológico. */
+export const rutaHistorial = (equipoId: string, pagina: number) =>
+  `/api/equipos/${equipoId}/historial?orden=reciente&pagina=${pagina}&tamano=${TAMANO_HISTORIAL}`
+
 export function obtenerHistorial(equipoId: string, pagina: number, senal?: AbortSignal) {
-  return pedir<ListaPaginada<EventoHistorial>>(
-    `/api/equipos/${equipoId}/historial?pagina=${pagina}&tamano=${TAMANO_HISTORIAL}`,
-    { senal },
-  )
+  return pedir<ListaPaginada<EventoHistorial>>(rutaHistorial(equipoId, pagina), { senal })
 }
 
 export const rutaEtiqueta = (equipo: Pick<Equipo, 'id'>) => `/api/equipos/${equipo.id}/etiqueta`
