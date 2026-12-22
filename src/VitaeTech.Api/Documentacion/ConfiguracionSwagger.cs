@@ -26,7 +26,7 @@ public static class ConfiguracionSwagger
                     Hoja de vida digital de los equipos de cómputo que atiende un técnico independiente.
 
                     **Fase 4 de 8:** vistas y PDF. Sesión en cookie para el frontend, historial y orden de servicio
-                    en PDF, y la aplicación web (en curso).
+                    en PDF, y la aplicación web para los dos roles.
 
                     **Cómo probarla**
                     1. `POST /api/auth/login` con un usuario del seed de desarrollo.

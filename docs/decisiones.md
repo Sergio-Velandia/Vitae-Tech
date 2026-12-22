@@ -783,3 +783,19 @@ El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió 
   que las capas A y C no compartan pantalla.
 - **Imágenes del seed dibujadas con SkiaSharp**, que ya se usa para el PDF: no hay binarios en el repositorio ni fotos
   de nadie, y pasan por el mismo normalizador que las subidas reales.
+
+## 2026-12-21: cierre de la Fase 4
+
+- **Las pruebas de punta a punta usan la API y la base reales**, con los usuarios del seed, en un trabajo aparte de la CI.
+  Playwright ya estaba en el proyecto: no se agregó ninguna dependencia.
+- **La revisión de accesibilidad es propia. Por confirmar:** axe-core cubriría más reglas, pero es una dependencia nueva. La
+  propia mide contraste, nombres, tamaño de los controles, encabezados, teclado, foco y movimiento reducido. No reemplaza
+  probar con un lector de pantalla.
+- **RF-02 queda parcial. Por confirmar:** la recuperación por correo sigue para la Fase 8, como se decidió el 2026-12-16.
+- **Un equipo sin confirmar no tiene PDF** (409). Es la regla de negocio del mapa: pendiente no aparece en el PDF. **Por
+  confirmar:** se aplica también a los rechazados, que nunca se confirmaron. Uno de baja lo conserva.
+- **Una pieza que cambia de equipo queda en los dos historiales** con un solo evento, el del equipo donde se hizo el
+  servicio: no se duplica nada. **Por confirmar:** en el otro equipo solo se nombra la pieza y el código, y la corrección se
+  hace desde el equipo del servicio.
+- **La lista separa por empresa** las vistas "Todos" y "Por revisar". Las de servicio en curso y sin servicio siguen por
+  antigüedad, con el nombre de la empresa en cada equipo.

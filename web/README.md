@@ -25,6 +25,7 @@ Para abrirlo desde un celular en la misma red Wi-Fi: `npm run dev:red`, que sirv
 | `npm run dev` | Servidor de desarrollo en `http://localhost:5173` |
 | `npm run dev:red` | Lo mismo por https en la red local |
 | `npm test` | Pruebas con Vitest y Testing Library (sin red: la API se simula) |
+| `npm run e2e` | Punta a punta y accesibilidad con Playwright: construye la app y usa la API real de `API_DESTINO` (por defecto `http://localhost:8080`). Requiere Chrome |
 | `npm run lint` | oxlint; las advertencias también fallan |
 | `npm run build` | Typecheck y build de producción en `dist/` |
 | `npm run preview` | Sirve el build en `http://localhost:4173`, con el mismo reenvío de `/api` |
@@ -45,6 +46,7 @@ muestra "Sin conexión con el servidor".
 | `src/paginas/acciones` | Una página por acción: alta del equipo, confirmar (y ajustar y confirmar), rechazar, dar de baja, abrir servicio, registrar la etapa siguiente, evidencia, foto, parte interna y las correcciones (`Correcciones.tsx`). Las del técnico no existen para el cliente |
 | `src/paginas/administracion` | Solo el técnico: empresas, usuarios (solo crea clientes), sus empresas y el enlace de invitación, que nunca se guarda |
 | `src/utilidades` | Consultas a la API, formularios (`useFormulario`, `usePasos`) con borrador en la pestaña (`borrador.ts`), archivos con URL `blob:`, la comparación palabra por palabra de las correcciones (`diferencias.ts`) y formatos iguales a los del PDF |
+| `e2e` | Un servicio completo y la revisión AA. Entre dos ejecuciones hay que esperar un minuto, por el límite de inicios de sesión |
 | `src/tema` | Tema oscuro (el de siempre) y claro |
 | `src/estilos.css` | Paleta, tokens por tema y fuentes |
 | `public/fuentes` | Fuentes autoalojadas en woff2 con sus licencias |

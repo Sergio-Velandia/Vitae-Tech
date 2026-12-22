@@ -151,13 +151,13 @@ function texto(cadena, x, base, tam) {
 }
 
 // ---- Contenido: fuente de verdad del progreso (actualizar al cerrar cada fase) ----
-const version = '0.4.0-beta.1';
+const version = '0.4.0';
 // Mapa del proyecto: el MVP son las fases 1 a 6; la 7 y la 8 son extensiones.
 const fases = [
   ['Fase 1', 'Base y acceso', 'OK'],
   ['Fase 2', 'Inventario', 'OK'],
   ['Fase 3', 'Historial', 'OK'],
-  ['Fase 4', 'Vistas y PDF', 'EN CURSO'],
+  ['Fase 4', 'Vistas y PDF', 'OK'],
   ['Fase 5', 'Legal y pulido', 'PENDIENTE'],
   ['Fase 6', 'Publicación', 'PENDIENTE'],
   ['Fase 7', 'Reportes en Power BI', 'PENDIENTE'],
@@ -186,12 +186,12 @@ for (const [fase, nombre, estado] of fases) {
 
 // Detalle de la fase en curso: solo lo verificado
 const detalle = [
-  ['Servicios por etapas', 'OK'],
-  ['Cambios de componente', 'OK'],
-  ['Correcciones con motivo', 'OK'],
-  ['Evidencias y foto', 'OK'],
-  ['Parte interna solo admin', 'OK'],
-  ['Historial paginado', 'OK'],
+  ['App para los dos roles', 'OK'],
+  ['Panel del técnico', 'OK'],
+  ['Ficha al escanear el QR', 'OK'],
+  ['Historial en PDF', 'OK'],
+  ['Orden de servicio en PDF', 'OK'],
+  ['Accesibilidad AA medida', 'OK'],
 ];
 const CAJA = { x: 752, y: 268, w: 472, h: 244 };
 let marco = '';

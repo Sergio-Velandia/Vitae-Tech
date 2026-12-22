@@ -19,7 +19,7 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 | 1 | Base y acceso: autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
 | 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
 | 3 | Historial: servicios por etapas, cambios de componente, correcciones, evidencias, foto y parte interna | hecha, `v0.3.0` |
-| 4 | Vistas y PDF | en curso |
+| 4 | Vistas y PDF: app para los dos roles, panel, correcciones, administración, PDF del historial y orden de servicio | hecha, `v0.4.0` |
 | 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas | pendiente |
 | 6 | Publicación | pendiente |
 | 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
@@ -47,7 +47,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 
 | Carpeta | Componente C4 | Qué hay |
 |---|---|---|
-| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto y enums |
+| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto, ResumenServicio (vista `servicio_resumen`) y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
 | `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos |
@@ -71,6 +71,8 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useServicioAbierto`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
+| `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA propia; las credenciales salen del seed |
+| `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
 ## Reglas técnicas que no se rompen
@@ -113,6 +115,7 @@ cd web && npm ci                                # frontend (Node 24 LTS)
 npm run dev                                     # http://localhost:5173, reenvía /api a localhost:8080
 npm run dev:red                                 # https en la red local con el certificado de .certs/
 npm test && npm run lint && npm run build       # pruebas (API simulada), lint y build con typecheck
+npm run e2e                                     # punta a punta y AA: API corriendo (API_DESTINO) y Chrome
 ```
 
 ## Diseño
@@ -198,59 +201,23 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 3 publicada: `v0.3.0` en `main`, con su release en GitHub (215 pruebas, CI en verde). Fase 4 (Vistas y PDF) en
-curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md):
+Fase 4 terminada en la rama `feat/fase-4-vistas-y-pdf`, versión `0.4.0`. **El merge, el tag y el release esperan el OK del
+dueño.** `main` sigue en `v0.3.0`.
 
-1. API para el frontend: refresh en cookie HttpOnly, logout, CORS y https en la red local para probar desde el
-   celular. **Hecho**, y probado por el dueño en su celular en el bloque 4.
-2. PDF en la API (historial y orden de servicio), con PdfPig en las pruebas, y la orden con los datos del técnico
-   (`App__Tecnico__*`) y el nombre del cliente. **Hecho**: 243 pruebas, CI en verde en la rama.
-3. Base del frontend en `web/`: Vite, tokens, temas, fuentes, router, cliente de la API, pantallas de C, login e
-   invitación, trabajo de Node en la CI. **Hecho y revisado por el dueño**: 73 pruebas del frontend, CI en verde en la
-   rama, Node 24 LTS fijado, recuadro de arranque como panel compacto centrado (opción A).
-4. Consulta: listado, ficha, línea de vida, ruta del QR, evidencias y foto, botón del PDF. **Hecho y revisado por el
-   dueño**: búsqueda por código en la API (`?buscar=`), 248 pruebas de .NET y 113 del frontend, CI en verde.
-   **Criterio de salida 1 cumplido** (2026-12-20): el dueño escaneó el QR de VT-TREB0001 con su celular (Motorola,
-   Chrome), la app pidió iniciar sesión con el mensaje del equipo, entró como Laura y vio la ficha, la línea de vida y
-   el PDF sin errores; como Andrés Rojas, "Equipo no encontrado". Ya quitó la autoridad del celular y la regla del
-   firewall.
-5. Trabajo del técnico, con el plan aprobado en [docs/decisiones.md](docs/decisiones.md): cola de revisión, alta del
-   equipo por el técnico y por el cliente (RF-07), servicio por etapas desde la ficha, evidencias y foto, parte
-   interna solo para el admin, imprimir la orden, baja y borrador de los formularios en la pestaña. **Hecho**: 251
-   pruebas de .NET (incluidos los mensajes de validación en español, que no estaban en el plan) y 147 del frontend,
-   7 sabotajes atrapados y un recorrido de punta a punta contra la API real (alta de Laura, revisión, servicio
-   completo, evidencia, foto, parte interna, orden y baja; Laura no pidió `/interno` ni una vez). Publicado como
-   `v0.4.0-beta.1`.
-5b. Correcciones y administración de empresas, usuarios e invitaciones, con el plan aprobado en
-   [docs/decisiones.md](docs/decisiones.md). **Hecho y aprobado por el dueño** (2026-12-21).
-5c. Requisitos que faltaban (RF-15, RF-16 y RF-18): último servicio en la lista, búsqueda amplia del técnico y panel como
-   su página de inicio. **Hecho** (2026-12-21), con las decisiones "Por confirmar" en
-   [docs/decisiones.md](docs/decisiones.md). La vista `servicio_resumen` evita recorrer eventos y etapas al listar.
-6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
-   tres ajustes del login que pidió el dueño al revisarlo:
-   - quitar los "…" del texto de ejemplo del correo (`nombre@empresa.com`);
-   - "Cerrar sesión" más discreto en el celular;
-   - un elemento de identidad a la derecha del formulario en escritorio, donde hoy queda espacio vacío.
+Encargo del 2026-12-21, de corrido y sin visto bueno entre pasos:
 
-   Y cinco de la consulta, que pidió el dueño al revisar el bloque 4 (para la crítica):
-   - el estado del equipo en la lista como etiqueta visual (borde, icono y texto, sin rojo), para distinguir de un
-     vistazo Activo, Pendiente y De baja;
-   - agregar la foto no se llama "Corrección": título propio ("Foto agregada"), en la app y en el PDF; "Corrección"
-     queda para errores reales;
-   - en las correcciones de texto, resaltar solo la parte que cambió entre "Antes" y "Ahora" (hecho en el bloque 5b, a
-     pedido del dueño);
-   - "Lo registró el técnico" solo cuando no sea lo normal (por ejemplo, si lo registró el cliente), sin repetirlo en
-     cada evento;
-   - limitar la altura de la vista previa de las evidencias.
+1. Bloque 5c (RF-15, RF-16 y RF-18). **Hecho.**
+2. Ajustes visuales. **Hecho.**
+3. Cierre: punta a punta y accesibilidad en la CI, trazabilidad, capturas, documentación y 0.4.0. **Hecho.** Al escribir la
+   trazabilidad se completaron tres huecos: lista por empresa, PDF solo de equipos confirmados y piezas movidas en los dos
+   historiales.
+4. Repaso general en `docs/repaso-fase-4.md`, solo diagnóstico. **Siguiente.**
 
-   Y uno de la sesión, que pidió el dueño al aprobar el bloque 5:
-   - al cerrar sesión de forma explícita, el inicio de sesión no ofrece volver a la página anterior (se limpia el
-     destino guardado). Si la sesión vence o se entra por el QR, el regreso se mantiene.
+Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
+completo): `web/e2e/servicio-completo.e2e.js`.
 
-**Encargo del 2026-12-21, de corrido y sin visto bueno entre pasos** (merge, tag y release esperan el OK del dueño):
-paso 1, bloque 5c (**hecho**); paso 2, ajustes visuales (**hecho**: los del punto 6 y además la ficha en celular y
-escritorio, VT323 con la API caída y el seed con foto y evidencias); paso 3, cierre de la fase y 0.4.0; paso 4, repaso general en
-`docs/repaso-fase-4.md`, solo diagnóstico. **Siguiente: paso 3.**
+Lo que el dueño debe confirmar está marcado "Por confirmar" en [docs/decisiones.md](docs/decisiones.md). RF-02 (recuperar
+la contraseña por correo) queda parcial: solo por enlace del técnico.
 
 Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 

@@ -6,6 +6,16 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-12-21
+
+Fase 4 de 8: vistas y PDF. Reúne lo de `0.4.0-beta.1` y lo que faltaba: las correcciones y la administración en la app, el
+panel del técnico y las pruebas de punta a punta. Trae una migración nueva, que en Development se aplica al arrancar.
+
+### Cambios incompatibles
+
+- `GET /api/equipos/{id}/historial.pdf` responde 409 si el equipo está pendiente o se rechazó: sus datos no están
+  confirmados. La app no ofrece el botón en esos casos.
+
 ### Agregado
 
 - Correcciones en el frontend, solo para el técnico, cada una en su página y con motivo: los datos del equipo (con los
@@ -32,7 +42,12 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   mayúsculas ni tildes (RF-16). El cliente sigue buscando por código, dentro de sus empresas.
 - En la API, `GET /api/equipos` acepta `atencion=en_curso` y `atencion=sin_servicio`, y cada equipo trae
   `ultimoServicio`.
-
+- La lista de equipos va separada por empresa para quien tiene varias, con "Ver solo esta empresa" (RF-15).
+- Una pieza que pasa de un equipo a otro queda en la línea de vida y en el PDF de los dos. Al registrar un cambio de
+  hardware, el técnico puede decir de qué equipo salió la pieza nueva y a cuál fue la retirada.
+- Pruebas de punta a punta con la app, la API y la base reales, y una revisión de accesibilidad AA en los dos temas. Corren
+  en la CI.
+- `docs/trazabilidad.md`: dónde se cumple cada requisito y qué prueba lo demuestra.
 - Datos de ejemplo con la foto del equipo y dos evidencias, dibujadas al sembrar la base.
 
 ### Cambiado

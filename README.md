@@ -1,9 +1,9 @@
-<img src="docs/img/banner.svg" width="100%" alt="Vitae Tech v0.4.0-beta.1. Progreso: Fase 1, Base y acceso: completa. Fase 2, Inventario: completa. Fase 3, Historial: completa. Fase 4, Vistas y PDF: en curso. Fase 5, Legal y pulido: pendiente. Fase 6, Publicación: pendiente. Fase 7, Reportes en Power BI: pendiente. Fase 8, Automatizaciones con n8n: pendiente. Verificado en la fase 3: servicios por etapas, cambios de componente, correcciones con motivo, evidencias y foto, parte interna solo admin, historial paginado.">
+<img src="docs/img/banner.svg" width="100%" alt="Vitae Tech v0.4.0. Progreso: Fase 1, Base y acceso: completa. Fase 2, Inventario: completa. Fase 3, Historial: completa. Fase 4, Vistas y PDF: completa. Fase 5, Legal y pulido: pendiente. Fase 6, Publicación: pendiente. Fase 7, Reportes en Power BI: pendiente. Fase 8, Automatizaciones con n8n: pendiente. Verificado en la fase 4: app para los dos roles, panel del técnico, ficha al escanear el QR, historial en PDF, orden de servicio en PDF, accesibilidad AA medida.">
 
 [![CI](https://github.com/Sergio-Velandia/Vitae-Tech/actions/workflows/ci.yml/badge.svg)](https://github.com/Sergio-Velandia/Vitae-Tech/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10_LTS-0018A8)
 ![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-0018A8)
-![Versión 0.4.0-beta.1](https://img.shields.io/badge/versi%C3%B3n-0.4.0--beta.1-0018A8)
+![Versión 0.4.0](https://img.shields.io/badge/versi%C3%B3n-0.4.0-0018A8)
 
 # Vitae Tech
 
@@ -15,6 +15,10 @@ a ver solo sus propios equipos. Ese aislamiento entre empresas es la base de seg
 lugar, los filtros globales de la base de datos. Así, cualquier endpoint nuevo queda protegido sin hacer nada, y un
 equipo de otra empresa responde como si no existiera.
 
+![Ficha de un portátil ficticio en la app, en tema oscuro: el código VT-TREB0001, el estado Activo, el servicio en curso con el botón "Registrar tratamiento", la etiqueta de activo plateada con su QR, la foto y los datos del equipo.](docs/img/app-ficha.png)
+
+![La app en un celular, en tres pantallas: la ficha del equipo con el servicio en curso arriba, el formulario del Tratamiento y, en tema claro, la línea de vida con el alta, un servicio entregado y un cambio de componente.](docs/img/app-celular.png)
+
 Es un proyecto de grado construido en ocho fases; el banner de arriba muestra el avance real. El MVP que se sustenta
 como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posteriores.
 
@@ -23,7 +27,7 @@ como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posterior
 | 1. Base y acceso | Autenticación, roles y aislamiento entre empresas | hecha, v0.1.0 |
 | 2. Inventario | Ficha técnica, alta revisada por el técnico, invitaciones y etiqueta de activo con QR | hecha, v0.2.0 |
 | 3. Historial | Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente, correcciones, evidencias y parte interna | hecha, v0.3.0 |
-| 4. Vistas y PDF | Las pantallas de la aplicación y los informes en PDF | en curso, v0.4.0-beta.1 |
+| 4. Vistas y PDF | Las pantallas de la aplicación y los informes en PDF | hecha, v0.4.0 |
 | 5. Legal y pulido | Privacidad según la Ley 1581 de protección de datos y traslado de equipos entre empresas | pendiente |
 | 6. Publicación | Despliegue | pendiente |
 | 7. Reportes en Power BI | Extensión | pendiente |
@@ -128,6 +132,29 @@ flowchart TB
 Texto del diagrama: la línea de vida del equipo lista sus eventos en el tiempo: alta, servicios, cambios de componente,
 correcciones y baja. Cada servicio tiene dentro sus etapas: Ingreso, Diagnóstico, Tratamiento y Entrega.
 
+## Qué hace la Fase 4
+
+La aplicación web, pensada primero para el celular, y los documentos en PDF.
+
+- **Panel del técnico:** los equipos por revisar, los servicios en curso con el botón de la etapa que sigue y los equipos
+  con más de seis meses sin servicio.
+- **Lista de equipos** separada por empresa, con el estado y el último servicio de cada uno. El técnico busca por código,
+  serial, marca, modelo, empresa o a quién está asignado; el cliente, por código.
+- **Ficha del equipo**, la página que abre el QR: el servicio en curso, los datos, la etiqueta, la foto y la línea de vida.
+  Cada quien ve lo que su rol permite.
+- **Trabajo del técnico desde la ficha:** revisar un equipo, abrir un servicio, registrar sus etapas y cambios de
+  componente, subir evidencias, guardar la parte interna, corregir con motivo y dar de baja.
+- **Administración:** empresas, clientes y enlaces de invitación.
+- **PDF** del historial para el cliente y de la orden de servicio para firmar, con copias para el cliente, el técnico y el
+  archivo.
+- **Sin perder lo escrito.** Un formulario a medias se guarda en la pestaña hasta enviarlo o cerrar sesión.
+- **Accesibilidad AA** comprobada en la CI con la app real: contraste, teclado, foco, tamaño de los botones y movimiento
+  reducido, en tema oscuro y claro.
+
+![Panel del técnico con tres listas de equipos ficticios: por revisar, servicios en curso y más de seis meses sin servicio, y un buscador arriba.](docs/img/app-panel.png)
+
+<img src="docs/img/orden-de-servicio.png" width="460" alt="Primera página de una orden de servicio en PDF con datos ficticios: datos del técnico, número de orden en rojo, sello ENTREGADO con borde doble, cliente y equipo, y lo registrado en Ingreso, Diagnóstico, Tratamiento y Entrega.">
+
 ## Probarlo en local
 
 Necesitas Docker.
@@ -141,9 +168,9 @@ Abre <http://localhost:8080/swagger>. La documentación explica el recorrido: `P
 `tokenAcceso` de la respuesta, pulsar **Authorize** y pegarlo. En desarrollo la base se llena con datos ficticios;
 los usuarios de prueba están en [`SeedDesarrollo.cs`](src/VitaeTech.Api/Datos/SeedDesarrollo.cs).
 
-El frontend (en construcción en la Fase 4) se levanta aparte. Necesita Node.js 24 LTS, 24.15 o posterior: la versión
-está fijada en `web/.nvmrc` y en `engines` de `web/package.json`, y npm se niega a instalar con otra (`nvm use` o
-`fnm use` dentro de `web/` la toman del `.nvmrc`).
+El frontend se levanta aparte. Necesita Node.js 24 LTS, 24.15 o posterior: la versión está fijada en `web/.nvmrc` y en
+`engines` de `web/package.json`, y npm se niega a instalar con otra (`nvm use` o `fnm use` dentro de `web/` la toman del
+`.nvmrc`).
 
 ```bash
 cd web
@@ -151,31 +178,13 @@ npm ci
 npm run dev                 # http://localhost:5173; reenvía /api a la API en http://localhost:8080
 ```
 
-Por ahora tiene:
-
-- el inicio de sesión y la invitación para crear la contraseña;
-- el panel del técnico: equipos por revisar, servicios en curso y equipos con más de seis meses sin servicio;
-- la lista de equipos con su último servicio y una búsqueda: por código para el cliente, por cualquier dato para el
-  técnico;
-- la ficha del equipo (la página que abre el QR) con su línea de vida y el PDF del historial;
-- el alta de un equipo con su ficha técnica, por el técnico o por el cliente (queda pendiente hasta que el técnico lo
-  revise);
-- el trabajo del técnico desde la ficha: confirmar o rechazar (con la opción de ajustar los datos antes), abrir un
-  servicio, registrar sus etapas con los cambios de componente, subir evidencias y la foto, la parte interna (solo la
-  ve él), imprimir la orden y dar de baja;
-- las correcciones con motivo (datos del equipo, una etapa o un cambio de componente), con lo que cambió resaltado
-  palabra por palabra en la línea de vida;
-- la administración del técnico: empresas, clientes, sus empresas y el enlace de invitación para que cada uno defina
-  su contraseña;
-- las pantallas del sistema (carga, sin conexión, error y página que no existe).
-
-Lo que se escribe en un formulario se guarda en la pestaña hasta enviarlo, para no perderlo si el celular recarga. Más detalles en [web/README.md](web/README.md).
+Más detalles en [web/README.md](web/README.md).
 
 Para abrir la API y el frontend desde un celular en la misma red Wi-Fi (y escanear el QR de una etiqueta), sigue
 [Probar desde el celular](docs/probar-desde-el-celular.md): certificado https local con mkcert,
 `docker-compose.red-local.yml` y `npm run dev:red`.
 
-![Swagger de Vitae Tech en tema oscuro: encabezado azul tipo pantalla de arranque con el título Vitae Tech API 0.3.0, el texto "Fase 3 de 8: historial" y los pasos para probarla, el botón Authorize con la sesión iniciada y los grupos Autenticación, Empresas y usuarios, Inventario, Historial y Parte interna.](docs/img/swagger.png)
+![Swagger de Vitae Tech en tema oscuro: encabezado azul tipo pantalla de arranque con el título Vitae Tech API 0.4.0, el texto "Fase 4 de 8: vistas y PDF" y los pasos para probarla, el botón Authorize y el grupo Autenticación.](docs/img/swagger.png)
 
 ![Respuesta 200 de GET /api/equipos/{id}/historial en Swagger, con la sesión de una clienta ficticia: dentro de un servicio se ven la etapa Diagnóstico, marcada como corregida, con el diagnóstico y la solución propuesta, y la etapa Tratamiento con lo que se hizo y por qué. No aparece ningún campo de la parte interna.](docs/img/swagger-respuesta.png)
 
@@ -206,7 +215,10 @@ datos del técnico ya traen valores (los del técnico, ficticios). Con Docker Co
 ```bash
 dotnet test --solution VitaeTech.slnx   # levanta PostgreSQL 17 con Testcontainers: requiere Docker corriendo
 cd web && npm test && npm run lint && npm run build   # frontend: pruebas (la API se simula), lint y build
+cd web && npm run e2e                   # punta a punta y accesibilidad: requiere la API corriendo y Chrome
 ```
+
+Qué requisito cubre cada prueba: [docs/trazabilidad.md](docs/trazabilidad.md).
 
 ## Stack
 
@@ -214,8 +226,8 @@ API en ASP.NET Core sobre .NET 10 (LTS), con EF Core 10 y Npgsql contra PostgreS
 documentación con Swashbuckle. Pruebas con xUnit v3, WebApplicationFactory y Testcontainers. Se ejecuta con Docker
 Compose y se verifica en GitHub Actions.
 
-Frontend en React 19 con TypeScript, Vite, Tailwind CSS 4 y React Router; pruebas con Vitest y Testing Library, y lint
-con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IBM Plex Mono.
+Frontend en React 19 con TypeScript, Vite, Tailwind CSS 4 y React Router; pruebas con Vitest, Testing Library y
+Playwright, y lint con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IBM Plex Mono.
 
 ## Estructura
 
@@ -239,6 +251,7 @@ con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IBM Plex Mono.
 ## Documentación
 
 - [Decisiones del proyecto](docs/decisiones.md): qué se decidió, cuándo y por qué.
+- [Trazabilidad](docs/trazabilidad.md): dónde se cumple cada requisito y qué prueba lo demuestra.
 - [Registro de cambios](CHANGELOG.md).
 - [Probar desde el celular](docs/probar-desde-el-celular.md): https en la red local.
 - El banner se regenera con `node docs/banner/generar.js` después de cambiar el estado de una fase en ese archivo.
