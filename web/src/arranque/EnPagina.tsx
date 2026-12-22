@@ -1,9 +1,9 @@
 // La voz del sistema dentro de una página con sesión: carga y fallas al consultar. El encabezado de la app sigue
 // arriba; solo cambia el contenido.
 import { useEffect, useState } from 'react'
-import { ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
+import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
-import { ESPERA_CARGA_MS } from './Pantallas.tsx'
+import { ESPERA_CARGA_MS, TextoDeEspera } from './Pantallas.tsx'
 import { BotonArranque, CursorArranque, EnlaceArranque, RecuadroArranque } from './RecuadroArranque.tsx'
 
 export function CargaEnPagina({ texto }: { texto: string }) {
@@ -29,6 +29,13 @@ export function CargaEnPagina({ texto }: { texto: string }) {
  */
 export function ErrorEnPagina({ error, alReintentar, nivel = 2 }: { error: unknown; alReintentar: () => void; nivel?: 1 | 2 }) {
   if (error instanceof SesionTerminada) return null
+  if (error instanceof ErrorApi && error.status === 429) {
+    return (
+      <RecuadroArranque nivel={nivel} rol="alert" titulo="Espera un momento" acciones={<BotonArranque alPulsar={alReintentar}>Volver a intentar</BotonArranque>}>
+        <TextoDeEspera segundos={error.reintentarEnSegundos} />
+      </RecuadroArranque>
+    )
+  }
   return error instanceof ErrorSinConexion ? (
     <RecuadroArranque
       nivel={nivel}

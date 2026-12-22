@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useSearchParams } from 'react-router'
-import { PantallaCarga, PantallaErrorSistema, PantallaSinConexion } from '../arranque/Pantallas.tsx'
+import { PantallaCarga, PantallaErrorSistema, PantallaEspera, PantallaSinConexion } from '../arranque/Pantallas.tsx'
 import { useSesion } from './contexto.ts'
 import { destinoSeguro } from './volver.ts'
 
@@ -16,6 +16,8 @@ export function SoloSinSesion() {
       return <PantallaCarga />
     case 'sin-conexion':
       return <PantallaSinConexion alReintentar={reintentar} />
+    case 'espera':
+      return <PantallaEspera segundos={estado.segundos} alReintentar={reintentar} />
     case 'error-sistema':
       return <PantallaErrorSistema alReintentar={reintentar} />
     case 'activa':

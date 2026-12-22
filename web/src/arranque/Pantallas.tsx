@@ -53,6 +53,26 @@ export function PantallaSinConexion({ alReintentar }: { alReintentar: () => void
   )
 }
 
+export function TextoDeEspera({ segundos = 60 }: { segundos: number | undefined }) {
+  return (
+    <p>
+      Hubo demasiadas peticiones seguidas desde esta conexión. Vuelve a intentarlo en {segundos === 1 ? '1 segundo' : `${segundos} segundos`}.
+    </p>
+  )
+}
+
+/** La API pidió esperar (429). No es una falla: pasa, por ejemplo, al recargar muchas veces seguidas. */
+export function PantallaEspera({ segundos, alReintentar }: { segundos: number | undefined; alReintentar: () => void }) {
+  useTitulo('Espera un momento')
+  return (
+    <PantallaSistema>
+      <RecuadroArranque titulo="Espera un momento" acciones={<BotonArranque alPulsar={alReintentar}>Volver a intentar</BotonArranque>}>
+        <TextoDeEspera segundos={segundos} />
+      </RecuadroArranque>
+    </PantallaSistema>
+  )
+}
+
 export function PantallaErrorSistema({ alReintentar = recargar }: { alReintentar?: () => void }) {
   useTitulo('Error del sistema')
   return (

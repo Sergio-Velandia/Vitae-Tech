@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { conSesion, json, noAutorizado, sinContenido, sinSesion, simularApi, tokens, usuarioAdmin, usuarioCliente } from '../pruebas/apiSimulada.ts'
 import { renderizarApp } from '../pruebas/renderizar.tsx'
@@ -74,6 +74,23 @@ describe('navegación con y sin sesión', () => {
     await usuario.click(screen.getByRole('button', { name: 'Reintentar' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Equipos' })).toBeTruthy()
+  })
+
+  it('demasiadas peticiones (429) piden esperar, al cargar y en una consulta', async () => {
+    const demasiadas = () => json({ title: 'Demasiados intentos' }, 429, { 'Retry-After': '42' })
+    simularApi({ 'POST /api/auth/refresh': demasiadas })
+    renderizarApp('/equipos')
+    expect(await screen.findByRole('heading', { name: 'Espera un momento' })).toBeTruthy()
+    expect(screen.getByText(/Vuelve a intentarlo en 42 segundos/)).toBeTruthy()
+    cleanup()
+
+    simularApi({
+      'POST /api/auth/refresh': () => json(tokens()),
+      'GET /api/auth/me': () => json(usuarioCliente),
+      'GET /api/equipos': demasiadas,
+    })
+    renderizarApp('/equipos')
+    expect(await screen.findByRole('heading', { level: 2, name: 'Espera un momento' })).toBeTruthy()
   })
 
   it('un error del servidor al cargar lo dice el recuadro del sistema', async () => {

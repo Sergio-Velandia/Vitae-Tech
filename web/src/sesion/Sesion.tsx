@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { cerrarSesion, escucharFinDeSesion, iniciarSesion, obtenerUsuario, renovarSesion } from '../api/cliente.ts'
-import { ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
+import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
 import { borrarBorradores } from '../utilidades/borrador.ts'
 import { Contexto, type EstadoSesion } from './contexto.ts'
 
 function estadoPorError(error: unknown): EstadoSesion {
   if (error instanceof SesionTerminada) return { tipo: 'anonima', terminada: true }
   if (error instanceof ErrorSinConexion) return { tipo: 'sin-conexion' }
+  if (error instanceof ErrorApi && error.status === 429) return { tipo: 'espera', segundos: error.reintentarEnSegundos }
   return { tipo: 'error-sistema' }
 }
 

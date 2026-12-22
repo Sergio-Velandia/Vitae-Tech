@@ -10,6 +10,8 @@ export type EstadoSesion =
   | { tipo: 'anonima'; terminada: boolean; salio?: boolean }
   | { tipo: 'activa'; usuario: Usuario }
   | { tipo: 'sin-conexion' }
+  /** La API pidió esperar (429). */
+  | { tipo: 'espera'; segundos: number | undefined }
   | { tipo: 'error-sistema' }
 
 export interface ContextoSesion {
