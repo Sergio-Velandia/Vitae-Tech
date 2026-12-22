@@ -1,6 +1,7 @@
 // La etapa que sigue del servicio abierto: Diagnóstico, Tratamiento (con sus cambios de componente) o Entrega. Las
 // etapas solo avanzan; la API rechaza una fuera de orden.
-import { Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { registrarEtapa, rutaFicha, rutaLista, rutaServicio } from '../../api/equipos.ts'
 import type { CampoFicha, Equipo, ListaPaginada, Servicio } from '../../api/tipos.ts'
@@ -171,7 +172,8 @@ interface CambioBorrador {
 }
 
 const CAMBIO_VACIO: CambioBorrador = {
-  clase: '',
+  // Casi todos son de una pieza. Va a la vista en el resumen de "Más datos".
+  clase: 'hardware',
   componente: '',
   antes: '',
   despues: '',
@@ -254,7 +256,7 @@ function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio:
   function agregar() {
     formulario.cambiar('cambios', [...cambios, { ...CAMBIO_VACIO }])
     // El foco va al primer control del cambio nuevo.
-    requestAnimationFrame(() => document.getElementById(`cambios-${cambios.length}-clase`)?.querySelector('input')?.focus())
+    requestAnimationFrame(() => document.getElementById(`cambios-${cambios.length}-componente`)?.focus())
   }
 
   function quitar(i: number) {
@@ -341,10 +343,31 @@ interface PropsCambio {
   alQuitar: () => void
 }
 
+/** Lo que casi nunca se toca de un cambio: va plegado, con un resumen a la vista. */
+const MAS_DATOS = ['clase', 'campoFicha', 'valorFicha', 'equipoOrigenId', 'equipoDestinoId'] as const
+
+function resumenDelCambio(cambio: CambioBorrador, otros: Equipo[]): string {
+  const campo = cambio.campoFicha as CampoFicha | ''
+  const codigo = (id: string) => otros.find((e) => e.id === id)?.codigoQr
+  const origen = cambio.clase === 'hardware' ? codigo(cambio.equipoOrigenId) : undefined
+  const destino = cambio.clase === 'hardware' ? codigo(cambio.equipoDestinoId) : undefined
+  return [
+    cambio.clase === 'software' ? 'Software.' : 'Hardware.',
+    campo ? `Actualiza ${nombreCampo(campo)} en la ficha.` : 'No cambia la ficha.',
+    origen && `La pieza salió de ${origen}.`,
+    destino && `La retirada fue a ${destino}.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar }: PropsCambio) {
   const id = (campo: string) => idDeCampo(`cambios.${numero}.${campo}`)
   const error = (campo: string) => errores[`cambios.${numero}.${campo}`]
   const campoFicha = cambio.campoFicha as CampoFicha | ''
+  const [abierto, setAbierto] = useState(false)
+  // Un error ahí adentro no puede quedar escondido.
+  if (!abierto && MAS_DATOS.some((campo) => error(campo))) setAbierto(true)
   const equipos = otros.map((e) => ({ valor: e.id, texto: `${e.codigoQr}, ${e.marca} ${e.modelo}` }))
   return (
     <section aria-label={`Cambio ${numero + 1}`} className="space-y-4 rounded-md border border-borde/60 p-4">
@@ -355,82 +378,99 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
           Quitar
         </Boton>
       </div>
-      <Opciones
-        id={id('clase')}
-        etiqueta="Clase"
-        valor={cambio.clase}
-        alCambiar={(v) => alCambiar('clase', v)}
-        error={error('clase')}
-        opciones={[
-          { valor: 'hardware', texto: 'Hardware' },
-          { valor: 'software', texto: 'Software' },
-        ]}
-      />
       <Campo id={id('componente')} etiqueta="Componente" pista="Por ejemplo, memoria RAM o sistema operativo." valor={cambio.componente} alCambiar={(v) => alCambiar('componente', v)} error={error('componente')} maxLength={200} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo id={id('antes')} etiqueta="Lo que había" valor={cambio.antes} alCambiar={(v) => alCambiar('antes', v)} error={error('antes')} maxLength={MEDIO} />
         <Campo id={id('despues')} etiqueta="Lo que quedó" valor={cambio.despues} alCambiar={(v) => alCambiar('despues', v)} error={error('despues')} maxLength={MEDIO} />
       </div>
-      <Seleccion
-        id={id('campoFicha')}
-        etiqueta="Actualizar la ficha"
-        opcional
-        pista="Si el cambio modifica un dato de la ficha técnica, elige cuál."
-        valor={cambio.campoFicha}
-        alCambiar={(v) => alCambiar('campoFicha', v)}
-        vacia="No cambia la ficha"
-        opciones={CAMPOS_FICHA.map((c) => ({ valor: c, texto: nombreCampo(c) }))}
-        error={error('campoFicha')}
-      />
-      {campoFicha === 'almacenamiento_tipo' && (
-        <Seleccion
-          id={id('valorFicha')}
-          etiqueta="Tipo de almacenamiento nuevo"
-          valor={cambio.valorFicha}
-          alCambiar={(v) => alCambiar('valorFicha', v)}
-          vacia="Elige el tipo"
-          opciones={Object.entries(NOMBRE_ALMACENAMIENTO).map(([valor, texto]) => ({ valor, texto }))}
-          error={error('valorFicha')}
-        />
-      )}
-      {campoFicha && campoFicha !== 'almacenamiento_tipo' && (
-        <Campo
-          id={id('valorFicha')}
-          etiqueta={`${nombreCampo(campoFicha)} en la ficha`}
-          pista={NUMERICOS[campoFicha] ? 'En GB, solo el número.' : undefined}
-          inputMode={NUMERICOS[campoFicha] ? 'numeric' : undefined}
-          valor={cambio.valorFicha}
-          alCambiar={(v) => alCambiar('valorFicha', v)}
-          error={error('valorFicha')}
-          maxLength={MEDIO}
-        />
-      )}
-      {cambio.clase === 'hardware' && equipos.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Seleccion
-            id={id('equipoOrigenId')}
-            etiqueta="La pieza nueva salió de"
-            opcional
-            pista="Solo si venía de otro equipo de la empresa."
-            valor={cambio.equipoOrigenId}
-            alCambiar={(v) => alCambiar('equipoOrigenId', v)}
-            vacia="Ningún otro equipo"
-            opciones={equipos}
-            error={error('equipoOrigenId')}
+      <div>
+        <button
+          type="button"
+          aria-expanded={abierto}
+          aria-controls={id('mas')}
+          onClick={() => setAbierto((valor) => !valor)}
+          className="flex min-h-12 w-full items-center justify-between gap-3 text-left"
+        >
+          <span>
+            <span className="block font-semibold">Más datos</span>{' '}
+            <span className="block text-sm text-secundario">{resumenDelCambio(cambio, otros)}</span>
+          </span>
+          <ChevronDown aria-hidden className={`size-5 shrink-0 text-secundario ${abierto ? 'rotate-180' : ''}`} />
+        </button>
+        <div id={id('mas')} hidden={!abierto} className="mt-3 space-y-4">
+          <Opciones
+            id={id('clase')}
+            etiqueta="Clase"
+            valor={cambio.clase}
+            alCambiar={(v) => alCambiar('clase', v)}
+            error={error('clase')}
+            opciones={[
+              { valor: 'hardware', texto: 'Hardware' },
+              { valor: 'software', texto: 'Software' },
+            ]}
           />
           <Seleccion
-            id={id('equipoDestinoId')}
-            etiqueta="La pieza retirada fue a"
+            id={id('campoFicha')}
+            etiqueta="Actualizar la ficha"
             opcional
-            pista="Solo si quedó en otro equipo de la empresa."
-            valor={cambio.equipoDestinoId}
-            alCambiar={(v) => alCambiar('equipoDestinoId', v)}
-            vacia="Ningún otro equipo"
-            opciones={equipos}
-            error={error('equipoDestinoId')}
+            pista="Si el cambio modifica un dato de la ficha técnica, elige cuál."
+            valor={cambio.campoFicha}
+            alCambiar={(v) => alCambiar('campoFicha', v)}
+            vacia="No cambia la ficha"
+            opciones={CAMPOS_FICHA.map((c) => ({ valor: c, texto: nombreCampo(c) }))}
+            error={error('campoFicha')}
           />
+          {campoFicha === 'almacenamiento_tipo' && (
+            <Seleccion
+              id={id('valorFicha')}
+              etiqueta="Tipo de almacenamiento nuevo"
+              valor={cambio.valorFicha}
+              alCambiar={(v) => alCambiar('valorFicha', v)}
+              vacia="Elige el tipo"
+              opciones={Object.entries(NOMBRE_ALMACENAMIENTO).map(([valor, texto]) => ({ valor, texto }))}
+              error={error('valorFicha')}
+            />
+          )}
+          {campoFicha && campoFicha !== 'almacenamiento_tipo' && (
+            <Campo
+              id={id('valorFicha')}
+              etiqueta={`${nombreCampo(campoFicha)} en la ficha`}
+              pista={NUMERICOS[campoFicha] ? 'En GB, solo el número.' : undefined}
+              inputMode={NUMERICOS[campoFicha] ? 'numeric' : undefined}
+              valor={cambio.valorFicha}
+              alCambiar={(v) => alCambiar('valorFicha', v)}
+              error={error('valorFicha')}
+              maxLength={MEDIO}
+            />
+          )}
+          {cambio.clase === 'hardware' && equipos.length > 0 && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Seleccion
+                id={id('equipoOrigenId')}
+                etiqueta="La pieza nueva salió de"
+                opcional
+                pista="Solo si venía de otro equipo de la empresa."
+                valor={cambio.equipoOrigenId}
+                alCambiar={(v) => alCambiar('equipoOrigenId', v)}
+                vacia="Ningún otro equipo"
+                opciones={equipos}
+                error={error('equipoOrigenId')}
+              />
+              <Seleccion
+                id={id('equipoDestinoId')}
+                etiqueta="La pieza retirada fue a"
+                opcional
+                pista="Solo si quedó en otro equipo de la empresa."
+                valor={cambio.equipoDestinoId}
+                alCambiar={(v) => alCambiar('equipoDestinoId', v)}
+                vacia="Ningún otro equipo"
+                opciones={equipos}
+                error={error('equipoDestinoId')}
+              />
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </section>
   )
 }

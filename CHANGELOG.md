@@ -71,6 +71,8 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
   serial o código interno y sin la ficha completa, un equipo no se confirma.
 - "Agregar evidencia" va arriba en la ficha, junto a la etapa que sigue, y no al final de la línea de vida. En la API,
   `ultimoServicio` trae también el `id` del servicio.
+- Un cambio de componente pide solo qué cambió, lo que había y lo que quedó. La clase, la ficha y los otros equipos van en
+  "Más datos", con un resumen siempre a la vista.
 - En la ficha, el servicio en curso va arriba para los dos roles, con un enlace a su lugar en la línea de vida. En el
   celular y la tableta, la ficha técnica, la etiqueta y la foto van plegadas.
 - Las etapas de un servicio son una lista compacta, con la actual desplegada.
