@@ -125,7 +125,7 @@ export const quien = (rol: Rol) => (rol === 'admin' ? 'el técnico' : 'el client
 
 export const siNo = (valor: boolean) => (valor ? 'Sí' : 'No')
 
-const NOMBRE_CAMPO: Record<string, string> = {
+export const NOMBRE_CAMPO: Record<string, string> = {
   tipo: 'Tipo',
   marca: 'Marca',
   modelo: 'Modelo',

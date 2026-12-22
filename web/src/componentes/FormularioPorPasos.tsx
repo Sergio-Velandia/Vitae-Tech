@@ -29,7 +29,6 @@ interface Props {
   /** Antes de avanzar, después de validar el paso: un texto para quedarse y decir por qué (por ejemplo, si nada cambió). */
   alAvanzar?: (paso: number) => string | null
   alTerminar: () => Promise<void>
-  /** Si guarda borrador en la pestaña. */
 }
 
 export function FormularioPorPasos(props: Props) {
