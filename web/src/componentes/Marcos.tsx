@@ -53,7 +53,7 @@ function EnlaceMenu({ a, children, exacto = true }: { a: string; children: strin
     <NavLink
       to={a}
       end={exacto}
-      className="inline-flex min-h-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
+      className="inline-flex min-h-11 min-w-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
     >
       {children}
     </NavLink>
