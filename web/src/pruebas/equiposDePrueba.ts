@@ -41,6 +41,7 @@ export const equipoDePrueba: Equipo = {
     horarioUso: null,
   },
   tieneFoto: true,
+  ultimoServicio: { numeroOrden: 2, etapa: 'diagnostico', fecha: '2026-12-18T18:38:00+00:00' },
 }
 
 const base = { rolAutor: 'admin' as const, motivo: null, versionAnterior: null, servicio: null, cambio: null, correccion: null }

@@ -1,5 +1,10 @@
-/** A dónde va la persona al iniciar sesión si no venía de ningún lado. */
-export const INICIO = '/equipos'
+import type { Rol } from '../api/tipos.ts'
+
+/** A dónde va la persona al iniciar sesión si no venía de ningún lado: la raíz la lleva al inicio de su rol. */
+export const INICIO = '/'
+
+/** El inicio de cada rol: el panel para el técnico y la lista de equipos para el cliente. */
+export const inicioDe = (rol: Rol) => (rol === 'admin' ? '/panel' : '/equipos')
 
 const ORIGEN_FICTICIO = 'https://vitae.invalid'
 const RUTAS_DE_ACCESO = new Set(['/entrar', '/invitacion'])
@@ -24,7 +29,7 @@ export function destinoSeguro(volver: string | null | undefined): string {
 /** Ruta de inicio de sesión que, al entrar, devuelve a `desde`. */
 export function rutaEntrar(desde: string, sesionTerminada = false): string {
   const parametros = new URLSearchParams()
-  if (desde !== INICIO && desde !== '/') parametros.set('volver', desde)
+  if (desde !== INICIO) parametros.set('volver', desde)
   if (sesionTerminada) parametros.set('motivo', 'sesion-terminada')
   const consulta = parametros.toString()
   return consulta ? `/entrar?${consulta}` : '/entrar'

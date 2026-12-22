@@ -1,6 +1,7 @@
 // Cómo se escriben los datos en pantalla: igual que en los PDF de la API (TextosPdf), para que la ficha y el
 // documento impreso digan lo mismo. Fechas en hora de Colombia, sin depender de la zona horaria del celular.
 import type {
+  Equipo,
   EstadoEquipo,
   EstadoFisico,
   Etapa,
@@ -89,6 +90,13 @@ export const SIGUIENTE_ETAPA: Record<Etapa, { etapa: Exclude<Etapa, 'ingreso'>; 
   diagnostico: { etapa: 'tratamiento', boton: 'Registrar tratamiento' },
   tratamiento: { etapa: 'entrega', boton: 'Registrar entrega' },
   entrega: null,
+}
+
+/** El último servicio de un equipo, en una frase. */
+export function textoUltimoServicio({ ultimoServicio, registradoEn }: Pick<Equipo, 'ultimoServicio' | 'registradoEn'>): string {
+  if (!ultimoServicio) return `Sin servicios todavía. Registrado el ${fecha(registradoEn)}.`
+  if (ultimoServicio.etapa === 'entrega') return `Último servicio: entregado el ${fecha(ultimoServicio.fecha)}.`
+  return `Servicio en curso desde el ${fecha(ultimoServicio.fecha)}, en ${NOMBRE_ETAPA[ultimoServicio.etapa]}.`
 }
 
 export const NOMBRE_EVIDENCIA: Record<TipoEvidencia, string> = {

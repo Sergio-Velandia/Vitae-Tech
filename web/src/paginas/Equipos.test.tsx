@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import type { Equipo } from '../api/tipos.ts'
-import { conSesion, json, usuarioCliente, type PeticionSimulada } from '../pruebas/apiSimulada.ts'
+import { conSesion, json, usuarioAdmin, usuarioCliente, type PeticionSimulada } from '../pruebas/apiSimulada.ts'
 import { equipoDePrueba, pagina } from '../pruebas/equiposDePrueba.ts'
 import { renderizarApp } from '../pruebas/renderizar.tsx'
 
@@ -23,10 +23,37 @@ describe('lista de equipos', () => {
     const enlace = await screen.findByRole('link', { name: /VT-PRUE0001/ })
     expect(enlace.getAttribute('href')).toBe('/equipos/VT-PRUE0001')
     expect(within(enlace).getByText('Marca Ficticia Modelo X1')).toBeTruthy()
-    expect(within(enlace).getByText('Portátil. Activo.')).toBeTruthy()
+    expect(within(enlace).getByText('Activo')).toBeTruthy()
+    expect(within(enlace).getByText('Portátil')).toBeTruthy()
     expect(screen.getByText('2 equipos.')).toBeTruthy()
     // Con una sola empresa no se repite su nombre en cada equipo.
-    expect(within(enlace).queryByText('Papelería de Prueba')).toBeNull()
+    expect(within(enlace).queryByText(/Papelería de Prueba/)).toBeNull()
+  })
+
+  it.each([
+    [null, 'Sin servicios todavía. Registrado el 20 de noviembre de 2026.'],
+    [{ numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-12-03T02:00:00+00:00' }, 'Último servicio: entregado el 2 de diciembre de 2026.'],
+    [{ numeroOrden: 2, etapa: 'tratamiento' as const, fecha: '2026-12-18T18:38:00+00:00' }, 'Servicio en curso desde el 18 de diciembre de 2026, en Tratamiento.'],
+  ])('dice cuál fue el último servicio, o que nunca tuvo', async (ultimoServicio, texto) => {
+    conSesion({ 'GET /api/equipos': () => json(pagina([{ ...equipoDePrueba, ultimoServicio }], 1, 1, 20)) })
+    renderizarApp('/equipos')
+    expect(within(await screen.findByRole('link', { name: /VT-PRUE0001/ })).getByText(texto)).toBeTruthy()
+  })
+
+  it('el técnico busca por cualquier dato y la búsqueda no se sale de la vista en la que está', async () => {
+    const api = conSesion({
+      'GET /api/auth/me': () => json(usuarioAdmin),
+      'GET /api/equipos': (p) => json(pagina(p.parametros.get('buscar') ? [] : equipos(20), p.parametros.get('buscar') ? 0 : 30, 1, 20)),
+    })
+    const { usuario, direccion } = renderizarApp('/equipos?atencion=sin_servicio')
+    await screen.findByRole('heading', { level: 1, name: 'Más de seis meses sin servicio' })
+    expect((await screen.findByRole('link', { name: 'Página siguiente' })).getAttribute('href')).toBe('/equipos?atencion=sin_servicio&pagina=2')
+
+    await usuario.type(screen.getByLabelText('Buscar equipo'), 'contabilidad{Enter}')
+    await screen.findByRole('heading', { name: 'Ningún equipo coincide' })
+    expect(direccion()).toBe('/equipos?atencion=sin_servicio&buscar=contabilidad')
+    expect(pedidasALaLista(api.peticiones).at(-1)).toEqual({ pagina: '1', tamano: '20', atencion: 'sin_servicio', buscar: 'contabilidad' })
+    expect(screen.getByRole('link', { name: 'Quitar la búsqueda' }).getAttribute('href')).toBe('/equipos?atencion=sin_servicio')
   })
 
   it('con varias empresas muestra de cuál es cada equipo', async () => {
@@ -38,7 +65,7 @@ describe('lista de equipos', () => {
     renderizarApp('/equipos')
 
     const enlace = await screen.findByRole('link', { name: /VT-PRUE0001/ })
-    expect(within(enlace).getByText('Papelería de Prueba')).toBeTruthy()
+    expect(within(enlace).getByText('Portátil de Papelería de Prueba')).toBeTruthy()
   })
 
   it('va por páginas y la página queda en la URL', async () => {

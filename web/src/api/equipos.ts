@@ -1,13 +1,22 @@
 // Rutas de consulta de equipos. El aislamiento por empresa lo pone la API: aquí no se filtra nada a mano.
 import { pedir, pedirArchivo, type Archivo } from './cliente.ts'
-import type { Equipo, EstadoEquipo, EventoHistorial, ListaPaginada, ParteInterna, Servicio } from './tipos.ts'
+import type { Atencion, Equipo, EstadoEquipo, EventoHistorial, ListaPaginada, ParteInterna, Servicio } from './tipos.ts'
 
 export const TAMANO_LISTA = 20
 /** El máximo de la API: casi ningún equipo pasa de 100 eventos, y si pasa se piden más páginas. */
 export const TAMANO_HISTORIAL = 100
 
-export function rutaLista(pagina: number, buscar: string, estado?: EstadoEquipo): string {
-  const parametros = new URLSearchParams({ pagina: String(pagina), tamano: String(TAMANO_LISTA) })
+export interface FiltrosLista {
+  pagina?: number
+  tamano?: number
+  buscar?: string
+  estado?: EstadoEquipo
+  atencion?: Atencion
+}
+
+export function rutaLista({ pagina = 1, tamano = TAMANO_LISTA, buscar, estado, atencion }: FiltrosLista): string {
+  const parametros = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) })
+  if (atencion) parametros.set('atencion', atencion)
   if (estado) parametros.set('estado', estado)
   if (buscar) parametros.set('buscar', buscar)
   return `/api/equipos?${parametros.toString()}`

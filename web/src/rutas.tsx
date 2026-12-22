@@ -5,6 +5,7 @@ import { PaginaEntrar } from './paginas/Entrar.tsx'
 import { PaginaEquipos } from './paginas/Equipos.tsx'
 import { PaginaFichaEquipo } from './paginas/FichaEquipo.tsx'
 import { PaginaInvitacion } from './paginas/Invitacion.tsx'
+import { PaginaPanel } from './paginas/Panel.tsx'
 import {
   PaginaAbrirServicio,
   PaginaConfirmarEquipo,
@@ -24,9 +25,9 @@ import { PaginaDesactivarUsuario, PaginaNuevoUsuario, PaginaUsuario, PaginaUsuar
 import { PaginaRegistrarEquipo } from './paginas/acciones/RegistrarEquipo.tsx'
 import { PaginaRegistrarEtapa } from './paginas/acciones/RegistrarEtapa.tsx'
 import { PaginaSubirEvidencia, PaginaSubirFoto } from './paginas/acciones/SubirArchivos.tsx'
+import { IrAlInicio } from './sesion/IrAlInicio.tsx'
 import { RutaProtegida } from './sesion/RutaProtegida.tsx'
 import { SoloSinSesion } from './sesion/SoloSinSesion.tsx'
-import { INICIO } from './sesion/volver.ts'
 
 export const rutas: RouteObject[] = [
   {
@@ -47,10 +48,16 @@ export const rutas: RouteObject[] = [
           {
             element: <MarcoApp />,
             children: [
-              { index: true, element: <Navigate to={INICIO} replace /> },
+              { index: true, element: <IrAlInicio /> },
               { path: 'equipos', element: <PaginaEquipos /> },
-              // Los equipos que registró un cliente y esperan la revisión del técnico.
-              { path: 'revision', element: <PaginaEquipos porRevisar /> },
+              {
+                // El inicio del técnico y su cola: los equipos que registró un cliente y esperan su revisión.
+                element: <SoloAdministrador />,
+                children: [
+                  { path: 'panel', element: <PaginaPanel /> },
+                  { path: 'revision', element: <PaginaEquipos porRevisar /> },
+                ],
+              },
               { path: 'equipos/nuevo', element: <PaginaRegistrarEquipo /> },
               // La ruta que abre el QR de la etiqueta de activo: {App:UrlFrontend}/equipos/{código}.
               { path: 'equipos/:codigo', element: <PaginaFichaEquipo /> },

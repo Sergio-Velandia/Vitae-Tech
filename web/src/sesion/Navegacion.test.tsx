@@ -1,6 +1,6 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { conSesion, json, noAutorizado, sinContenido, sinSesion, simularApi, tokens, usuarioCliente } from '../pruebas/apiSimulada.ts'
+import { conSesion, json, noAutorizado, sinContenido, sinSesion, simularApi, tokens, usuarioAdmin, usuarioCliente } from '../pruebas/apiSimulada.ts'
 import { renderizarApp } from '../pruebas/renderizar.tsx'
 
 describe('navegación con y sin sesión', () => {
@@ -119,6 +119,32 @@ describe('navegación con y sin sesión', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })).toBeTruthy()
     expect(direccion()).toBe('/entrar')
     expect(api.peticiones.find((p) => p.ruta === '/api/auth/logout')?.credenciales).toBe('include')
+  })
+
+  it('al cerrar sesión desde una ficha no ofrece volver a ella; quien entra después llega a su inicio', async () => {
+    let quien = usuarioAdmin
+    conSesion({
+      'GET /api/auth/me': () => json(quien),
+      'GET /api/equipos/codigo/VT-PRUE0001': () => json({ title: 'No encontrado' }, 404),
+      'POST /api/auth/logout': sinContenido,
+      'POST /api/auth/login': () => json(tokens()),
+    })
+    const { usuario, direccion, enrutador } = renderizarApp('/equipos/VT-PRUE0001')
+    await screen.findByText('Equipo no encontrado')
+    await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })
+    expect(direccion()).toBe('/entrar')
+
+    // Tampoco al volver atrás con el navegador.
+    await act(() => enrutador.navigate('/equipos/VT-PRUE0001'))
+    await screen.findByRole('heading', { level: 1, name: 'Iniciar sesión' })
+    expect(direccion()).toBe('/entrar')
+
+    quien = usuarioCliente
+    await usuario.type(screen.getByLabelText('Correo'), 'persona@ejemplo.test')
+    await usuario.type(screen.getByLabelText('Contraseña'), 'Clave-de-prueba-1{Enter}')
+    await screen.findByRole('heading', { level: 1, name: 'Equipos' })
+    expect(direccion()).toBe('/equipos')
   })
 
   it('si cerrar sesión falla por conexión, avisa que la sesión sigue abierta', async () => {

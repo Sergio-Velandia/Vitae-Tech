@@ -28,7 +28,7 @@ describe('destino después de iniciar sesión', () => {
 
   it('arma la ruta de inicio de sesión con el regreso y el motivo', () => {
     expect(rutaEntrar('/equipos/VT-TREB0001')).toBe('/entrar?volver=%2Fequipos%2FVT-TREB0001')
-    expect(rutaEntrar('/equipos', true)).toBe('/entrar?motivo=sesion-terminada')
+    expect(rutaEntrar('/', true)).toBe('/entrar?motivo=sesion-terminada')
     expect(rutaEntrar('/')).toBe('/entrar')
   })
 

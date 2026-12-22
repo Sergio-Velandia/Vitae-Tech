@@ -88,7 +88,19 @@ export interface Equipo {
   registradoEn: string
   ficha: FichaTecnica | null
   tieneFoto: boolean
+  /** El servicio en curso o, si no hay, el último entregado. null si nunca tuvo uno. */
+  ultimoServicio: UltimoServicio | null
 }
+
+export interface UltimoServicio {
+  numeroOrden: number
+  etapa: Etapa
+  /** La de la entrega si ya se entregó; si sigue en curso, la del ingreso. */
+  fecha: string
+}
+
+/** Los equipos por atender: con un servicio abierto, o activos sin servicio en más de seis meses. */
+export type Atencion = 'en_curso' | 'sin_servicio'
 
 export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion'
 export type Etapa = 'ingreso' | 'diagnostico' | 'tratamiento' | 'entrega'

@@ -49,7 +49,7 @@ describe('acceso', () => {
     apiAdmin({ 'GET /api/equipos': () => json(lista([])) })
     renderizarApp('/equipos')
     const menu = await screen.findByRole('navigation', { name: 'Principal' })
-    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Equipos', 'Por revisar', 'Administración'])
+    expect(within(menu).getAllByRole('link').map((a) => a.textContent)).toEqual(['Panel', 'Equipos', 'Administración'])
 
     document.body.innerHTML = ''
     conSesion()

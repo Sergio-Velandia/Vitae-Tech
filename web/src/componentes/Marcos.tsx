@@ -23,7 +23,7 @@ function useEnfoqueAlNavegar() {
 
 function Marca() {
   return (
-    <Link to="/equipos" className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight" translate="no">
+    <Link to="/" className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight" translate="no">
       Vitae Tech
     </Link>
   )
@@ -107,8 +107,8 @@ export function MarcoApp() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6">
           <Marca />
           <nav aria-label="Principal" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
+            {usuario.rol === 'admin' && <EnlaceMenu a="/panel">Panel</EnlaceMenu>}
             <EnlaceMenu a="/equipos">Equipos</EnlaceMenu>
-            {usuario.rol === 'admin' && <EnlaceMenu a="/revision">Por revisar</EnlaceMenu>}
             {usuario.rol === 'admin' && (
               <EnlaceMenu a="/administracion" exacto={false}>
                 Administración
