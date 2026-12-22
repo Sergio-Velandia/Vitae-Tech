@@ -247,7 +247,7 @@ function DesactivarEmpresa({ empresa }: { empresa: Empresa }) {
           <Formulario
             formulario={formulario}
             alEnviar={enviar}
-            textoEnviar={`Desactivar ${empresa.nombre}`}
+            textoEnviar="Desactivar empresa"
             textoOcupado="Desactivando…"
             cancelar={rutaDe(empresa)}
             conBorrador={false}

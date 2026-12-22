@@ -93,6 +93,20 @@ describe('navegación con y sin sesión', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Espera un momento' })).toBeTruthy()
   })
 
+  it.each([
+    ['/equipos', 'Equipos'],
+    ['/equipos/nuevo', 'Equipos'],
+    ['/equipos/VT-PRUE0001/baja', 'Equipos'],
+    ['/revision', 'Equipos'],
+    ['/panel', 'Panel'],
+    ['/administracion/usuarios', 'Administración'],
+  ])('en %s, el menú marca "%s" y nada más', async (ruta, seccion) => {
+    conSesion({ 'GET /api/auth/me': () => json(usuarioAdmin) })
+    renderizarApp(ruta)
+    const menu = await screen.findByRole('navigation', { name: 'Principal' })
+    expect([...menu.querySelectorAll('[aria-current="page"]')].map((e) => e.textContent)).toEqual([seccion])
+  })
+
   it('un error del servidor al cargar lo dice el recuadro del sistema', async () => {
     simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error' }, 500) })
     renderizarApp('/equipos')

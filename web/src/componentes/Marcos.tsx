@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router'
 import { ErrorSinConexion } from '../api/errores.ts'
 import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.tsx'
 import { useSesion, useUsuario } from '../sesion/contexto.ts'
@@ -48,15 +48,18 @@ function Contenido({ children, className }: { children: ReactNode; className: st
   )
 }
 
-function EnlaceMenu({ a, children, exacto = true }: { a: string; children: string; exacto?: boolean }) {
+/** Queda marcado en su página y en todo lo que cuelga de ella o de `tambien`. */
+function EnlaceMenu({ a, tambien, children }: { a: string; tambien?: string; children: string }) {
+  const { pathname } = useLocation()
+  const actual = [a, tambien].some((ruta) => ruta && (pathname === ruta || pathname.startsWith(`${ruta}/`)))
   return (
-    <NavLink
+    <Link
       to={a}
-      end={exacto}
+      aria-current={actual ? 'page' : undefined}
       className="inline-flex min-h-11 min-w-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
     >
       {children}
-    </NavLink>
+    </Link>
   )
 }
 
@@ -105,12 +108,11 @@ export function MarcoApp() {
           <Marca />
           <nav aria-label="Principal" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
             {usuario.rol === 'admin' && <EnlaceMenu a="/panel">Panel</EnlaceMenu>}
-            <EnlaceMenu a="/equipos">Equipos</EnlaceMenu>
-            {usuario.rol === 'admin' && (
-              <EnlaceMenu a="/administracion" exacto={false}>
-                Administración
-              </EnlaceMenu>
-            )}
+            {/* La cola "Por revisar" también es una lista de equipos. */}
+            <EnlaceMenu a="/equipos" tambien="/revision">
+              Equipos
+            </EnlaceMenu>
+            {usuario.rol === 'admin' && <EnlaceMenu a="/administracion">Administración</EnlaceMenu>}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-secundario md:inline">{usuario.nombre}</span>
