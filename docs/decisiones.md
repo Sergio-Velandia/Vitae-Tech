@@ -848,8 +848,10 @@ Pedidos por el dueño al leer [repaso-fase-4.md](repaso-fase-4.md). El número e
   - La base también lo exige: un equipo activo tiene serial o código interno (`CHECK`).
 - **Agregar evidencia arriba (5).** Va junto a la etapa que sigue. `ultimoServicio` trae el `id` del servicio, así que la app
   ya no recorre el historial para encontrarlo.
-- **Cambio de componente corto (6).** A la vista quedan qué cambió, lo que había y lo que quedó. Lo demás va en "Más datos",
-  con un resumen siempre visible. **Por confirmar:** el cambio empieza como hardware, que es lo más común.
+- **Cambio de componente corto (6).** A la vista quedan la clase, qué cambió, lo que había y lo que quedó. Lo demás va en "Más
+  datos", con un resumen siempre visible. El cambio empieza como hardware, que es lo más común. El dueño lo confirmó el
+  2026-12-21 y pidió dejar Hardware / Software a la vista: escondido, un cambio de software quedaría mal registrado sin que
+  nadie lo note, y el historial no se borra.
 - **Lo más reciente primero (7).** Solo en la app, con `?orden=reciente`. La API sin ese parámetro y el PDF siguen en orden
   cronológico, que es lo que pide RF-14.
 - **Una frase por etapa (8)** para el cliente, junto al nombre de la etapa. El técnico no la ve: ya sabe qué sigue.

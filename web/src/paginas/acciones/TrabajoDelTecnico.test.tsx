@@ -259,9 +259,11 @@ describe('etapas del servicio', () => {
 
     const cambio = screen.getByRole('region', { name: 'Cambio 1' })
     await waitFor(() => expect(document.activeElement).toBe(within(cambio).getByLabelText('Componente')))
-    // A la vista solo lo de siempre; lo demás se abre, y dice qué va a pasar si no se toca.
-    const mas = within(cambio).getByRole('button', { name: 'Más datos Hardware. No cambia la ficha.' })
-    expect(within(cambio).queryByRole('radio')).toBeNull()
+    // La clase va a la vista, en hardware; lo demás se abre, y dice qué va a pasar si no se toca.
+    const mas = within(cambio).getByRole('button', { name: 'Más datos No cambia la ficha.' })
+    expect(mas.getAttribute('aria-expanded')).toBe('false')
+    expect((within(cambio).getByRole('radio', { name: 'Hardware' }) as HTMLInputElement).checked).toBe(true)
+    expect(within(cambio).getByRole('radio', { name: 'Software' })).toBeTruthy()
     await usuario.click(mas)
     // Un programa no se mueve entre equipos: la pregunta solo sale con el hardware.
     await usuario.click(within(cambio).getByLabelText('Software'))
@@ -280,7 +282,7 @@ describe('etapas del servicio', () => {
     await usuario.selectOptions(within(cambio).getByLabelText(/Actualizar la ficha/), 'ram_gb')
     await usuario.type(within(cambio).getByLabelText(/en la ficha$/), 'muchos')
     await usuario.click(mas)
-    expect(mas.textContent).toContain('Hardware. Actualiza RAM en la ficha. La pieza salió de VT-DONA0001.')
+    expect(mas.textContent).toContain('Actualiza RAM en la ficha. La pieza salió de VT-DONA0001.')
     expect(mas.getAttribute('aria-expanded')).toBe('false')
     await usuario.click(screen.getByRole('button', { name: 'Registrar tratamiento' }))
     expect(api.contar('POST /api/servicios/e5/etapas')).toBe(0)

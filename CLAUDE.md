@@ -210,7 +210,7 @@ El dueño leyó [docs/repaso-fase-4.md](docs/repaso-fase-4.md) y pidió los hall
 **hecho el 2026-12-21**. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
 
 **Siguiente:** el OK del dueño para publicar `0.4.0`. Las tres propuestas visuales del repaso esperan su visto bueno: no se
-construyen antes. Lo que falta confirmar está marcado "Por confirmar" en [docs/decisiones.md](docs/decisiones.md).
+construyen antes. 
 
 Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
 completo): `web/e2e/servicio-completo.e2e.js`.

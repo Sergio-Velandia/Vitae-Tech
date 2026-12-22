@@ -172,7 +172,7 @@ interface CambioBorrador {
 }
 
 const CAMBIO_VACIO: CambioBorrador = {
-  // Casi todos son de una pieza. Va a la vista en el resumen de "Más datos".
+  // Casi todos son de una pieza. La opción va siempre a la vista: un cambio mal clasificado no se puede borrar.
   clase: 'hardware',
   componente: '',
   antes: '',
@@ -344,7 +344,7 @@ interface PropsCambio {
 }
 
 /** Lo que casi nunca se toca de un cambio: va plegado, con un resumen a la vista. */
-const MAS_DATOS = ['clase', 'campoFicha', 'valorFicha', 'equipoOrigenId', 'equipoDestinoId'] as const
+const MAS_DATOS = ['campoFicha', 'valorFicha', 'equipoOrigenId', 'equipoDestinoId'] as const
 
 function resumenDelCambio(cambio: CambioBorrador, otros: Equipo[]): string {
   const campo = cambio.campoFicha as CampoFicha | ''
@@ -352,7 +352,6 @@ function resumenDelCambio(cambio: CambioBorrador, otros: Equipo[]): string {
   const origen = cambio.clase === 'hardware' ? codigo(cambio.equipoOrigenId) : undefined
   const destino = cambio.clase === 'hardware' ? codigo(cambio.equipoDestinoId) : undefined
   return [
-    cambio.clase === 'software' ? 'Software.' : 'Hardware.',
     campo ? `Actualiza ${nombreCampo(campo)} en la ficha.` : 'No cambia la ficha.',
     origen && `La pieza salió de ${origen}.`,
     destino && `La retirada fue a ${destino}.`,
@@ -378,6 +377,17 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
           Quitar
         </Boton>
       </div>
+      <Opciones
+        id={id('clase')}
+        etiqueta="Clase"
+        valor={cambio.clase}
+        alCambiar={(v) => alCambiar('clase', v)}
+        error={error('clase')}
+        opciones={[
+          { valor: 'hardware', texto: 'Hardware' },
+          { valor: 'software', texto: 'Software' },
+        ]}
+      />
       <Campo id={id('componente')} etiqueta="Componente" pista="Por ejemplo, memoria RAM o sistema operativo." valor={cambio.componente} alCambiar={(v) => alCambiar('componente', v)} error={error('componente')} maxLength={200} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo id={id('antes')} etiqueta="Lo que había" valor={cambio.antes} alCambiar={(v) => alCambiar('antes', v)} error={error('antes')} maxLength={MEDIO} />
@@ -398,17 +408,6 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
           <ChevronDown aria-hidden className={`size-5 shrink-0 text-secundario ${abierto ? 'rotate-180' : ''}`} />
         </button>
         <div id={id('mas')} hidden={!abierto} className="mt-3 space-y-4">
-          <Opciones
-            id={id('clase')}
-            etiqueta="Clase"
-            valor={cambio.clase}
-            alCambiar={(v) => alCambiar('clase', v)}
-            error={error('clase')}
-            opciones={[
-              { valor: 'hardware', texto: 'Hardware' },
-              { valor: 'software', texto: 'Software' },
-            ]}
-          />
           <Seleccion
             id={id('campoFicha')}
             etiqueta="Actualizar la ficha"

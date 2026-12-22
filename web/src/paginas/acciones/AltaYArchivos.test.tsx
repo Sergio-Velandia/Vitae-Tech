@@ -28,11 +28,11 @@ function apiDelAlta(usuario: Usuario, respuesta: () => Response = () => json({ .
 
 type Persona = ReturnType<typeof renderizarApp>['usuario']
 
-async function llenarIdentificacion(usuario: Persona) {
+async function llenarIdentificacion(usuario: Persona, serial: string | RegExp = 'Serial') {
   await usuario.click(await screen.findByLabelText('Portátil'))
   await usuario.type(screen.getByLabelText('Marca'), 'Marca Ficticia')
   await usuario.type(screen.getByLabelText('Modelo'), 'Modelo Z')
-  await usuario.type(screen.getByLabelText('Serial'), 'SN-FICT-0009')
+  await usuario.type(screen.getByLabelText(serial), 'SN-FICT-0009')
 }
 
 async function llenarFicha(usuario: Persona, ram = '16') {
@@ -48,6 +48,17 @@ async function llenarFicha(usuario: Persona, ram = '16') {
 
 // Estas pruebas llenan la ficha técnica completa letra por letra: en la CI pasan de los 5 s por defecto.
 describe('registrar equipo', { timeout: 15_000 }, () => {
+  it('al llegar al máximo de registros por hora, dice cuánto falta y conserva lo escrito', async () => {
+    const detail = 'Registraste 20 equipos en una hora, que es el máximo. Espera 12 minutos y vuelve a intentarlo.'
+    apiDelAlta(usuarioCliente, () => json({ title: 'Demasiados registros', detail }, 429, { 'Retry-After': '720' }))
+    const { usuario } = renderizarApp('/equipos/nuevo')
+    await llenarIdentificacion(usuario, /Serial/)
+    await usuario.type(screen.getByLabelText('Qué le pasa al equipo'), 'No enciende.')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar equipo' }))
+    expect(await screen.findByText(detail)).toBeTruthy()
+    expect((screen.getByLabelText('Qué le pasa al equipo') as HTMLTextAreaElement).value).toBe('No enciende.')
+  })
+
   it('el cliente llena una página con lo que sabe y queda pendiente (RF-07)', async () => {
     const api = apiDelAlta(usuarioCliente)
     const { usuario, direccion } = renderizarApp('/equipos/nuevo')

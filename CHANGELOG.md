@@ -85,7 +85,7 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
   serial o código interno y sin la ficha completa, un equipo no se confirma.
 - "Agregar evidencia" va arriba en la ficha, junto a la etapa que sigue, y no al final de la línea de vida. En la API,
   `ultimoServicio` trae también el `id` del servicio.
-- Un cambio de componente pide solo qué cambió, lo que había y lo que quedó. La clase, la ficha y los otros equipos van en
+- Un cambio de componente pide solo si es hardware o software, qué cambió, lo que había y lo que quedó. La ficha y los otros equipos van en
   "Más datos", con un resumen siempre a la vista.
 - En la app, la línea de vida empieza por lo más reciente (`GET /api/equipos/{id}/historial?orden=reciente`). El PDF y la
   API sin ese parámetro siguen en orden cronológico.
