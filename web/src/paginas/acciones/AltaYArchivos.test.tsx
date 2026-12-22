@@ -4,7 +4,7 @@ import type { Usuario } from '../../api/tipos.ts'
 import { conSesion, json, usuarioAdmin, usuarioCliente } from '../../pruebas/apiSimulada.ts'
 import { apiDelEquipo, errorDeValidacion, FICHA } from '../../pruebas/accionesDePrueba.ts'
 import { equipoDePrueba, ID_EQUIPO, pagina } from '../../pruebas/equiposDePrueba.ts'
-import { renderizarApp } from '../../pruebas/renderizar.tsx'
+import { mirarElPaso, renderizarApp } from '../../pruebas/renderizar.tsx'
 import { TAMANO_MAXIMO } from './SubirArchivos.tsx'
 
 type Api = ReturnType<typeof conSesion>
@@ -57,16 +57,19 @@ describe('registrar equipo', { timeout: 15_000 }, () => {
 
     // Un paso no avanza con errores, y el foco va al primero.
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await mirarElPaso()
     expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
     await waitFor(() => expect(document.activeElement?.id).toBe('tipo'))
 
     await llenarIdentificacion(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await mirarElPaso()
     expect(await screen.findByText('Paso 2 de 3')).toBeTruthy()
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Ficha técnica' })))
 
     await llenarFicha(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: más datos' }))
+    await mirarElPaso()
     expect(await screen.findByText('Paso 3 de 3')).toBeTruthy()
     // Lo que busca el cliente solo lo escribe el técnico.
     expect(screen.queryByLabelText(/Lo que busca el cliente/)).toBeNull()
@@ -94,8 +97,10 @@ describe('registrar equipo', { timeout: 15_000 }, () => {
     const { usuario } = renderizarApp('/equipos/nuevo')
     await llenarIdentificacion(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await mirarElPaso()
     await llenarFicha(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: más datos' }))
+    await mirarElPaso()
     await usuario.click(await screen.findByRole('button', { name: 'Registrar equipo' }))
 
     expect(await screen.findByText('Paso 2 de 3')).toBeTruthy()
@@ -113,8 +118,10 @@ describe('registrar equipo', { timeout: 15_000 }, () => {
     await usuario.selectOptions(empresa, empresaFicticia.id)
     await llenarIdentificacion(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await mirarElPaso()
     await llenarFicha(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: más datos' }))
+    await mirarElPaso()
     await usuario.type(await screen.findByLabelText(/Lo que busca el cliente/), 'No carga la batería.')
     await usuario.click(screen.getByRole('button', { name: 'Registrar equipo' }))
 
@@ -276,14 +283,47 @@ describe('parte interna', () => {
   })
 })
 
+describe('toque doble al cambiar de paso', () => {
+  async function hastaElPaso2(repetir: (usuario: ReturnType<typeof renderizarApp>['usuario']) => Promise<void>) {
+    const api = conSesion()
+    const { usuario, direccion } = renderizarApp('/equipos/nuevo')
+    await usuario.click(await screen.findByLabelText('Portátil'))
+    await usuario.type(screen.getByLabelText('Marca'), 'Marca')
+    await usuario.type(screen.getByLabelText('Modelo'), 'Modelo')
+    await usuario.type(screen.getByLabelText('Serial'), 'SN-1')
+    await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await screen.findByText('Paso 2 de 3')
+    await repetir(usuario)
+    return { usuario, direccion, api }
+  }
+
+  // En el celular, el segundo toque caía en el botón que aparecía en el lugar de "Siguiente".
+  it.each([
+    ['button', 'Paso anterior'],
+    ['button', 'Siguiente: más datos'],
+    ['link', 'Cancelar'],
+  ])('el segundo toque no hace nada aunque caiga en %s "%s"', async (rol, nombre) => {
+    const { direccion } = await hastaElPaso2((usuario) => usuario.click(screen.getByRole(rol, { name: nombre })))
+    expect(screen.getByText('Paso 2 de 3')).toBeTruthy()
+    expect(direccion()).toBe('/equipos/nuevo')
+    expect(document.querySelectorAll('[aria-invalid="true"]')).toHaveLength(0)
+  })
+
+  it('pasado un momento, los botones responden otra vez', async () => {
+    const { usuario } = await hastaElPaso2(mirarElPaso as () => Promise<never>)
+    await usuario.click(screen.getByRole('button', { name: 'Paso anterior' }))
+    expect(await screen.findByText('Paso 1 de 3')).toBeTruthy()
+  })
+})
+
 describe('por revisar', () => {
-  it('el técnico ve en el menú los equipos pendientes; el cliente no tiene ese menú', async () => {
+  it('el técnico llega a la cola desde el panel; el cliente no tiene panel en su menú', async () => {
     const api = conSesion({
       'GET /api/auth/me': () => json(usuarioAdmin),
-      'GET /api/equipos': () => json(pagina([{ ...equipoDePrueba, estado: 'pendiente' }], 1, 1, 20)),
+      'GET /api/equipos': () => json(pagina([{ ...equipoDePrueba, estado: 'pendiente' }], 7, 1, 5)),
     })
-    const { usuario, direccion } = renderizarApp('/equipos')
-    await usuario.click(await screen.findByRole('link', { name: 'Por revisar' }))
+    const { usuario, direccion } = renderizarApp('/panel')
+    await usuario.click(await screen.findByRole('link', { name: 'Ver los 7: Por revisar' }))
     expect(direccion()).toBe('/revision')
     expect(await screen.findByRole('heading', { level: 1, name: 'Por revisar' })).toBeTruthy()
     await screen.findByRole('link', { name: /VT-PRUE0001/ })
@@ -294,6 +334,6 @@ describe('por revisar', () => {
     conSesion()
     renderizarApp('/equipos')
     expect(await screen.findByRole('link', { name: 'Registrar equipo' })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'Por revisar' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Panel' })).toBeNull()
   })
 })

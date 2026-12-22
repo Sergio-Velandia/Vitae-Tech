@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { PAUSA_ENTRE_PASOS_MS } from '../componentes/FormularioPorPasos.tsx'
 import { rutas } from '../rutas.tsx'
 import { ProveedorSesion } from '../sesion/Sesion.tsx'
 
@@ -19,3 +20,6 @@ export function renderizarApp(ruta: string) {
   }
   return { enrutador, usuario, direccion }
 }
+
+/** Lo que tarda una persona en mirar el paso nuevo: antes de eso, los botones no responden (toque doble). */
+export const mirarElPaso = () => new Promise((listo) => setTimeout(listo, PAUSA_ENTRE_PASOS_MS + 10))

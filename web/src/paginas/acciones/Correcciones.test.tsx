@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { json, usuarioAdmin, usuarioCliente } from '../../pruebas/apiSimulada.ts'
 import { apiDelEquipo, errorDeValidacion, FICHA } from '../../pruebas/accionesDePrueba.ts'
 import { equipoDePrueba, historialDePrueba, ID_EQUIPO } from '../../pruebas/equiposDePrueba.ts'
-import { renderizarApp } from '../../pruebas/renderizar.tsx'
+import { mirarElPaso, renderizarApp } from '../../pruebas/renderizar.tsx'
 
 type Api = ReturnType<typeof apiDelEquipo>
 const enviado = (api: Api, ruta: string) => api.peticiones.find((p) => p.metodo === 'POST' && p.ruta === ruta)?.cuerpo
@@ -71,6 +71,7 @@ describe('corregir una etapa', () => {
 
     // Sin cambios no se avanza.
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
+    await mirarElPaso()
     await waitFor(() => expect(visibles(/No cambiaste nada/)).toHaveLength(1))
     expect(screen.getByText('Paso 1 de 2')).toBeTruthy()
 
@@ -78,6 +79,7 @@ describe('corregir una etapa', () => {
     await usuario.type(diagnostico, 'Le falta memoria RAM y limpieza.')
     fireEvent.change(screen.getByLabelText('Fecha y hora'), { target: { value: '2026-11-30T15:00' } })
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
+    await mirarElPaso()
 
     const revision = await screen.findByRole('region', { name: 'Lo que cambia' })
     expect(within(revision).getAllByRole('term').map((t) => t.textContent)).toEqual(['Diagnóstico', 'Fecha'])
@@ -116,6 +118,7 @@ describe('corregir una etapa', () => {
     const porQue = await screen.findByLabelText('Por qué se hizo')
     await usuario.type(porQue, ' Y no se calienta.')
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
+    await mirarElPaso()
     await usuario.type(await screen.findByLabelText('Motivo de la corrección'), 'Faltaba un dato.')
     await usuario.click(screen.getByRole('button', { name: 'Guardar corrección' }))
 
@@ -148,6 +151,7 @@ describe('corregir un cambio de componente', () => {
     await usuario.clear(despues)
     await usuario.type(despues, '16 GB DDR4')
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
+    await mirarElPaso()
     const revision = await screen.findByRole('region', { name: 'Lo que cambia' })
     expect(within(revision).getAllByRole('term').map((t) => t.textContent)).toEqual(['Lo que quedó'])
     await usuario.type(screen.getByLabelText('Motivo de la corrección'), 'Faltaba el tipo de memoria.')
@@ -174,6 +178,7 @@ describe('corregir los datos del equipo', () => {
     await usuario.type(marca, 'Marca Corregida')
     for (const siguiente of ['ficha técnica', 'más datos', 'revisa la corrección']) {
       await usuario.click(screen.getByRole('button', { name: `Siguiente: ${siguiente}` }))
+      await mirarElPaso()
     }
     const revision = await screen.findByRole('region', { name: 'Lo que cambia' })
     expect(within(revision).getAllByRole('term').map((t) => t.textContent)).toEqual(['Marca'])
@@ -184,6 +189,7 @@ describe('corregir los datos del equipo', () => {
     expect(screen.getByText('Parece una contraseña: quítala.')).toBeTruthy()
     for (const siguiente of ['ficha técnica', 'más datos', 'revisa la corrección']) {
       await usuario.click(screen.getByRole('button', { name: `Siguiente: ${siguiente}` }))
+      await mirarElPaso()
     }
     await usuario.click(screen.getByRole('button', { name: 'Guardar corrección' }))
     await waitFor(() => expect(direccion()).toBe(FICHA))
@@ -217,6 +223,7 @@ describe('ajustar y confirmar', () => {
     await usuario.type(modelo, 'Modelo X1 Pro')
     for (const siguiente of ['ficha técnica', 'más datos', 'confirmar']) {
       await usuario.click(screen.getByRole('button', { name: `Siguiente: ${siguiente}` }))
+      await mirarElPaso()
     }
     const ajustes = await screen.findByRole('region', { name: 'Lo que ajustas' })
     expect(within(ajustes).getAllByRole('term').map((t) => t.textContent)).toEqual(['Modelo'])

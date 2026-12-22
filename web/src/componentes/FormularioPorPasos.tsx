@@ -1,11 +1,17 @@
 // Un formulario largo en pasos, igual en el celular y en el escritorio: "Paso 2 de 3", el título del paso y los
 // botones "Paso anterior" y "Siguiente: …". Todos los pasos quedan montados (ocultos), así el borrador y los errores
 // de la API los alcanzan a todos.
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
 import type { Pasos } from '../utilidades/usePasos.ts'
 import { Aviso } from './Aviso.tsx'
 import { Boton } from './Boton.tsx'
 import { Formulario } from './Formulario.tsx'
+
+/**
+ * Al cambiar de paso, los botones cambian de sitio debajo del dedo. Durante este tiempo no responden: el segundo toque
+ * de un toque doble volvía al paso anterior, caía en "Cancelar" o enviaba un paso que nadie había visto.
+ */
+export const PAUSA_ENTRE_PASOS_MS = 500
 
 type PropsFormulario = Parameters<typeof Formulario>[0]
 
@@ -33,6 +39,21 @@ export function FormularioPorPasos(props: Props) {
   const ultimo = paso === total - 1
   const [detenido, setDetenido] = useState<string | null>(null)
 
+  const cambioDePaso = useRef(-Infinity)
+
+  function cambiarDePaso(nuevo: number) {
+    cambioDePaso.current = performance.now()
+    irA(nuevo)
+  }
+
+  function frenarToqueDoble(evento: SyntheticEvent) {
+    if (performance.now() - cambioDePaso.current >= PAUSA_ENTRE_PASOS_MS) return
+    const enBoton = evento.type === 'submit' || (evento.target as Element).closest('button, a') !== null
+    if (!enBoton) return
+    evento.preventDefault()
+    evento.stopPropagation()
+  }
+
   async function enviar() {
     setDetenido(null)
     if (ultimo) return alTerminar()
@@ -42,43 +63,50 @@ export function FormularioPorPasos(props: Props) {
       setDetenido(razon)
       return
     }
-    irA(paso + 1)
+    cambiarDePaso(paso + 1)
   }
 
   return (
-    <Formulario
-      formulario={formulario}
-      alEnviar={enviar}
-      textoEnviar={ultimo ? textoFinal : `Siguiente: ${titulos[paso + 1]!.toLowerCase()}`}
-      textoOcupado={textoOcupado}
-      cancelar={cancelar}
-      conBorrador={conBorrador}
-      antes={
-        paso > 0 && (
-          <Boton
-            variante="secundario"
-            onClick={() => {
-              setDetenido(null)
-              irA(paso - 1)
-            }}
-          >
-            Paso anterior
-          </Boton>
-        )
-      }
+    <div
+      onClickCapture={frenarToqueDoble}
+      onSubmitCapture={frenarToqueDoble}
+      // Quien ya escribe en el paso nuevo no está repitiendo un toque.
+      onInputCapture={() => (cambioDePaso.current = -Infinity)}
     >
-      <p className="text-secundario" aria-live="polite">
-        Paso {paso + 1} de {total}
-      </p>
-      <h2 ref={titulo} tabIndex={-1} className="text-2xl font-semibold outline-none">
-        {titulos[paso]}
-      </h2>
-      {children.map((contenido, i) => (
-        <div key={i} hidden={paso !== i} className="space-y-6">
-          {contenido}
-        </div>
-      ))}
-      <Aviso tipo="informacion">{detenido}</Aviso>
-    </Formulario>
+      <Formulario
+        formulario={formulario}
+        alEnviar={enviar}
+        textoEnviar={ultimo ? textoFinal : `Siguiente: ${titulos[paso + 1]!.toLowerCase()}`}
+        textoOcupado={textoOcupado}
+        cancelar={cancelar}
+        conBorrador={conBorrador}
+        antes={
+          paso > 0 && (
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setDetenido(null)
+                cambiarDePaso(paso - 1)
+              }}
+            >
+              Paso anterior
+            </Boton>
+          )
+        }
+      >
+        <p className="text-secundario" aria-live="polite">
+          Paso {paso + 1} de {total}
+        </p>
+        <h2 ref={titulo} tabIndex={-1} className="text-2xl font-semibold outline-none">
+          {titulos[paso]}
+        </h2>
+        {children.map((contenido, i) => (
+          <div key={i} hidden={paso !== i} className="space-y-6">
+            {contenido}
+          </div>
+        ))}
+        <Aviso tipo="informacion">{detenido}</Aviso>
+      </Formulario>
+    </div>
   )
 }
