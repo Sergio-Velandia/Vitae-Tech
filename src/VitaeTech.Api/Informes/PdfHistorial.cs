@@ -165,11 +165,17 @@ internal static class PdfHistorial
         }
     }
 
-    /// <summary>Fecha y quién lo registró, en una línea pequeña, y el título del evento debajo.</summary>
+    /// <summary>La fecha y, solo si no fue el técnico, que es lo normal, quién lo registró.</summary>
+    private static string CuandoYQuien(EventoHistorialDto evento) =>
+        evento.RolAutor == Rol.Admin
+            ? TextosPdf.FechaHora(evento.Fecha)
+            : $"{TextosPdf.FechaHora(evento.Fecha)}. Lo registró {TextosPdf.Quien(evento.RolAutor)}.";
+
+    /// <summary>Fecha en una línea pequeña y el título del evento debajo.</summary>
     private static void TituloEvento(MaquetaPdf maqueta, EventoHistorialDto evento, string titulo)
     {
         maqueta.Asegurar(Estilos.Secundario.AltoLinea + Estilos.Subseccion.AltoLinea + (2 * Estilos.Cuerpo.AltoLinea));
-        maqueta.Texto($"{TextosPdf.FechaHora(evento.Fecha)}. Lo registró {TextosPdf.Quien(evento.RolAutor)}.", Estilos.Secundario);
+        maqueta.Texto(CuandoYQuien(evento), Estilos.Secundario);
         maqueta.Texto(titulo, Estilos.Subseccion);
     }
 
@@ -207,7 +213,7 @@ internal static class PdfHistorial
     {
         var sello = Lineas.MedidaSello(servicio.Entregado, 9);
         maqueta.Asegurar(Estilos.Secundario.AltoLinea + sello.Height + 6 + (3 * Estilos.Cuerpo.AltoLinea));
-        maqueta.Texto($"{TextosPdf.FechaHora(evento.Fecha)}. Lo abrió {TextosPdf.Quien(evento.RolAutor)}.", Estilos.Secundario);
+        maqueta.Texto(CuandoYQuien(evento), Estilos.Secundario);
         var alto = Math.Max(Estilos.Subseccion.AltoLinea, sello.Height + 6);
         maqueta.Bloque(alto, (lienzo, y) =>
         {
@@ -296,12 +302,23 @@ internal static class PdfHistorial
     private static void Correccion(MaquetaPdf maqueta, EventoHistorialDto evento, CorreccionDto correccion,
         Dictionary<Guid, EventoHistorialDto> porId)
     {
+        var cambios = Cambios(correccion).ToList();
+        // Poner o cambiar la foto se guarda como una corrección de la ficha, pero no corrige ningún error.
+        if (cambios is [("fotoAdjuntoId", var fotoAnterior, _)] && correccion.DatosPersonales.Count == 0)
+        {
+            var esNueva = fotoAnterior.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined;
+            TituloEvento(maqueta, evento, esNueva ? "Foto agregada" : "Foto cambiada");
+            maqueta.Texto(correccion.Motivo, Estilos.Cuerpo);
+            maqueta.Espacio(6);
+            return;
+        }
+
         TituloEvento(maqueta, evento, "Corrección");
         maqueta.Texto(QueCorrige(correccion, porId), Estilos.Secundario);
         maqueta.Campo("Motivo", correccion.Motivo);
 
         // Lo registrado no se edita: la corrección guarda cómo estaba y cómo quedó cada campo.
-        foreach (var (clave, antes, ahora) in Cambios(correccion))
+        foreach (var (clave, antes, ahora) in cambios)
         {
             maqueta.Fila(TextosPdf.NombreCampo(clave),
                 $"Antes: {TextosPdf.ValorCampo(clave, antes)}\nAhora: {TextosPdf.ValorCampo(clave, ahora)}");
