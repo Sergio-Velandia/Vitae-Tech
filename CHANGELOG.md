@@ -75,6 +75,7 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
   "Más datos", con un resumen siempre a la vista.
 - En la app, la línea de vida empieza por lo más reciente (`GET /api/equipos/{id}/historial?orden=reciente`). El PDF y la
   API sin ese parámetro siguen en orden cronológico.
+- La ficha le explica al cliente en qué va su servicio con una frase por etapa: qué ya pasó y qué falta.
 - En la ficha, el servicio en curso va arriba para los dos roles, con un enlace a su lugar en la línea de vida. En el
   celular y la tableta, la ficha técnica, la etiqueta y la foto van plegadas.
 - Las etapas de un servicio son una lista compacta, con la actual desplegada.

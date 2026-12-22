@@ -14,6 +14,7 @@ import { EtiquetaEstado } from '../componentes/TarjetaEquipo.tsx'
 import { useUsuario } from '../sesion/contexto.ts'
 import {
   anclaDeServicio,
+  ETAPA_PARA_EL_CLIENTE,
   conServicioAbierto,
   dia,
   fecha,
@@ -221,6 +222,7 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
   const siguiente = SIGUIENTE_ETAPA[servicio.etapa]
   return (
     <Acciones titulo={`Servicio N.º ${numeroOrden(servicio.numeroOrden)} en curso`}>
+      {!esAdmin && <p>{ETAPA_PARA_EL_CLIENTE[servicio.etapa]}</p>}
       <p className="text-secundario">
         Va en la etapa {NOMBRE_ETAPA[servicio.etapa]}. Ingresó el {fecha(servicio.fecha)}.
       </p>

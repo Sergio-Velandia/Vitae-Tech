@@ -87,6 +87,14 @@ export const NOMBRE_ETAPA: Record<Etapa, string> = {
   entrega: 'Entrega',
 }
 
+/** Lo que significa cada etapa para quien no es del oficio: qué ya pasó y qué falta. */
+export const ETAPA_PARA_EL_CLIENTE: Record<Etapa, string> = {
+  ingreso: 'El técnico ya recibió el equipo. Falta encontrar la falla.',
+  diagnostico: 'El técnico ya encontró la falla. Falta repararla.',
+  tratamiento: 'El técnico ya hizo el trabajo. Falta entregarte el equipo.',
+  entrega: 'El técnico ya entregó el equipo.',
+}
+
 /** La etapa que sigue y el texto del botón que la registra. La última se llama Entrega, nunca "alta". */
 export const SIGUIENTE_ETAPA: Record<Etapa, { etapa: Exclude<Etapa, 'ingreso'>; boton: string } | null> = {
   ingreso: { etapa: 'diagnostico', boton: 'Registrar diagnóstico' },

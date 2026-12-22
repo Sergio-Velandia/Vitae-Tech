@@ -37,6 +37,8 @@ describe('acciones en la ficha', () => {
 
     const acciones = await screen.findByRole('region', { name: 'Servicio N.º 000002 en curso' })
     expect(within(acciones).getByText('Va en la etapa Diagnóstico. Ingresó el 18 de diciembre de 2026.')).toBeTruthy()
+    // La frase que explica la etapa es para el cliente.
+    expect(within(acciones).queryByText(/Falta repararla/)).toBeNull()
     expect(within(acciones).getByRole('link', { name: 'Registrar tratamiento' }).getAttribute('href')).toBe(`${FICHA}/servicio/etapa`)
     expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe(`${FICHA}/foto`)
     expect(screen.getAllByRole('button', { name: 'Imprimir las tres copias' })).toHaveLength(2)
@@ -96,6 +98,7 @@ describe('acciones en la ficha', () => {
     expect(screen.queryByRole('button', { name: 'Imprimir las tres copias' })).toBeNull()
     // También ve arriba el servicio en curso, con el enlace a su lugar en la línea de vida.
     const enCurso = screen.getByRole('region', { name: 'Servicio N.º 000002 en curso' })
+    expect(within(enCurso).getByText('El técnico ya encontró la falla. Falta repararla.')).toBeTruthy()
     const destino = within(enCurso).getByRole('link', { name: 'Ver el servicio' }).getAttribute('href')!
     expect(document.querySelector(destino)?.textContent).toContain('La batería dura menos de una hora.')
     // El cliente no busca el servicio en curso: solo pide la primera página del historial, una vez.
