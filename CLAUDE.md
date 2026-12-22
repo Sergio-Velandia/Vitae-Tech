@@ -248,9 +248,9 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
      destino guardado). Si la sesión vence o se entra por el QR, el regreso se mantiene.
 
 **Encargo del 2026-12-21, de corrido y sin visto bueno entre pasos** (merge, tag y release esperan el OK del dueño):
-paso 1, bloque 5c (**hecho**); paso 2, ajustes visuales (los del punto 6 y además la ficha en celular y escritorio, VT323
-con la API caída y el seed con foto y evidencias); paso 3, cierre de la fase y 0.4.0; paso 4, repaso general en
-`docs/repaso-fase-4.md`, solo diagnóstico. **Siguiente: paso 2.**
+paso 1, bloque 5c (**hecho**); paso 2, ajustes visuales (**hecho**: los del punto 6 y además la ficha en celular y
+escritorio, VT323 con la API caída y el seed con foto y evidencias); paso 3, cierre de la fase y 0.4.0; paso 4, repaso general en
+`docs/repaso-fase-4.md`, solo diagnóstico. **Siguiente: paso 3.**
 
 Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 

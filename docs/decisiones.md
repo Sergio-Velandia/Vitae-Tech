@@ -768,3 +768,18 @@ El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió 
   avanzar, "Paso anterior" aparecía en el lugar de "Siguiente" y el segundo toque devolvía al paso 1. Es una causa real
   y quedó corregida con su prueba, pero no se puede asegurar que sea la de aquella vez. El script del recorrido guarda
   una captura y los errores visibles si un paso no avanza.
+
+## 2026-12-21: ajustes visuales de la Fase 4
+
+- **Ficha en el celular. Por confirmar:** el servicio en curso va arriba, con un enlace "Ver el servicio"; la ficha
+  técnica, la etiqueta y la foto van plegadas en un solo bloque por debajo de 1024 px. La línea de vida sigue del más
+  antiguo al más reciente.
+- **El servicio en curso sale de `ultimoServicio`**, que ya viene con el equipo: la ficha dejó de recorrer el historial
+  para saber si hay uno abierto.
+- **"Descargar historial en PDF" es el botón principal solo para el cliente. Por confirmar:** para el técnico, lo
+  principal es la etapa que sigue.
+- **Etiqueta de ejemplo en el inicio de sesión (capa A). Por confirmar.** Es la misma que genera la API, con el equipo
+  ficticio VT-TREB0001 y un dominio reservado (`vitaetech.example`). Se oculta si aparece el recuadro del sistema, para
+  que las capas A y C no compartan pantalla.
+- **Imágenes del seed dibujadas con SkiaSharp**, que ya se usa para el PDF: no hay binarios en el repositorio ni fotos
+  de nadie, y pasan por el mismo normalizador que las subidas reales.

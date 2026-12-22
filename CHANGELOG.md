@@ -33,8 +33,18 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 - En la API, `GET /api/equipos` acepta `atencion=en_curso` y `atencion=sin_servicio`, y cada equipo trae
   `ultimoServicio`.
 
+- Datos de ejemplo con la foto del equipo y dos evidencias, dibujadas al sembrar la base.
+
 ### Cambiado
 
+- En la ficha, el servicio en curso va arriba para los dos roles, con un enlace a su lugar en la línea de vida. En el
+  celular y la tableta, la ficha técnica, la etiqueta y la foto van plegadas.
+- Las etapas de un servicio son una lista compacta, con la actual desplegada.
+- Agregar o cambiar la foto se titula "Foto agregada" o "Foto cambiada" en la app y en el PDF; "Corrección" queda para
+  los errores.
+- La línea de vida y el PDF dicen quién registró un evento solo si no fue el técnico.
+- El inicio de sesión muestra en escritorio una etiqueta de ejemplo, "Cerrar sesión" es más discreto y la vista previa
+  de una evidencia tiene un alto máximo.
 - En el menú del técnico, "Panel" reemplaza a "Por revisar": la cola se abre desde el panel.
 - El estado de cada equipo en la lista es una etiqueta con icono, texto y borde.
 - Al cerrar sesión, el inicio de sesión ya no ofrece volver a la página anterior. Si la sesión vence o se entra por el
@@ -42,6 +52,7 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ### Corregido
 
+- El recuadro del sistema carga su letra (VT323) al abrir la app, también con la API caída, y no aparece con otra.
 - En los formularios por pasos, el segundo toque de un toque doble caía en el botón que aparecía en ese lugar: en el
   celular devolvía al paso anterior o cancelaba, y con Enter llenaba de errores un paso recién abierto. Ahora los
   botones esperan medio segundo después de cambiar de paso.
