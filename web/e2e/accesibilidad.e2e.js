@@ -1,6 +1,8 @@
-// WCAG 2.1 AA de lo que se puede medir en un navegador: contraste, nombres de los controles, títulos, teclado, foco
-// visible, áreas táctiles y movimiento reducido. En los dos temas, a 375 y 1280 px.
+// WCAG 2.1 AA de lo que se puede medir en un navegador, en los dos temas, a 375 y 1280 px. Son dos revisiones que se
+// complementan: las reglas A y AA de axe-core, y la propia, que mide lo que axe no: recorrido con teclado, foco visible,
+// áreas táctiles de 44 px, borde de los campos, desborde y movimiento reducido.
 import { expect, test } from '@playwright/test'
+import axe from 'axe-core'
 import { sesionDe } from './personas.js'
 
 const FICHA = '/equipos/VT-TREB0001'
@@ -11,6 +13,8 @@ const PAGINAS = {
     '/administracion/empresas', '/administracion/empresas/nueva', '/administracion/usuarios', '/administracion/usuarios/nuevo',
   ],
   laura: ['/equipos', '/equipos/nuevo', FICHA, '/equipos/VT-TREB0003', '/equipos/VT-NOEXISTE', '/administracion'],
+  // Un registro rechazado, con su aviso.
+  andres: ['/equipos/VT-ROJA0002'],
 }
 
 /** Corre dentro de la página y devuelve cada problema en una línea. */
@@ -94,6 +98,17 @@ function revisar() {
   return problemas
 }
 
+/** Las reglas A y AA de axe-core. Se inyecta en cada carga de la página. */
+async function revisarConAxe(p) {
+  if (!(await p.evaluate(() => 'axe' in window))) await p.evaluate(axe.source)
+  return p.evaluate(async () => {
+    const { violations } = await window.axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] })
+    return violations.flatMap((regla) => regla.nodes.map((nodo) => `axe ${regla.id}: ${nodo.html.slice(0, 120)}`))
+  })
+}
+
+const revisarTodo = async (p) => [...(await p.evaluate(revisar)), ...(await revisarConAxe(p))]
+
 async function esperarContenido(p) {
   await expect(p.locator('h1').first()).toBeVisible()
   await p.waitForLoadState('networkidle')
@@ -149,7 +164,7 @@ async function revisarPaginas(p, rutas) {
       await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema)
       for (const ancho of [375, 1280]) {
         await p.setViewportSize({ width: ancho, height: 800 })
-        problemas.push(...(await p.evaluate(revisar)).map((que) => `${ruta} (${tema}, ${ancho}): ${que}`))
+        problemas.push(...(await revisarTodo(p)).map((que) => `${ruta} (${tema}, ${ancho}): ${que}`))
       }
     }
     problemas.push(...(await recorrerConTeclado(p)).map((que) => `${ruta} (teclado): ${que}`))
@@ -157,7 +172,7 @@ async function revisarPaginas(p, rutas) {
   return problemas
 }
 
-for (const quien of ['tecnico', 'laura']) {
+for (const quien of Object.keys(PAGINAS)) {
   test(`las páginas de ${quien} cumplen AA`, async ({ browser }) => {
     const { pagina } = await sesionDe(browser, quien)
     expect(await revisarPaginas(pagina, PAGINAS[quien])).toEqual([])
@@ -174,7 +189,14 @@ test('con la API caída, el recuadro del sistema cumple AA y tiene su letra', as
   await expect(page.getByRole('heading', { name: 'Sin conexión con el servidor' })).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.fonts.check('24px VT323'))).toBe(true)
-  expect(await page.evaluate(revisar)).toEqual([])
+  expect(await revisarTodo(page)).toEqual([])
+})
+
+test('axe-core encuentra un error si lo hay', async ({ page }) => {
+  await page.goto('/entrar')
+  await esperarContenido(page)
+  await page.evaluate(() => document.querySelector('main').insertAdjacentHTML('beforeend', '<button type="button"></button>'))
+  expect(await revisarConAxe(page)).toEqual([expect.stringContaining('axe button-name')])
 })
 
 test('con movimiento reducido nada se mueve; sin él, solo el cursor de la carga', async ({ browser }) => {
