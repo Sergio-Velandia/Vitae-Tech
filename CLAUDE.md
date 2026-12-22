@@ -31,7 +31,7 @@ JWT con refresh token rotativo · Swashbuckle · xUnit v3 + WebApplicationFactor
 Docker Compose · GitHub Actions.
 
 Frontend en `web/`: React 19 + TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 8 · lucide-react · Vitest +
-Testing Library + jsdom · oxlint · Playwright (capturas y punta a punta). Versiones fijadas sin `^` en
+Testing Library + jsdom · oxlint · Playwright (capturas y punta a punta) · axe-core (solo desarrollo). Versiones fijadas sin `^` en
 `web/package.json`, cuya `version` sigue a la del proyecto. Node 24 LTS fijado en `web/.nvmrc` y `engines`
 (`^24.15.0`), con `engine-strict` en `web/.npmrc`.
 
@@ -50,7 +50,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto, ResumenServicio (vista `servicio_resumen`) y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
-| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos |
+| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`) |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
 | `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
@@ -60,6 +60,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio, validados al arrancar |
 | `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
+| `src/VitaeTech.Api/CabecerasDeSeguridad.cs` | — | `nosniff` en todas las respuestas y `no-store` en `/api` |
 | `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
 | `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
 | `scripts/certificado-local.mjs`, `docker-compose.red-local.yml` | — | https en la red local para probar desde un celular (`docs/probar-desde-el-celular.md`) |
@@ -69,9 +70,10 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
-| `web/src/utilidades` | SPA | `useConsulta`, `useServicioAbierto`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
+| `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
-| `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA propia; las credenciales salen del seed |
+| `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
+| `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
 | `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
@@ -201,30 +203,23 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 4 terminada en la rama `feat/fase-4-vistas-y-pdf`, versión `0.4.0`. **El merge, el tag y el release esperan el OK del
-dueño.** `main` sigue en `v0.3.0`.
+Fase 4 terminada en la rama `feat/fase-4-vistas-y-pdf`, versión `0.4.0`, con los arreglos del repaso. **El merge, el tag y el
+release esperan el OK del dueño.** `main` sigue en `v0.3.0`.
 
-Encargo del 2026-12-21, de corrido y sin visto bueno entre pasos:
+El dueño leyó [docs/repaso-fase-4.md](docs/repaso-fase-4.md) y pidió los hallazgos 1 a 12, 14 a 20 y 22, y "Qué quitaría":
+**hecho el 2026-12-21**. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
 
-1. Bloque 5c (RF-15, RF-16 y RF-18). **Hecho.**
-2. Ajustes visuales. **Hecho.**
-3. Cierre: punta a punta y accesibilidad en la CI, trazabilidad, capturas, documentación y 0.4.0. **Hecho.** Al escribir la
-   trazabilidad se completaron tres huecos: lista por empresa, PDF solo de equipos confirmados y piezas movidas en los dos
-   historiales.
-4. Repaso general en [docs/repaso-fase-4.md](docs/repaso-fase-4.md), solo diagnóstico. **Hecho.** Sin fugas de datos.
-
-**Siguiente:** el OK del dueño para publicar `0.4.0`, y qué hallazgos del repaso entran antes. Los más delicados son el 1 y el 3
-(renovación de la sesión).
+**Siguiente:** el OK del dueño para publicar `0.4.0`. Las tres propuestas visuales del repaso esperan su visto bueno: no se
+construyen antes. Lo que falta confirmar está marcado "Por confirmar" en [docs/decisiones.md](docs/decisiones.md).
 
 Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
 completo): `web/e2e/servicio-completo.e2e.js`.
 
-Lo que el dueño debe confirmar está marcado "Por confirmar" en [docs/decisiones.md](docs/decisiones.md). RF-02 (recuperar
-la contraseña por correo) queda parcial: solo por enlace del técnico.
-
-Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
+Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar
   eventos.
-- Fase 6: `ForwardedHeaders` detrás de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger
-  en producción (`swagger.json` nombra los campos internos).
+- Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
+  de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
+  los campos internos).
+- Sin fecha: hallazgos 21, 23, 24 y 25 del repaso.

@@ -216,7 +216,7 @@ tampoco arranca si apunta a localhost o a una IP de loopback: los enlaces no abr
 
 Hoy, si alguien olvida su contraseña, el admin genera un enlace de invitación nuevo y se lo comparte (Vitae Tech no
 envía correos). Es una solución temporal: la recuperación por correo, en la que el usuario la pide sin pasar por el
-técnico, llega con las automatizaciones de n8n (Fase 8).
+técnico, llega en la Fase 6. *Cambiado el 2026-12-21: antes iba en la Fase 8, que queda fuera de lo que se sustenta.*
 
 ## 2026-12-16: límite de intentos por IP, con el limitador de ASP.NET Core
 
@@ -358,10 +358,7 @@ HTML, ejecutables, ZIP y Office. No hay antivirus: lo mitigan la lista blanca y 
 Librería de imágenes: **SkiaSharp 4.159.0** con **SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0**, ambas MIT.
 Se descarta SixLabors.ImageSharp 4.1.4: su licencia (Six Labors Split License) es Apache 2.0 solo bajo condiciones
 (software open source o ingresos menores a 1 millón de dólares al año) y la licencia del repo sigue por decidir.
-Verificado el 2026-12-19 y el 2026-12-20: las pruebas del normalizador pasan en un contenedor `sdk:10.0` (Ubuntu
-24.04); la imagen de la API (`aspnet:10.0`, también Ubuntu 24.04) trae `libSkiaSharp.so` y recibe, reduce y entrega
-fotos por HTTP; y la CI (`ubuntu-latest`, que ya es Ubuntu 26.04) pasa las 214 pruebas. La CI lo vuelve a comprobar en
-cada push.
+Funciona en la imagen de la API (`aspnet:10.0`, Ubuntu 24.04), que ya trae `libSkiaSharp.so`.
 
 Cómo quedó (bloque 5):
 
@@ -535,8 +532,7 @@ Secure no se guarda por http en una IP de la red. Se resuelve solo en desarrollo
   dice cuántos hubo); en la orden van dentro del Tratamiento. Una corrección muestra su motivo y, por campo, cómo estaba
   y cómo quedó; los campos que no cambiaron no se listan.
 - **Cómo se prueba.** PdfPig extrae el texto en las pruebas; el recorrido de rutas busca los centinelas de la parte
-  interna también dentro de los PDF, y una prueba de control comprueba que el detector sí los ve dentro de uno. Además
-  se verificó en Docker contra el seed, con `pdftotext` de poppler como segundo lector.
+  interna también dentro de los PDF, y una prueba de control comprueba que el detector sí los ve dentro de uno.
 
 ## 2026-12-20: la orden de servicio identifica a las dos partes
 
@@ -620,8 +616,7 @@ Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
 - **Buscar por código en la API, no en el navegador.** La lista llega por páginas, así que filtrar en el frontend solo
   buscaría en la página cargada. Se agregó `?buscar=` a `GET /api/equipos` (contiene, sin distinguir mayúsculas,
   máximo 100 caracteres) en lugar de una ruta nueva. El aislamiento sigue solo en los filtros globales: hay prueba de
-  que un cliente no encuentra un equipo de otra empresa aunque escriba su código completo, y se comprobó que falla si
-  la búsqueda se salta el filtro. Los comodines de LIKE (`%`, `_`) se buscan como texto.
+  que un cliente no encuentra un equipo de otra empresa aunque escriba su código completo. Los comodines de LIKE (`%`, `_`) se buscan como texto.
 - **Los archivos protegidos nunca van por su URL.** Foto, evidencias, etiqueta y PDF piden token; un `<img src>` o
   un enlace directo los pediría sin él. El frontend los descarga con `pedirArchivo` (la misma sesión y la misma
   renovación única que el resto) y los muestra con una URL `blob:` que se libera al cambiar de página. Las
@@ -735,27 +730,22 @@ Cómo quedó (2026-12-21):
 - **El enlace de invitación vive solo en la memoria de la página.** No pasa por el borrador ni por el almacenamiento
   del navegador (hay prueba), y editar los datos de la cuenta no lo borra de la pantalla. Si el navegador no deja
   copiar, el enlace queda seleccionado para copiarlo a mano.
-- **Verificación.** 183 pruebas del frontend (36 nuevas), las mismas en Linux con Node 24, 12 sabotajes atrapados y
-  un recorrido contra la API real: ajustar y confirmar, corregir una etapa dos veces, un cambio y los datos del
-  equipo, Laura viendo lo resaltado sin enlaces para corregir, crear empresa y cliente, invitación usada por el
-  cliente nuevo, desactivar y reactivar. Los clientes no pidieron ni una ruta del técnico. El recorrido también
-  confirmó el límite de 5 inicios de sesión por minuto del mismo correo: el script tuvo que reutilizar la sesión.
 
 ## 2026-12-21: bloque 5c, los requisitos que faltaban (RF-15, RF-16 y RF-18)
 
-El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió por lo más seguro y simple, y queda como
-**Por confirmar**.
+El dueño pidió avanzar sin visto bueno entre pasos: lo reversible se decidió por lo más seguro y simple. Confirmó todo lo de
+esta sección el 2026-12-21.
 
-- **Último servicio (RF-15). Por confirmar:** si hay un servicio abierto, se muestra ese con su fecha de ingreso; si no,
+- **Último servicio (RF-15):** si hay un servicio abierto, se muestra ese con su fecha de ingreso; si no,
   el último entregado con la fecha de entrega. Las fechas son las vigentes, con sus correcciones.
-- **Búsqueda del técnico (RF-16). Por confirmar:** si escribe varias palabras, el equipo debe tenerlas todas, cada una
+- **Búsqueda del técnico (RF-16):** si escribe varias palabras, el equipo debe tenerlas todas, cada una
   en cualquiera de sus datos ("lenovo trebol"). También busca por código interno, que hace de serial cuando no hay uno
   visible. Usa la extensión `unaccent`, que viene con PostgreSQL.
 - **"Asignado a" solo lo busca el técnico.** Para el cliente la API busca solo por código, aunque escriba otra cosa.
 - **Equipos por atender (RF-18).** `atencion=sin_servicio` cuenta solo equipos activos sin servicio abierto, desde la
-  última entrega o desde el alta. **Por confirmar:** el cliente también puede usar `atencion` en la API, sobre sus
+  última entrega o desde el alta. El cliente también puede usar `atencion` en la API, sobre sus
   propios equipos; no le muestra nada que no vea ya en su lista.
-- **Panel. Por confirmar:** reemplaza a "Por revisar" en el menú, porque cuatro opciones no caben en un celular de
+- **Panel:** reemplaza a "Por revisar" en el menú, porque cuatro opciones no caben en un celular de
   360 px. Cada lista muestra hasta cinco equipos y enlaza a la completa.
 - **Rendimiento, medido con 5.000 equipos, 25.000 servicios y 100.000 etapas.** La primera versión tardaba 2,9 s en la
   lista y 7,9 s en "sin servicio": EF repetía los filtros por empresa dentro de cada subconsulta. Ahora la vista
@@ -766,19 +756,20 @@ El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió 
 - **El paso 1 del alta que una vez no avanzó.** Se repitió el alta más de 150 veces, con red lenta, procesador lento,
   clic lento, Enter y toques dobles. Con un solo toque nunca falló. Con un toque doble en el celular falló siempre: al
   avanzar, "Paso anterior" aparecía en el lugar de "Siguiente" y el segundo toque devolvía al paso 1. Es una causa real
-  y quedó corregida con su prueba, pero no se puede asegurar que sea la de aquella vez. El script del recorrido guarda
-  una captura y los errores visibles si un paso no avanza.
+  y quedó corregida con su prueba, pero no se puede asegurar que sea la de aquella vez.
 
 ## 2026-12-21: ajustes visuales de la Fase 4
 
-- **Ficha en el celular. Por confirmar:** el servicio en curso va arriba, con un enlace "Ver el servicio"; la ficha
-  técnica, la etiqueta y la foto van plegadas en un solo bloque por debajo de 1024 px. La línea de vida sigue del más
-  antiguo al más reciente.
+Confirmados por el dueño el 2026-12-21.
+
+- **Ficha en el celular:** el servicio en curso va arriba, con un enlace "Ver el servicio"; la ficha
+  técnica, la etiqueta y la foto van plegadas en un solo bloque por debajo de 1024 px. La línea de vida seguía
+  del más antiguo al más reciente; el mismo día se invirtió en la app (ver "arreglos del repaso").
 - **El servicio en curso sale de `ultimoServicio`**, que ya viene con el equipo: la ficha dejó de recorrer el historial
   para saber si hay uno abierto.
-- **"Descargar historial en PDF" es el botón principal solo para el cliente. Por confirmar:** para el técnico, lo
+- **"Descargar historial en PDF" es el botón principal solo para el cliente:** para el técnico, lo
   principal es la etapa que sigue.
-- **Etiqueta de ejemplo en el inicio de sesión (capa A). Por confirmar.** Es la misma que genera la API, con el equipo
+- **Etiqueta de ejemplo en el inicio de sesión (capa A).** Es la misma que genera la API, con el equipo
   ficticio VT-TREB0001 y un dominio reservado (`vitaetech.example`). Se oculta si aparece el recuadro del sistema, para
   que las capas A y C no compartan pantalla.
 - **Imágenes del seed dibujadas con SkiaSharp**, que ya se usa para el PDF: no hay binarios en el repositorio ni fotos
@@ -788,15 +779,19 @@ El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió 
 
 - **Las pruebas de punta a punta usan la API y la base reales**, con los usuarios del seed, en un trabajo aparte de la CI.
   Playwright ya estaba en el proyecto: no se agregó ninguna dependencia.
-- **La revisión de accesibilidad es propia. Por confirmar:** axe-core cubriría más reglas, pero es una dependencia nueva. La
-  propia mide contraste, nombres, tamaño de los controles, encabezados, teclado, foco y movimiento reducido. No reemplaza
-  probar con un lector de pantalla.
-- **RF-02 queda parcial. Por confirmar:** la recuperación por correo sigue para la Fase 8, como se decidió el 2026-12-16.
-- **Un equipo sin confirmar no tiene PDF** (409). Es la regla de negocio del mapa: pendiente no aparece en el PDF. **Por
-  confirmar:** se aplica también a los rechazados, que nunca se confirmaron. Uno de baja lo conserva.
+- **La revisión de accesibilidad es propia y se suma axe-core.** La propia mide contraste, nombres, tamaño de los controles,
+  encabezados, teclado, foco y movimiento reducido. El dueño aprobó axe-core el 2026-12-21, solo como dependencia de
+  desarrollo: versión 4.14.1, licencia MPL-2.0, fijada sin `^`. No llega a la app publicada. Corre en la CI sobre las mismas
+  páginas con las reglas A y AA de WCAG 2.0 y 2.1, y una prueba planta un error para comprobar que lo encuentra. Ninguna de
+  las dos reemplaza probar con un lector de pantalla.
+- **RF-02 queda parcial y la recuperación por correo pasa a la Fase 6** (decidido por el dueño el 2026-12-21): la Fase 8 queda
+  fuera de lo que se sustenta. Mientras tanto, el cliente le pide otro enlace al técnico, y el técnico sigue
+  [recuperar-el-acceso-del-tecnico.md](recuperar-el-acceso-del-tecnico.md).
+- **Un equipo sin confirmar no tiene PDF** (409). Es la regla de negocio del mapa: pendiente no aparece en el PDF. Se
+  aplica también a los rechazados, que nunca se confirmaron (confirmado el 2026-12-21). Uno de baja lo conserva.
 - **Una pieza que cambia de equipo queda en los dos historiales** con un solo evento, el del equipo donde se hizo el
-  servicio: no se duplica nada. **Por confirmar:** en el otro equipo solo se nombra la pieza y el código, y la corrección se
-  hace desde el equipo del servicio.
+  servicio: no se duplica nada. En el otro equipo solo se nombra la pieza y el código, y la corrección se hace desde el
+  equipo del servicio (confirmado el 2026-12-21).
 - **La lista separa por empresa** las vistas "Todos" y "Por revisar". Las de servicio en curso y sin servicio siguen por
   antigüedad, con el nombre de la empresa en cada equipo.
 
@@ -845,3 +840,40 @@ Pedidos por el dueño al leer [repaso-fase-4.md](repaso-fase-4.md). El número e
   - "Qué le pasa" se guarda en el evento de alta, con las palabras del cliente, y no cambia. El técnico lo recibe como
     propuesta de "lo que busca el cliente" y lo puede ajustar.
   - La base también lo exige: un equipo activo tiene serial o código interno (`CHECK`).
+- **Agregar evidencia arriba (5).** Va junto a la etapa que sigue. `ultimoServicio` trae el `id` del servicio, así que la app
+  ya no recorre el historial para encontrarlo.
+- **Cambio de componente corto (6).** A la vista quedan qué cambió, lo que había y lo que quedó. Lo demás va en "Más datos",
+  con un resumen siempre visible. **Por confirmar:** el cambio empieza como hardware, que es lo más común.
+- **Lo más reciente primero (7).** Solo en la app, con `?orden=reciente`. La API sin ese parámetro y el PDF siguen en orden
+  cronológico, que es lo que pide RF-14.
+- **Una frase por etapa (8)** para el cliente, junto al nombre de la etapa. El técnico no la ve: ya sabe qué sigue.
+- **Límite de altas (9). Por confirmar:** 20 por hora y por cliente (`LimiteIntentos:AltasPorHora`). Alcanza para inventariar
+  una oficina pequeña y corta el abuso. Solo cuentan los registros válidos; el técnico no tiene límite. El conteo vive en la
+  memoria de la API: se reinicia con ella, igual que el del inicio de sesión.
+- **Registro rechazado (10).** Muestra el motivo arriba y "Registrarlo de nuevo" copia los datos en un equipo nuevo. El
+  rechazado no cambia.
+- **Contraseña olvidada (11).** Por ahora, el texto en el inicio de sesión y la guía para el técnico. El correo, en la Fase 6.
+- **Cabeceras (12).** `nosniff` en todas las respuestas y `no-store` en las de `/api`. La CSP de la app va en la Fase 6, porque
+  depende del servidor que la publique.
+- **Número de orden consecutivo para todos los clientes (13): se queda como está.** Comparando dos órdenes propias se deduce
+  cuántos servicios hubo en medio. Se acepta: es lo normal en una orden de papel.
+- **Demasiadas peticiones (14)** se muestran como espera, con los segundos que faltan, y no como un error del sistema.
+- **Enlace de invitación (15):** se vuelve a leer si cambia la dirección.
+- **Botones y menú (16, 17 y 18).** Los botones no repiten el nombre que ya está arriba, el menú marca "Equipos" en todo lo que
+  cuelga de ahí, y lo que cuesta deshacer lleva borde grueso e icono. Sin rojo, por la regla de la paleta.
+- **Vacíos fuera de la capa C (19).** Una búsqueda sin resultados o una lista vacía van en la base. El recuadro azul queda para
+  carga, fallas y 404. Cambia la tabla de capas de `CLAUDE.md`.
+- **Nombres iguales en la app y en el PDF (20).** Una prueba del frontend lee `TextosPdf.cs` y los compara.
+- **Pruebas de los hallazgos (22).** Cada arreglo trae la suya.
+- **Menos cosas en pantalla ("Qué quitaría").** Salieron la nota del borrador, la frase sobre la línea de vida, el buscador de
+  las listas cortas y el botón "Imprimir las tres copias". De este documento salieron los registros de verificación: qué
+  pruebas pasan lo dice la CI.
+
+**Pendientes, sin fecha:**
+
+- Partir `Usuarios.tsx`, `LineaDeVida.tsx` y `EquiposController.cs` cuando toque cambiarlos (21).
+- Comparar en la CI los tipos del frontend con `swagger.json` (23).
+- Cargar la administración y los formularios solo al abrirlos (24).
+- Un índice en este documento y una marca en las decisiones reemplazadas (25).
+
+Las tres propuestas visuales del repaso esperan el visto bueno del dueño.

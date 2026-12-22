@@ -14,7 +14,7 @@ Chrome. Todas corren en la CI.
 | Requisito | Quién | Dónde se cumple | Qué lo demuestra |
 |---|---|---|---|
 | **RF-01** Iniciar y cerrar sesión con correo y contraseña | Ambos | API: `Autenticacion/`. App: `/entrar` y "Cerrar sesión" | `AutenticacionTests`, `CookieSesionTests`, `LimiteIntentosTests`; `Entrar.test.tsx`, `Navegacion.test.tsx` |
-| **RF-02** Recuperar la contraseña por correo | Ambos | **Parcial.** El técnico genera un enlace de un solo uso y el cliente define otra contraseña. La app no envía correos | `InvitacionesTests` (`Definir_la_contrasena_con_un_enlace_cierra_las_sesiones_abiertas`); `Invitacion.test.tsx`, `Administracion.test.tsx` |
+| **RF-02** Recuperar la contraseña por correo | Ambos | **Parcial.** El técnico genera un enlace de un solo uso y el cliente define otra contraseña. La app no envía correos: eso llega en la Fase 6 | `InvitacionesTests` (`Definir_la_contrasena_con_un_enlace_cierra_las_sesiones_abiertas`); `Invitacion.test.tsx`, `Administracion.test.tsx` |
 | **RF-03** Crear una empresa o persona natural con sus datos de contacto | Admin | API: `Empresas/`. App: `/administracion/empresas` | `CrudAdminTests`; `Administracion.test.tsx` ("crea una empresa…") |
 | **RF-04** Invitar usuarios cliente a una empresa | Admin | API: `Usuarios/`. App: `/administracion/usuarios` e `/invitacion` | `InvitacionesTests`, `CrudAdminTests`; `Administracion.test.tsx`, `Invitacion.test.tsx` |
 | **RF-05** Desactivar el acceso de un cliente sin borrar su historial | Admin | API: `Usuarios/`. App: página del usuario | `CrudAdminTests` (`Desactivar_un_cliente_corta_su_acceso_y_conserva_su_historial`), `CicloDeVidaTests` (`Los_eventos_siguen_firmados_por_su_autor_aunque_este_desactivado`); `Administracion.test.tsx` |
@@ -26,7 +26,7 @@ Chrome. Todas corren en la CI.
 | **RF-11** Adjuntar evidencia a un servicio | Admin | API: `Adjuntos/`. App: "Agregar evidencia" | `AdjuntosTests`, `NormalizadorArchivosTests`; `AltaYArchivos.test.tsx`; punta a punta |
 | **RF-12** Guardar notas internas, precio y tiempo, invisibles para el cliente | Admin | API: `Historial/`, con filtro global. App: recuadro "Solo la ves tú" | `ParteInternaTests`, `RecorridoDeRutasTests` (recorre todas las rutas como cliente), `InformesTests`; `FichaEquipo.test.tsx` (centinelas); punta a punta |
 | **RF-13** Corregir un registro dejando la versión anterior y el motivo | Admin | API: `Historial/` y los triggers de la base. App: "Corregir…" en la ficha y en la línea de vida | `CorreccionesTests`, `HistorialModeloTests` (`La_base_impide_reescribir_o_borrar_el_historial`); `Correcciones.test.tsx`, `diferencias.test.ts` |
-| **RF-14** Ver el historial de un equipo en orden cronológico | Ambos | API: `GET /api/equipos/{id}/historial`. App: línea de vida en la ficha | `ServiciosTests` (`El_historial_va_del_evento_mas_antiguo_al_mas_reciente_por_paginas`), `CriterioDeSalidaTests`; `FichaEquipo.test.tsx` |
+| **RF-14** Ver el historial de un equipo en orden cronológico | Ambos | API: `GET /api/equipos/{id}/historial`. En la API y en el PDF, del más antiguo al más reciente. App: línea de vida en la ficha, con lo más reciente primero (`?orden=reciente`) | `ServiciosTests` (`El_historial_va_del_evento_mas_antiguo_al_mas_reciente_por_paginas`), `CriterioDeSalidaTests`; `FichaEquipo.test.tsx` |
 | **RF-15** Ver los equipos de una empresa con su estado y la fecha del último servicio | Ambos | API: `GET /api/equipos` (`empresaId`, `ultimoServicio`). App: `/equipos`, separados por empresa y con "Ver solo esta empresa" | `AtencionTests`, `AislamientoTests`, `PaginacionTests`; `Equipos.test.tsx` |
 | **RF-16** Buscar equipos por serial, nombre o usuario asignado | Admin | API: `GET /api/equipos?buscar=`. App: panel y `/equipos` | `BuscarEquiposTests`; `Equipos.test.tsx`, `Panel.test.tsx` |
 | **RF-17** Exportar a PDF el historial de un equipo, sin campos internos | Ambos | API: `Informes/`. App: "Descargar historial en PDF" | `InformesTests`; `FichaEquipo.test.tsx` |
@@ -37,9 +37,9 @@ RF-20 (traslado), RF-21 (borrado de datos personales) y RF-22 (demo que se reini
 
 ## Lo que falta de RF-02
 
-La recuperación por correo se dejó para la Fase 8, con n8n (decisión del 2026-12-16). Hacerla antes pide un servicio de
-correo, una dependencia que no se agrega sin aprobarla. Mientras tanto, quien olvida su contraseña se la pide al técnico,
-que genera otro enlace. El técnico no tiene cómo recuperar la suya desde la app.
+La recuperación por correo va en la Fase 6 (decisión del 2026-12-21; antes iba en la 8). Pide un servicio de correo, que se
+elige al publicar. Mientras tanto, el cliente que olvida su contraseña le pide otro enlace al técnico. Si la olvida el
+técnico, genera su enlace desde la base: [recuperar-el-acceso-del-tecnico.md](recuperar-el-acceso-del-tecnico.md).
 
 ## Huecos encontrados al escribir este documento
 
@@ -59,5 +59,5 @@ Los tres se completaron en `0.4.0`:
 |---|---|---|
 | Aislamiento entre empresas | `AislamientoTests`, `HistorialModeloTests` (`Toda_tabla_nueva_tiene_filtro_global`); punta a punta con un cliente de otra empresa | |
 | Uso desde el celular | Áreas táctiles medidas en `accesibilidad.e2e.js`; prueba del dueño con un Motorola y Chrome | iPhone y Safari |
-| Accesibilidad AA | `accesibilidad.e2e.js`: contraste, nombres, encabezados, teclado, foco y movimiento reducido en los dos temas | Un lector de pantalla real: solo se revisan los nombres y los roles que leería |
+| Accesibilidad AA | `accesibilidad.e2e.js`: contraste, nombres, encabezados, teclado, foco y movimiento reducido en los dos temas, más las reglas A y AA de axe-core | Un lector de pantalla real: solo se revisan los nombres y los roles que leería |
 | Borrador de los formularios | `TrabajoDelTecnico.test.tsx`, `AltaYArchivos.test.tsx` | |

@@ -15,9 +15,9 @@ a ver solo sus propios equipos. Ese aislamiento entre empresas es la base de seg
 lugar, los filtros globales de la base de datos. Así, cualquier endpoint nuevo queda protegido sin hacer nada, y un
 equipo de otra empresa responde como si no existiera.
 
-![Ficha de un portátil ficticio en la app, en tema oscuro: el código VT-TREB0001, el estado Activo, el servicio en curso con el botón "Registrar tratamiento", la etiqueta de activo plateada con su QR, la foto y los datos del equipo.](docs/img/app-ficha.png)
+![Ficha de un portátil ficticio en la app, en tema oscuro: el código VT-TREB0001, el estado Activo, el servicio en curso con los botones "Registrar tratamiento" y "Agregar evidencia", la etiqueta de activo plateada con su QR, la foto y los datos del equipo.](docs/img/app-ficha.png)
 
-![La app en un celular, en tres pantallas: la ficha del equipo con el servicio en curso arriba, el formulario del Tratamiento y, en tema claro, la línea de vida con el alta, un servicio entregado y un cambio de componente.](docs/img/app-celular.png)
+![La app en un celular, en tres pantallas: la ficha del equipo con el servicio en curso arriba, el formulario del Tratamiento y, en tema claro, la línea de vida de una clienta, con el servicio en curso y sus etapas.](docs/img/app-celular.png)
 
 Es un proyecto de grado construido en ocho fases; el banner de arriba muestra el avance real. El MVP que se sustenta
 como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posteriores.
@@ -29,9 +29,9 @@ como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posterior
 | 3. Historial | Servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente, correcciones, evidencias y parte interna | hecha, v0.3.0 |
 | 4. Vistas y PDF | Las pantallas de la aplicación y los informes en PDF | hecha, v0.4.0 |
 | 5. Legal y pulido | Privacidad según la Ley 1581 de protección de datos y traslado de equipos entre empresas | pendiente |
-| 6. Publicación | Despliegue | pendiente |
+| 6. Publicación | Despliegue y recuperación de la contraseña por correo | pendiente |
 | 7. Reportes en Power BI | Extensión | pendiente |
-| 8. Automatizaciones con n8n | Extensión: por ejemplo, la recuperación de contraseña por correo | pendiente |
+| 8. Automatizaciones con n8n | Extensión | pendiente |
 
 ## Qué hace la Fase 1
 
@@ -72,7 +72,7 @@ El inventario: cada equipo entra con su ficha técnica y cada cambio de estado q
   leen en `GET /api/equipos/{id}/historial`. PostgreSQL impide editar o borrar eventos, y borrar equipos o fichas. Si dos
   personas revisan el mismo equipo a la vez, la segunda recibe 409.
 - **Invitaciones.** El admin genera un enlace de un solo uso para que el cliente cree su contraseña; vence en 72 horas
-  y generar uno nuevo anula el anterior. Por ahora el técnico comparte el enlace; el envío por correo llega con n8n.
+  y generar uno nuevo anula el anterior. El técnico comparte el enlace: la app todavía no envía correos.
 - **Límite de intentos.** El login se limita por correo + IP y, más alto, solo por IP, para que un error de clave no
   bloquee a toda una oficina que comparte IP. También se limitan la renovación de sesión y la aceptación de
   invitaciones. Al pasarse responde 429 con `Retry-After`.
@@ -147,9 +147,10 @@ La aplicación web, pensada primero para el celular, y los documentos en PDF.
 - **Administración:** empresas, clientes y enlaces de invitación.
 - **PDF** del historial para el cliente y de la orden de servicio para firmar, con copias para el cliente, el técnico y el
   archivo.
+- **Alta corta para el cliente:** qué equipo es y qué le pasa, en una página. El técnico completa la ficha al confirmar.
 - **Sin perder lo escrito.** Un formulario a medias se guarda en la pestaña hasta enviarlo o cerrar sesión.
-- **Accesibilidad AA** comprobada en la CI con la app real: contraste, teclado, foco, tamaño de los botones y movimiento
-  reducido, en tema oscuro y claro.
+- **Accesibilidad AA** comprobada en la CI con la app real: contraste, teclado, foco, tamaño de los botones, movimiento
+  reducido y las reglas A y AA de axe-core, en tema oscuro y claro.
 
 ![Panel del técnico con tres listas de equipos ficticios: por revisar, servicios en curso y más de seis meses sin servicio, y un buscador arriba.](docs/img/app-panel.png)
 
@@ -186,7 +187,7 @@ Para abrir la API y el frontend desde un celular en la misma red Wi-Fi (y escane
 
 ![Swagger de Vitae Tech en tema oscuro: encabezado azul tipo pantalla de arranque con el título Vitae Tech API 0.4.0, el texto "Fase 4 de 8: vistas y PDF" y los pasos para probarla, el botón Authorize y el grupo Autenticación.](docs/img/swagger.png)
 
-![Respuesta 200 de GET /api/equipos/{id}/historial en Swagger, con la sesión de una clienta ficticia: dentro de un servicio se ven la etapa Diagnóstico, marcada como corregida, con el diagnóstico y la solución propuesta, y la etapa Tratamiento con lo que se hizo y por qué. No aparece ningún campo de la parte interna.](docs/img/swagger-respuesta.png)
+![Respuesta 200 de GET /api/equipos/{id}/historial en Swagger, con la sesión de una clienta ficticia: dentro de un servicio se ven la etapa Diagnóstico, marcada como corregida, con el diagnóstico y la solución propuesta, y la etapa Tratamiento con lo que se hizo y por qué. No aparece ningún campo de la parte interna. Entre las cabeceras están no-store y nosniff.](docs/img/swagger-respuesta.png)
 
 ## Configuración
 
@@ -227,7 +228,7 @@ documentación con Swashbuckle. Pruebas con xUnit v3, WebApplicationFactory y Te
 Compose y se verifica en GitHub Actions.
 
 Frontend en React 19 con TypeScript, Vite, Tailwind CSS 4 y React Router; pruebas con Vitest, Testing Library y
-Playwright, y lint con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IBM Plex Mono.
+Playwright con axe-core, y lint con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IBM Plex Mono.
 
 ## Estructura
 
@@ -253,6 +254,7 @@ Playwright, y lint con oxlint. Fuentes autoalojadas: Instrument Sans, VT323 e IB
 - [Decisiones del proyecto](docs/decisiones.md): qué se decidió, cuándo y por qué.
 - [Trazabilidad](docs/trazabilidad.md): dónde se cumple cada requisito y qué prueba lo demuestra.
 - [Repaso de la Fase 4](docs/repaso-fase-4.md): qué funciona, qué falla y qué se propone.
+- [Si el técnico olvida su contraseña](docs/recuperar-el-acceso-del-tecnico.md): cómo generar su enlace desde la base.
 - [Registro de cambios](CHANGELOG.md).
 - [Probar desde el celular](docs/probar-desde-el-celular.md): https en la red local.
 - El banner se regenera con `node docs/banner/generar.js` después de cambiar el estado de una fase en ese archivo.

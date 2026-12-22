@@ -27,12 +27,6 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 - Un cliente registra hasta 20 equipos por hora (`LimiteIntentos:AltasPorHora`): pasado ese cupo, 429 con cuánto esperar.
 - Todas las respuestas llevan `X-Content-Type-Options: nosniff`, y las de `/api`, `Cache-Control: no-store`.
 
-### Corregido
-
-- Con un enlace de invitación incompleto abierto, pegar el completo en la misma pestaña funciona sin recargar.
-- Un cliente ya no puede dar de baja un equipo con un servicio abierto: la API responde 409 y la app le dice que hable con
-  el técnico. El técnico sí puede, y termina el servicio desde la ficha del equipo de baja.
-
 ### Agregado
 
 - Correcciones en el frontend, solo para el técnico, cada una en su página y con motivo: los datos del equipo (con los
@@ -64,7 +58,9 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
   hardware, el técnico puede decir de qué equipo salió la pieza nueva y a cuál fue la retirada.
 - Pruebas de punta a punta con la app, la API y la base reales, y una revisión de accesibilidad AA en los dos temas. Corren
   en la CI.
+- axe-core en la revisión de accesibilidad de la CI, con las reglas A y AA. Es solo una dependencia de desarrollo.
 - `docs/trazabilidad.md`: dónde se cumple cada requisito y qué prueba lo demuestra.
+- `docs/recuperar-el-acceso-del-tecnico.md`: cómo recupera su acceso el técnico mientras la app no envía correos.
 - Datos de ejemplo con la foto del equipo y dos evidencias, dibujadas al sembrar la base.
 
 ### Cambiado
@@ -111,6 +107,9 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
   celular devolvía al paso anterior o cancelaba, y con Enter llenaba de errores un paso recién abierto. Ahora los
   botones esperan medio segundo después de cambiar de paso.
 - `GET /api/equipos?estado=de_baja` y los demás valores documentados con guion bajo respondían 400.
+- Con un enlace de invitación incompleto abierto, pegar el completo en la misma pestaña funciona sin recargar.
+- Un cliente ya no puede dar de baja un equipo con un servicio abierto: la API responde 409 y la app le dice que hable con
+  el técnico. El técnico sí puede, y termina el servicio desde la ficha del equipo de baja.
 
 ## [0.4.0-beta.1] - 2026-12-20
 

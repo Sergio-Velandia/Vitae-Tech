@@ -8,6 +8,11 @@ se atacó la API con la cuenta de una clienta.
 de la sesión que conviene arreglar antes de publicar (hallazgos 1 y 3), y una app correcta pero larga de usar en el
 celular y demasiado técnica para el cliente.
 
+**Qué se hizo después.** El mismo día se arreglaron los hallazgos 1 a 12, 14 a 20 y 22, y se quitó todo lo de "Qué quitaría".
+Del 11 y el 12 quedan el correo y la CSP para la Fase 6. El 13 se queda como está, y el 21, 23, 24 y 25 quedan pendientes. El
+detalle está en [decisiones.md](decisiones.md), en "arreglos del repaso de la Fase 4". Lo que sigue es el diagnóstico
+original, salvo la columna "Después" de la tabla de toques. Las tres propuestas visuales no se han construido.
+
 ## Lo que está bien y no se debe tocar
 
 - **El aislamiento.** Con la sesión de una clienta se llamaron 36 rutas apuntando a un equipo ajeno: ninguna entregó un dato.
@@ -26,14 +31,15 @@ celular y demasiado técnica para el cliente.
 Registrar un servicio completo costó **26 toques** y unas 6 pantallas de desplazamiento, sin contar el teclado (medido a
 375 px, con toda la entrada por teclado).
 
-| Paso | Toques | Desplazamiento (pantallas) |
-|---|---|---|
-| Encontrar el equipo | 3 | 0 |
-| Ingreso | 3 | 0 |
-| Diagnóstico | 4 | 0,7 |
-| Tratamiento con un cambio de componente | 9 | 2,7 |
-| Una foto como evidencia | 5 | 3,0 |
-| Entrega | 2 | 0 |
+| Paso | Toques | Desplazamiento (pantallas) | Después: toques | Después: desplazamiento |
+|---|---|---|---|---|
+| Encontrar el equipo | 3 | 0 | 3 | 0 |
+| Ingreso | 3 | 0 | 3 | 0 |
+| Diagnóstico | 4 | 0,7 | 4 | 0,7 |
+| Tratamiento con un cambio de componente | 9 | 2,7 | 8 | 1,4 |
+| Una foto como evidencia | 5 | 3,0 | 5 | 1,2 |
+| Entrega | 2 | 0 | 2 | 0 |
+| **Total** | **26** | **6,4** | **25** | **3,3** |
 
 Estorban sobre todo tres cosas: llegar a "Agregar evidencia", que está al final de la línea de vida; el formulario del
 Tratamiento, que con un cambio mide 2.185 px de alto; y el encabezado de dos filas, que ocupa 108 px en todas las pantallas.

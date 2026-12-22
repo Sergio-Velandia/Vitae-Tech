@@ -40,13 +40,13 @@ muestra "Sin conexión con el servidor".
 |---|---|
 | `src/api` | Cliente de la API: token en memoria, renovación con la cookie, errores tipados y archivos protegidos (`pedirArchivo`) |
 | `src/sesion` | Estado de la sesión, rutas que piden sesión y el regreso seguro después de iniciar sesión |
-| `src/arranque` | La voz del sistema (capa C): carga, sin conexión, error del sistema, página o equipo que no existe y estados vacíos, a pantalla completa o dentro de una página |
-| `src/componentes` | Piezas de la base: campos y controles de formulario, botones, avisos, marcos de las páginas, la línea de vida con las acciones de cada servicio, la parte interna del técnico y las imágenes que llegan con el token |
+| `src/arranque` | La voz del sistema (capa C): carga, sin conexión, error del sistema, espera por demasiadas peticiones y página o equipo que no existe, a pantalla completa o dentro de una página |
+| `src/componentes` | Piezas de la base: campos y controles de formulario, botones, avisos, marcos de las páginas, la línea de vida con las acciones de cada servicio, la parte interna del técnico, los estados vacíos y las imágenes que llegan con el token |
 | `src/paginas` | Iniciar sesión, crear la contraseña de una invitación, el panel del técnico, la lista de equipos (y "Por revisar") y la ficha del equipo (`/equipos/:codigo`, la ruta del QR) |
 | `src/paginas/acciones` | Una página por acción: alta del equipo, confirmar (y ajustar y confirmar), rechazar, dar de baja, abrir servicio, registrar la etapa siguiente, evidencia, foto, parte interna y las correcciones (`Correcciones.tsx`). Las del técnico no existen para el cliente |
 | `src/paginas/administracion` | Solo el técnico: empresas, usuarios (solo crea clientes), sus empresas y el enlace de invitación, que nunca se guarda |
 | `src/utilidades` | Consultas a la API, formularios (`useFormulario`, `usePasos`) con borrador en la pestaña (`borrador.ts`), archivos con URL `blob:`, la comparación palabra por palabra de las correcciones (`diferencias.ts`) y formatos iguales a los del PDF |
-| `e2e` | Un servicio completo y la revisión AA. Entre dos ejecuciones hay que esperar un minuto, por el límite de inicios de sesión |
+| `e2e` | Un servicio completo, el alta del cliente, la recarga durante una renovación y la revisión AA (propia y con axe-core). Entre dos ejecuciones hay que esperar un minuto, por el límite de inicios de sesión |
 | `src/tema` | Tema oscuro (el de siempre) y claro |
 | `src/estilos.css` | Paleta, tokens por tema y fuentes |
 | `public/fuentes` | Fuentes autoalojadas en woff2 con sus licencias |
