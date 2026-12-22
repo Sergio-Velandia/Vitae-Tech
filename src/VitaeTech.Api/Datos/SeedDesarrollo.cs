@@ -49,6 +49,7 @@ public static class SeedDesarrollo
 
         // Fechas escalonadas para que la línea de vida tenga un orden creíble.
         var ahora = DateTimeOffset.UtcNow;
+        // VT-PATI0001 es el más antiguo: aparece en el panel como equipo con más de seis meses sin servicio.
         var alta = ahora.AddDays(-30);
         var patitas2 = Equipo(patitas, admin, alta, "VT-PATI0002", TipoEquipo.Escritorio, "Lenovo", "ThinkCentre M70", "SN-PATI-0002", EstadoEquipo.DeBaja,
             Ficha("Intel Core i3-10105", 8, TipoAlmacenamiento.Hdd, 1000, "Windows 10 Pro", "22H2", "Inventario de farmacia", "Bodega",
@@ -83,7 +84,7 @@ public static class SeedDesarrollo
             Equipo(trebol, laura, ahora.AddDays(-1), "VT-TREB0003", TipoEquipo.TodoEnUno, "HP", "ProOne 440 G9", null, EstadoEquipo.Pendiente,
                 Ficha("Intel Core i5-12500T", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Pro", "23H2", "Recepción", "Recepción"),
                 codigoInterno: "TREB-RECEP-01"),
-            Equipo(patitas, admin, alta, "VT-PATI0001", TipoEquipo.Portatil, "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo,
+            Equipo(patitas, admin, ahora.AddDays(-240), "VT-PATI0001", TipoEquipo.Portatil, "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo,
                 Ficha("Intel Core i5-1335U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Historias clínicas veterinarias", "Consultorio")),
             patitas2,
             Equipo(rojas, admin, alta, "VT-ROJA0001", TipoEquipo.Portatil, "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Activo,
