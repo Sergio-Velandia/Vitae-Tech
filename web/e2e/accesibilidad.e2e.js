@@ -82,7 +82,7 @@ function revisar() {
   niveles.forEach((n, i) => i > 0 && n > niveles[i - 1] + 1 && problemas.push(`salta de h${niveles[i - 1]} a h${n}: ${di(titulos[i])}`))
   if (document.querySelectorAll('main').length !== 1) problemas.push('no hay una sola región principal')
   const ids = [...document.querySelectorAll('[id]')].map((e) => e.id)
-  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) problemas.push(`id repetido: ${id}`)
+  for (const repetido of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) problemas.push(`id repetido: ${repetido}`)
   for (const atributo of ['aria-labelledby', 'aria-describedby', 'aria-controls']) {
     for (const el of document.querySelectorAll(`[${atributo}]`)) {
       for (const id of el.getAttribute(atributo).split(/\s+/)) if (!document.getElementById(id)) problemas.push(`${atributo} sin destino: ${id}`)
