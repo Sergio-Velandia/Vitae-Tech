@@ -25,7 +25,10 @@ export function PaginaRegistrarEtapa() {
     <PaginaDeEquipo
       titulo="Servicio en curso"
       soloAdmin
-      noDisponible={(equipo) => (equipo.estado === 'activo' ? null : 'Este equipo no está activo: no tiene un servicio en curso.')}
+      // Uno de baja sí: el técnico pudo darlo de baja con el servicio abierto.
+      noDisponible={(equipo) =>
+        equipo.estado === 'activo' || equipo.estado === 'de_baja' ? null : 'Este equipo no está activo: no tiene un servicio en curso.'
+      }
     >
       {(equipo) => <CargarServicio equipo={equipo} />}
     </PaginaDeEquipo>

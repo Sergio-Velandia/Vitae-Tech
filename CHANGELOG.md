@@ -23,6 +23,11 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 - Recargar la página durante una renovación ya no cierra la sesión, aunque la respuesta se pierda: durante 10 segundos, el
   token recién usado devuelve la misma sesión. Pasado ese margen sigue contando como robo.
 
+### Corregido
+
+- Un cliente ya no puede dar de baja un equipo con un servicio abierto: la API responde 409 y la app le dice que hable con
+  el técnico. El técnico sí puede, y termina el servicio desde la ficha del equipo de baja.
+
 ### Agregado
 
 - Correcciones en el frontend, solo para el técnico, cada una en su página y con motivo: los datos del equipo (con los

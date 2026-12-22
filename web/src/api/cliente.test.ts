@@ -108,7 +108,7 @@ describe('cliente de la API', () => {
       'fetch',
       vi.fn<typeof fetch>((_, init) => {
         if (++llamadas > 1) return Promise.resolve(json(tokens()))
-        return new Promise((_, rechazar) => {
+        return new Promise((_resolver, rechazar) => {
           init?.signal?.addEventListener('abort', () => rechazar(new DOMException('Plazo vencido', 'TimeoutError')))
         })
       }),

@@ -14,6 +14,7 @@ import { EtiquetaEstado } from '../componentes/TarjetaEquipo.tsx'
 import { useUsuario } from '../sesion/contexto.ts'
 import {
   anclaDeServicio,
+  conServicioAbierto,
   dia,
   fecha,
   NOMBRE_ALMACENAMIENTO,
@@ -29,6 +30,7 @@ import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
 import { useArchivo } from '../utilidades/useArchivo.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
+import { BAJA_CON_SERVICIO } from './acciones/AccionesDeUnTexto.tsx'
 
 /** /equipos/:codigo: la página que abre el QR de la etiqueta. */
 export function PaginaFichaEquipo() {
@@ -148,12 +150,18 @@ function Ficha({ equipo }: { equipo: Equipo }) {
           <h2 id="baja" className="text-xl font-semibold">
             Dar de baja
           </h2>
-          <p className="mt-1 text-secundario">
-            Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
-          </p>
-          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
-            Dar de baja el equipo
-          </EnlaceBoton>
+          {!esAdmin && conServicioAbierto(equipo) ? (
+            <p className="mt-1 text-secundario">{BAJA_CON_SERVICIO}</p>
+          ) : (
+            <>
+              <p className="mt-1 text-secundario">
+                Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
+              </p>
+              <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
+                Dar de baja el equipo
+              </EnlaceBoton>
+            </>
+          )}
         </section>
       )}
     </>
@@ -182,11 +190,9 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
       </Acciones>
     )
   }
-  if (equipo.estado !== 'activo') return null
-
   const servicio = equipo.ultimoServicio
   if (!servicio || servicio.etapa === 'entrega') {
-    return esAdmin ? (
+    return esAdmin && equipo.estado === 'activo' ? (
       <Acciones titulo="Servicio">
         <p className="text-secundario">{textoUltimoServicio(equipo)}</p>
         <EnlaceBoton a={`${rutaFicha(equipo)}/servicio`} className="mt-3">

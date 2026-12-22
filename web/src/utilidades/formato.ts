@@ -95,6 +95,10 @@ export const SIGUIENTE_ETAPA: Record<Etapa, { etapa: Exclude<Etapa, 'ingreso'>; 
   entrega: null,
 }
 
+/** Si el equipo tiene un servicio sin entregar. Puede estar de baja: el técnico lo termina igual. */
+export const conServicioAbierto = ({ ultimoServicio }: Pick<Equipo, 'ultimoServicio'>) =>
+  ultimoServicio !== null && ultimoServicio.etapa !== 'entrega'
+
 /** El último servicio de un equipo, en una frase. */
 export function textoUltimoServicio({ ultimoServicio, registradoEn }: Pick<Equipo, 'ultimoServicio' | 'registradoEn'>): string {
   if (!ultimoServicio) return `Sin servicios todavía. Registrado el ${fecha(registradoEn)}.`

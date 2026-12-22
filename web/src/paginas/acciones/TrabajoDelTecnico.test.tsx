@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { json, usuarioAdmin, usuarioCliente } from '../../pruebas/apiSimulada.ts'
 import {
@@ -12,6 +12,10 @@ import { equipoDePrueba, ID_EQUIPO } from '../../pruebas/equiposDePrueba.ts'
 import { renderizarApp } from '../../pruebas/renderizar.tsx'
 
 const pendiente = { ...equipoDePrueba, estado: 'pendiente' as const }
+const entregado = {
+  ...equipoDePrueba,
+  ultimoServicio: { numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-12-02T18:38:00+00:00' },
+}
 
 /** El cuerpo del POST a `ruta` (la renovación de la sesión también es un POST: se filtra por ruta). */
 const enviado = (api: ReturnType<typeof apiDelEquipo>, ruta: string) =>
@@ -46,12 +50,28 @@ describe('acciones en la ficha', () => {
   it('sin servicio en curso, el técnico puede abrir uno', async () => {
     apiDelEquipo({
       usuario: usuarioAdmin,
-      equipo: { ...equipoDePrueba, ultimoServicio: { numeroOrden: 1, etapa: 'entrega', fecha: '2026-12-02T18:38:00+00:00' } },
+      equipo: entregado,
       historial: historialSinServicioAbierto,
     })
     renderizarApp(FICHA)
     const acciones = await screen.findByRole('region', { name: 'Servicio' })
     expect(await within(acciones).findByRole('link', { name: 'Abrir servicio' })).toBeTruthy()
+  })
+
+  it('el técnico termina el servicio de un equipo que dio de baja', async () => {
+    apiDelEquipo({ usuario: usuarioAdmin, equipo: { ...equipoDePrueba, estado: 'de_baja' } })
+    const { usuario } = await abrirFicha()
+    expect(screen.getByRole('link', { name: 'Agregar evidencia' })).toBeTruthy()
+    const acciones = screen.getByRole('region', { name: 'Servicio N.º 000002 en curso' })
+    await usuario.click(within(acciones).getByRole('link', { name: 'Registrar tratamiento' }))
+    expect(await screen.findByLabelText('Lo que se hizo')).toBeTruthy()
+  })
+
+  it('un equipo de baja con su servicio entregado no ofrece abrir otro', async () => {
+    apiDelEquipo({ usuario: usuarioAdmin, equipo: { ...entregado, estado: 'de_baja' }, historial: historialSinServicioAbierto })
+    renderizarApp(FICHA)
+    expect(await screen.findByText('Servicio N.º 000001')).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Abrir servicio' })).toBeNull()
   })
 
   it('un equipo pendiente se confirma o se rechaza, sin etiqueta ni foto', async () => {
@@ -63,12 +83,13 @@ describe('acciones en la ficha', () => {
     expect(screen.queryByRole('link', { name: /foto/i })).toBeNull()
   })
 
-  it('el cliente solo imprime la orden y da de baja: ninguna acción del técnico', async () => {
+  it('el cliente solo imprime la orden: ninguna acción del técnico, ni la baja con un servicio abierto', async () => {
     const api = apiDelEquipo({ usuario: usuarioCliente })
     await abrirFicha()
 
     expect(screen.getAllByRole('button', { name: 'Imprimir orden' })).toHaveLength(2)
-    expect(screen.getByRole('link', { name: 'Dar de baja el equipo' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Dar de baja el equipo' })).toBeNull()
+    expect(screen.getByText(/El técnico está trabajando en este equipo. Habla con él/)).toBeTruthy()
     for (const nombre of [/Registrar/, /Abrir servicio/, /Confirmar/, /foto/i, /evidencia/i, /parte interna/i]) {
       expect(screen.queryByRole('link', { name: nombre })).toBeNull()
     }
@@ -321,9 +342,23 @@ describe('acciones de un texto', () => {
     expect(screen.queryByLabelText('Lo que busca el cliente')).toBeNull()
   })
 
+  it('con un servicio abierto, la página de baja remite al cliente al técnico y al técnico le avisa', async () => {
+    apiDelEquipo({ usuario: usuarioCliente })
+    renderizarApp(`${FICHA}/baja`)
+    expect(await screen.findByText(/Habla con él para terminar el servicio/)).toBeTruthy()
+    expect(screen.queryByLabelText('Motivo')).toBeNull()
+    cleanup()
+
+    apiDelEquipo({ usuario: usuarioAdmin })
+    renderizarApp(`${FICHA}/baja`)
+    expect(await screen.findByText(/podrás terminarlo después, desde su ficha/)).toBeTruthy()
+    expect(screen.getByLabelText('Motivo')).toBeTruthy()
+  })
+
   it('el cliente da de baja su equipo con un motivo', async () => {
     const api = apiDelEquipo({
       usuario: usuarioCliente,
+      equipo: entregado,
       extra: { [`POST /api/equipos/${ID_EQUIPO}/baja`]: () => json({}, 200) },
     })
     const { usuario, direccion } = renderizarApp(`${FICHA}/baja`)

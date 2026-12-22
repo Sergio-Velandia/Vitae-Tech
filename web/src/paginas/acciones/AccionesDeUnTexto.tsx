@@ -4,13 +4,15 @@ import { abrirServicio, confirmarEquipo, darDeBaja, rechazarEquipo, rutaFicha } 
 import type { Equipo } from '../../api/tipos.ts'
 import { AreaTexto } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
+import { useUsuario } from '../../sesion/contexto.ts'
+import { conServicioAbierto } from '../../utilidades/formato.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
 import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
 
 interface Accion {
   titulo: string
   soloAdmin: boolean
-  noDisponible: (equipo: Equipo) => string | null
+  noDisponible: (equipo: Equipo, esAdmin: boolean) => string | null
   /** Lo que se explica antes del campo. */
   explicacion: (equipo: Equipo) => string
   campo: { nombre: 'motivo' | 'loQueBuscaCliente'; etiqueta: string; pista: string; min: number; max: number; vacio: string }
@@ -22,8 +24,9 @@ interface Accion {
 }
 
 function PaginaDeUnTexto({ accion }: { accion: Accion }) {
+  const esAdmin = useUsuario().rol === 'admin'
   return (
-    <PaginaDeEquipo titulo={accion.titulo} soloAdmin={accion.soloAdmin} noDisponible={accion.noDisponible}>
+    <PaginaDeEquipo titulo={accion.titulo} soloAdmin={accion.soloAdmin} noDisponible={(equipo) => accion.noDisponible(equipo, esAdmin)}>
       {(equipo) => <FormularioDeUnTexto accion={accion} equipo={equipo} />}
     </PaginaDeEquipo>
   )
@@ -123,20 +126,25 @@ export function PaginaRechazarEquipo() {
   )
 }
 
+/** Lo que lee el cliente si su equipo tiene un servicio abierto: la API tampoco se lo permite. */
+export const BAJA_CON_SERVICIO =
+  'El técnico está trabajando en este equipo. Habla con él para terminar el servicio o para que lo dé de baja.'
+
 export function PaginaDarDeBaja() {
   return (
     <PaginaDeUnTexto
       accion={{
         titulo: 'Dar de baja',
         soloAdmin: false,
-        noDisponible: (equipo) =>
-          equipo.estado === 'activo' || equipo.estado === 'pendiente'
-            ? null
-            : equipo.estado === 'de_baja'
-              ? 'Este equipo ya está de baja.'
-              : 'Un equipo rechazado no se da de baja.',
-        explicacion: () =>
-          'El equipo no se borra: queda de baja con toda su línea de vida y se puede seguir consultando. Esto no se deshace desde la app.',
+        noDisponible: (equipo, esAdmin) => {
+          if (equipo.estado === 'de_baja') return 'Este equipo ya está de baja.'
+          if (equipo.estado === 'rechazado') return 'Un equipo rechazado no se da de baja.'
+          return !esAdmin && conServicioAbierto(equipo) ? BAJA_CON_SERVICIO : null
+        },
+        explicacion: (equipo) =>
+          `El equipo no se borra: queda de baja con toda su línea de vida y se puede seguir consultando. Esto no se deshace desde la app.${
+            conServicioAbierto(equipo) ? ' Tiene un servicio abierto: podrás terminarlo después, desde su ficha.' : ''
+          }`,
         campo: MOTIVO,
         enviar: (equipo, texto) => darDeBaja(equipo, texto),
         textoEnviar: 'Dar de baja',

@@ -327,6 +327,35 @@ public sealed class CicloDeVidaTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Con_un_servicio_abierto_solo_el_admin_da_de_baja_y_despues_lo_puede_terminar()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        var http = await api.ClienteComoAsync(cliente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var equipo = await api.Datos.CrearEquipoAsync(empresa);
+        var servicio = await api.Datos.CrearServicioAsync(equipo, Etapa.Tratamiento, DateTimeOffset.UtcNow.AddHours(-5));
+        var ruta = $"/api/equipos/{equipo.Id}/baja";
+
+        var delCliente = await http.PostAsJsonAsync(ruta, new { motivo = MotivoValido }, Http.Json);
+        Assert.Equal(HttpStatusCode.Conflict, delCliente.StatusCode);
+        Assert.Contains("Habla con él", (await delCliente.Content.ReadFromJsonAsync<Microsoft.AspNetCore.Mvc.ProblemDetails>(Http.Json))!.Detail);
+        Assert.Equal(EstadoEquipo.Activo, (await (await http.GetAsync($"/api/equipos/{equipo.Id}")).LeerAsync<EquipoDto>()).Estado);
+
+        var delAdmin = await (await admin.PostAsJsonAsync(ruta, new { motivo = MotivoValido }, Http.Json)).LeerAsync<EquipoDto>();
+        Assert.Equal(EstadoEquipo.DeBaja, delAdmin.Estado);
+        var entregado = await (await admin.PostAsJsonAsync($"/api/servicios/{servicio.Id}/etapas", new { entrega = new { } }, Http.Json))
+            .LeerAsync<ServicioDto>();
+        Assert.True(entregado.Entregado);
+
+        // Con el servicio entregado, el cliente sí puede dar de baja.
+        var otro = await api.Datos.CrearEquipoAsync(empresa);
+        await api.Datos.CrearServicioAsync(otro, Etapa.Entrega, DateTimeOffset.UtcNow.AddHours(-5));
+        Assert.Equal(HttpStatusCode.OK, (await http.PostAsJsonAsync($"/api/equipos/{otro.Id}/baja", new { motivo = MotivoValido }, Http.Json)).StatusCode);
+    }
+
+    [Fact]
     public async Task El_admin_da_de_baja_un_equipo_pendiente_de_cualquier_empresa()
     {
         var empresa = await api.Datos.CrearEmpresaAsync();

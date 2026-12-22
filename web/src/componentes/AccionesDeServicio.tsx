@@ -46,7 +46,7 @@ export function AccionesDeServicio({ equipo, servicio, esAdmin }: { equipo: Equi
             Imprimir las tres copias
           </Boton>
         )}
-        {esAdmin && !servicio.entregado && equipo.estado === 'activo' && (
+        {esAdmin && !servicio.entregado && (
           <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/servicios/${servicio.id}/evidencia`}>
             Agregar evidencia
           </EnlaceBoton>

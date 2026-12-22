@@ -349,11 +349,12 @@ public sealed class EquiposController(
     /// <remarks>
     /// El equipo no se borra (RNF-03): queda "de_baja" con todo su historial y se sigue pudiendo consultar.
     /// Un cliente solo puede dar de baja equipos de sus empresas. Se puede dar de baja un equipo pendiente o activo.
+    /// Si tiene un servicio abierto, solo puede el técnico, que después lo termina en el equipo ya de baja.
     /// </remarks>
     /// <response code="200">Dado de baja; devuelve el equipo.</response>
     /// <response code="400">Falta el motivo o no es válido.</response>
     /// <response code="404">No existe o no es visible para el usuario.</response>
-    /// <response code="409">El equipo ya está de baja o fue rechazado.</response>
+    /// <response code="409">El equipo ya está de baja o fue rechazado, o un cliente lo pide con un servicio abierto.</response>
     [HttpPost("{id:guid}/baja")]
     [ProducesResponseType<EquipoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -371,6 +372,13 @@ public sealed class EquiposController(
         {
             return Problem(title: "No se puede dar de baja",
                 detail: $"El equipo está \"{ConvertidorEnumSnakeCase<EstadoEquipo>.ATexto(equipo.Estado)}\": solo se da de baja un equipo pendiente o activo.",
+                statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (!EsAdmin && await registroServicios.TieneServicioAbiertoAsync(id, ct))
+        {
+            return Problem(title: "Servicio abierto",
+                detail: "El técnico está trabajando en este equipo. Habla con él para terminar el servicio o para que lo dé de baja.",
                 statusCode: StatusCodes.Status409Conflict);
         }
 
