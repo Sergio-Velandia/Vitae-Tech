@@ -1,7 +1,7 @@
 // Alta de un equipo. El técnico lo registra activo, con su ficha técnica, en tres pasos (y puede abrir su primer
 // servicio). El cliente llena una sola página con lo que sabe: qué equipo es y qué le pasa (RF-07). Queda pendiente
 // hasta que el técnico complete los datos y lo confirme.
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { registrarEquipo, rutaFicha } from '../../api/equipos.ts'
 import type { Empresa, EmpresaDelUsuario, ListaPaginada } from '../../api/tipos.ts'
 import { ErrorEnPagina } from '../../arranque/EnPagina.tsx'
@@ -16,7 +16,7 @@ import { useFormulario, type Errores, type PropsDeCampo } from '../../utilidades
 import { usePasos } from '../../utilidades/usePasos.ts'
 import { useTitulo } from '../../utilidades/useTitulo.ts'
 import { IdentificacionDelCliente, PasoFicha, PasoIdentificacion, PasoMasDatos } from './CamposDelEquipo.tsx'
-import {
+import { ALTA_DEL_CLIENTE,
   CAMPOS_FICHA,
   CAMPOS_IDENTIFICACION,
   CAMPOS_MAS_DATOS,
@@ -74,9 +74,7 @@ export function PaginaRegistrarEquipo() {
   )
 }
 
-const DEL_CLIENTE = { empresaId: '', tipo: '', marca: '', modelo: '', serial: '', queLePasa: '' }
-
-function validarDelCliente(v: typeof DEL_CLIENTE): Errores {
+function validarDelCliente(v: typeof ALTA_DEL_CLIENTE): Errores {
   const { tipo, marca, modelo } = validarDatos({ ...DATOS_VACIOS, ...v }, false)
   const problema = v.queLePasa.trim()
   return {
@@ -94,9 +92,12 @@ function validarDelCliente(v: typeof DEL_CLIENTE): Errores {
 
 function FormularioDelCliente({ empresas }: { empresas: readonly EmpresaDelUsuario[] }) {
   const navegar = useNavigate()
+  // Viene de "Registrarlo de nuevo" en un registro rechazado.
+  const copia = (useLocation().state as { copia?: typeof ALTA_DEL_CLIENTE } | null)?.copia
   const formulario = useFormulario({
-    borrador: 'alta-de-equipo',
-    inicial: { ...DEL_CLIENTE, empresaId: empresas.length === 1 ? empresas[0]!.id : '' },
+    // Con su propio borrador: la copia no se mezcla con un alta a medio escribir.
+    borrador: copia ? 'alta-de-equipo:copia' : 'alta-de-equipo',
+    inicial: { ...ALTA_DEL_CLIENTE, empresaId: empresas.length === 1 ? empresas[0]!.id : '', ...copia },
     validar: validarDelCliente,
   })
   const c = formulario.campo

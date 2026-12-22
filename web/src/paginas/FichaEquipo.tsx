@@ -32,7 +32,7 @@ import { useArchivo } from '../utilidades/useArchivo.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { BAJA_CON_SERVICIO } from './acciones/AccionesDeUnTexto.tsx'
-import { incompleto } from './acciones/datosDelEquipo.ts'
+import { copiaParaElAlta, incompleto } from './acciones/datosDelEquipo.ts'
 
 /** /equipos/:codigo: la página que abre el QR de la etiqueta. */
 export function PaginaFichaEquipo() {
@@ -208,6 +208,7 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
       </Acciones>
     )
   }
+  if (equipo.estado === 'rechazado') return <Rechazado equipo={equipo} esAdmin={esAdmin} />
   const servicio = equipo.ultimoServicio
   if (!servicio || servicio.etapa === 'entrega') {
     return esAdmin && equipo.estado === 'activo' ? (
@@ -237,6 +238,24 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
           Ver el servicio
         </a>
       </div>
+    </Acciones>
+  )
+}
+
+/** Un registro rechazado: por qué y, para el cliente, cómo seguir. */
+function Rechazado({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
+  return (
+    <Acciones titulo="Registro rechazado">
+      <p className="text-sm text-secundario">{esAdmin ? 'Motivo' : 'Motivo del técnico'}</p>
+      <p className="max-w-prose break-words whitespace-pre-line">{equipo.motivoRechazo}</p>
+      {!esAdmin && (
+        <>
+          <p className="mt-3 text-secundario">Si el equipo sigue siendo tuyo, corrige lo que haga falta y regístralo otra vez.</p>
+          <EnlaceBoton a="/equipos/nuevo" estado={{ copia: copiaParaElAlta(equipo) }} className="mt-3">
+            Registrarlo de nuevo
+          </EnlaceBoton>
+        </>
+      )}
     </Acciones>
   )
 }

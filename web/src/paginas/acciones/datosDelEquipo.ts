@@ -68,6 +68,19 @@ export const LARGO = 500
 
 const texto = (valor: string | null | undefined) => valor ?? ''
 
+/** Lo que pide el alta del cliente. */
+export const ALTA_DEL_CLIENTE = { empresaId: '', tipo: '', marca: '', modelo: '', serial: '', queLePasa: '' }
+
+/** Los datos de un registro rechazado, para volver a registrarlo sin escribir todo otra vez. */
+export const copiaParaElAlta = (equipo: Equipo): typeof ALTA_DEL_CLIENTE => ({
+  empresaId: equipo.empresaId,
+  tipo: equipo.tipo,
+  marca: equipo.marca,
+  modelo: equipo.modelo,
+  serial: texto(equipo.serial),
+  queLePasa: texto(equipo.queLePasa),
+})
+
 /** Si a un pendiente le falta algo que el técnico debe completar antes de confirmarlo. */
 export const incompleto = (equipo: Pick<Equipo, 'ficha' | 'serial' | 'codigoInterno'>) =>
   equipo.ficha === null || (!equipo.serial && !equipo.codigoInterno)

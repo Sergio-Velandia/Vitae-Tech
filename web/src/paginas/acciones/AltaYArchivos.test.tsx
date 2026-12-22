@@ -13,7 +13,7 @@ const enviado = (api: Api, ruta: string) => api.peticiones.find((p) => p.metodo 
 const empresaFicticia = { id: '0b8a1f7e-0000-4000-8000-0000000000e2', nombre: 'Taller Ficticio', tipo: 'empresa', contacto: null, activa: true }
 const empresaInactiva = { ...empresaFicticia, id: '0b8a1f7e-0000-4000-8000-0000000000e3', nombre: 'Empresa Cerrada', activa: false }
 
-function apiDelAlta(usuario: Usuario, respuesta: () => Response = () => json({ ...equipoDePrueba, codigoQr: 'VT-PRUE0009' }, 201)) {
+function apiDelAlta(usuario: Usuario, respuesta: () => Response = () => json({ ...equipoDePrueba, codigoQr: 'VT-PRUE0009' }, 201), extra: Parameters<typeof conSesion>[0] = {}) {
   return conSesion({
     'GET /api/auth/me': () => json(usuario),
     'GET /api/empresas': () => json(pagina([empresaFicticia, empresaInactiva])),
@@ -22,6 +22,7 @@ function apiDelAlta(usuario: Usuario, respuesta: () => Response = () => json({ .
     [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json(pagina([])),
     [`GET /api/equipos/${ID_EQUIPO}/interno`]: () => json(pagina([])),
     [`GET /api/equipos/${ID_EQUIPO}/foto`]: () => new Response('jpeg', { headers: { 'Content-Type': 'image/jpeg' } }),
+    ...extra,
   })
 }
 
@@ -80,6 +81,28 @@ describe('registrar equipo', { timeout: 15_000 }, () => {
       queLePasa: 'No prende desde ayer.',
     })
     expect(api.contar('GET /api/empresas')).toBe(0)
+  })
+
+  it('un registro rechazado dice por qué y se registra de nuevo con los datos copiados', async () => {
+    const rechazado = {
+      ...equipoDePrueba, empresaId: usuarioCliente.empresas[0]!.id, estado: 'rechazado' as const, ficha: null, serial: null, ultimoServicio: null,
+      queLePasa: 'No prende desde ayer.', motivoRechazo: 'El modelo no corresponde a ese equipo.',
+    }
+    const api = apiDelAlta(usuarioCliente, undefined, { [`GET /api/equipos/codigo/${rechazado.codigoQr}`]: () => json(rechazado) })
+    const { usuario, direccion } = renderizarApp(`/equipos/${rechazado.codigoQr}`)
+    const aviso = await screen.findByRole('region', { name: 'Registro rechazado' })
+    expect(within(aviso).getByText('El modelo no corresponde a ese equipo.')).toBeTruthy()
+    await usuario.click(within(aviso).getByRole('link', { name: 'Registrarlo de nuevo' }))
+
+    const modelo = (await screen.findByLabelText('Modelo')) as HTMLInputElement
+    expect(modelo.value).toBe(rechazado.modelo)
+    await usuario.clear(modelo)
+    await usuario.type(modelo, 'Modelo correcto')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar equipo' }))
+    await waitFor(() => expect(direccion()).toBe('/equipos/VT-PRUE0009'))
+    expect(enviado(api, '/api/equipos')?.cuerpo).toEqual({
+      empresaId: rechazado.empresaId, tipo: 'portatil', marca: rechazado.marca, modelo: 'Modelo correcto', serial: null, queLePasa: 'No prende desde ayer.',
+    })
   })
 
   it('un error de la API en la ficha vuelve al paso que tiene ese campo', async () => {

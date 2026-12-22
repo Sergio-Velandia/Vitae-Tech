@@ -32,14 +32,16 @@ export function Boton({ variante = 'principal', ocupado = false, textoOcupado, c
 const CLASES_BOTON = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 font-semibold'
 
 /** Un enlace a otra página con aspecto de botón: abrir un formulario, registrar una etapa. */
-export function EnlaceBoton({ a, variante = 'principal', children, className = '' }: {
+export function EnlaceBoton({ a, estado, variante = 'principal', children, className = '' }: {
   a: string
+  /** Lo que la otra página recibe sin que vaya en la dirección (location.state). */
+  estado?: unknown
   variante?: keyof typeof VARIANTES
   children: ReactNode
   className?: string
 }) {
   return (
-    <Link to={a} className={`${CLASES_BOTON} ${VARIANTES[variante]} ${className}`}>
+    <Link to={a} state={estado} className={`${CLASES_BOTON} ${VARIANTES[variante]} ${className}`}>
       {children}
     </Link>
   )
