@@ -9,7 +9,7 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 ## [0.4.0] - 2026-12-21
 
 Fase 4 de 8: vistas y PDF. Reúne lo de `0.4.0-beta.1` y lo que faltaba: las correcciones y la administración en la app, el
-panel del técnico y las pruebas de punta a punta. Trae una migración nueva, que en Development se aplica al arrancar.
+panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, que en Development se aplican al arrancar.
 
 ### Cambios incompatibles
 
