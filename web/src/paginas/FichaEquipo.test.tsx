@@ -116,6 +116,16 @@ describe('ficha del equipo', () => {
     expect(api.peticiones.some((p) => p.ruta.endsWith('/etiqueta') || p.ruta.endsWith('/foto'))).toBe(false)
   })
 
+  it.each([
+    ['pendiente', false],
+    ['rechazado', false],
+    ['de_baja', true],
+  ] as const)('con el equipo en %s, el botón del PDF se ve: %s', async (estado, seVe) => {
+    apiDeLaFicha({ [RUTA_EQUIPO]: () => json({ ...equipoDePrueba, estado, tieneFoto: false }) })
+    await abrirFicha()
+    expect(screen.queryByRole('button', { name: 'Descargar historial en PDF' }) !== null).toBe(seVe)
+  })
+
   it('un código que no existe o de otra empresa (404) dice que no se encontró, sin distinguir', async () => {
     conSesion({ 'GET /api/equipos/codigo/VT-AJEN0001': () => json({ title: 'Equipo no encontrado', status: 404 }, 404) })
     renderizarApp('/equipos/VT-AJEN0001')

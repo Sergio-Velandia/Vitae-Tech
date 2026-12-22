@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
 
@@ -34,9 +35,11 @@ public sealed class InformesController(
     /// <param name="ct">Cancelación.</param>
     /// <response code="200">El PDF, como descarga (historial-VT-XXXXXXXX.pdf).</response>
     /// <response code="404">El equipo no existe o no es visible para el usuario.</response>
+    /// <response code="409">El equipo está pendiente de revisión o se rechazó: sus datos no están confirmados.</response>
     [HttpGet("equipos/{id:guid}/historial.pdf")]
     [ProducesResponseType<FileContentResult>(StatusCodes.Status200OK, "application/pdf")]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Historial(Guid id, CancellationToken ct)
     {
         var equipo = await EquiposController.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == id)).SingleOrDefaultAsync(ct);
@@ -44,6 +47,13 @@ public sealed class InformesController(
         {
             return Problem(title: "Equipo no encontrado", detail: "No existe un equipo con ese id o no tienes acceso a él.",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (equipo.Estado is EstadoEquipo.Pendiente or EstadoEquipo.Rechazado)
+        {
+            return Problem(title: "El equipo no está confirmado",
+                detail: "El historial en PDF se genera cuando el técnico confirma el equipo: antes, nadie ha comprobado sus datos.",
+                statusCode: StatusCodes.Status409Conflict);
         }
 
         var eventos = await lector.LineaDeVidaAsync(id, ct);

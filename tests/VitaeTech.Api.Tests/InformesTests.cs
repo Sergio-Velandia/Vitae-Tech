@@ -86,6 +86,19 @@ public class InformesTests(ApiFixture api)
         Assert.Equal(($"Historial del equipo {e.Equipo.CodigoQr}", "Vitae Tech"), (Pdf.Metadatos(pdf).Titulo, Pdf.Metadatos(pdf).Autor));
     }
 
+    [Theory]
+    [InlineData(EstadoEquipo.Pendiente, HttpStatusCode.Conflict)]
+    [InlineData(EstadoEquipo.Rechazado, HttpStatusCode.Conflict)]
+    [InlineData(EstadoEquipo.Activo, HttpStatusCode.OK)]
+    [InlineData(EstadoEquipo.DeBaja, HttpStatusCode.OK)]
+    public async Task Un_equipo_sin_confirmar_no_tiene_pdf_y_uno_de_baja_lo_conserva(EstadoEquipo estado, HttpStatusCode esperado)
+    {
+        var equipo = await api.Datos.CrearEquipoAsync(await api.Datos.CrearEmpresaAsync(), estado);
+        var http = await api.ClienteComoAsync(api.Datos.Admin);
+
+        Assert.Equal(esperado, (await http.GetAsync($"/api/equipos/{equipo.Id}/historial.pdf")).StatusCode);
+    }
+
     [Fact]
     public void El_detector_encuentra_un_centinela_dentro_de_un_pdf()
     {

@@ -82,7 +82,8 @@ function Ficha({ equipo }: { equipo: Equipo }) {
             <EtiquetaEstado estado={equipo.estado} />
           </p>
         </div>
-        <BotonPdf equipo={equipo} principal={!esAdmin} />
+        {/* Un equipo sin confirmar no tiene PDF: nadie ha comprobado sus datos. */}
+        {(equipo.estado === 'activo' || equipo.estado === 'de_baja') && <BotonPdf equipo={equipo} principal={!esAdmin} />}
       </header>
 
       {aviso && (
