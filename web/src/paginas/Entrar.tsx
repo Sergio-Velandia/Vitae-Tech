@@ -169,7 +169,7 @@ export function PaginaEntrar() {
         </form>
 
         <p className="mt-10 text-sm text-secundario">
-          ¿Todavía no tienes contraseña? Pídele al técnico un enlace de invitación.
+          ¿Olvidaste tu contraseña o todavía no tienes una? Pídele al técnico un enlace para crearla.
         </p>
       </div>
       {/* La etiqueta (capa A) no comparte pantalla con el recuadro del sistema (capa C). */}

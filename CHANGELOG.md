@@ -68,6 +68,7 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 
 ### Cambiado
 
+- El inicio de sesión dice qué hacer si se olvidó la contraseña: pedirle otro enlace al técnico.
 - Un registro rechazado muestra arriba el motivo del técnico y un botón para registrar el equipo de nuevo con los datos
   copiados.
 - El cliente registra un equipo en una sola página: tipo, marca, modelo, serial si lo encuentra y qué le pasa. El técnico
