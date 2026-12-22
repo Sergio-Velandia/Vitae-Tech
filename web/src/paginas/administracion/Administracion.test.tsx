@@ -134,7 +134,7 @@ describe('empresas', () => {
     const { usuario, direccion } = renderizarApp('/administracion/empresas/em-2')
     await usuario.click(await screen.findByRole('link', { name: 'Desactivar empresa' }))
     expect(await screen.findByText('No se borra nada: sus equipos, su historial y sus clientes se conservan.')).toBeTruthy()
-    await usuario.click(screen.getByRole('button', { name: 'Desactivar Taller Ficticio' }))
+    await usuario.click(screen.getByRole('button', { name: 'Desactivar empresa' }))
 
     await waitFor(() => expect(direccion()).toBe('/administracion/empresas/em-2'))
     expect(api.contar('DELETE /api/empresas/em-2')).toBe(1)

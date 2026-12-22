@@ -113,12 +113,3 @@ export function ErrorDeRuta() {
   if (isRouteErrorResponse(error) && error.status === 404) return <PantallaNoEncontrada />
   return <PantallaErrorSistema />
 }
-
-/** Estado vacío dentro de una página: qué es, por qué está vacío y cómo empezar. */
-export function EstadoVacio({ titulo, children, accion }: { titulo: string; children: ReactNode; accion?: ReactNode }) {
-  return (
-    <RecuadroArranque titulo={titulo} nivel={2} rol="status" acciones={accion}>
-      {children}
-    </RecuadroArranque>
-  )
-}

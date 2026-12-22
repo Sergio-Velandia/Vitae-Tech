@@ -136,7 +136,7 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 | Capa | Es dueña de | Nunca aparece en |
 |---|---|---|
 | **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
-| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, estados vacíos, errores del sistema (500, sin conexión). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, errores de validación, documentos impresos. |
+| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
 | **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
 | **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 

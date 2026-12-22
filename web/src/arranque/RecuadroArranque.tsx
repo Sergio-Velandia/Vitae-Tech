@@ -1,6 +1,6 @@
-// La voz del sistema (capa C de CLAUDE.md): un recuadro azul de arranque con VT323. Solo para la carga, los estados
-// vacíos y los errores del sistema (servidor caído, sin conexión, página que no existe). Nunca en fichas,
-// formularios, tablas ni errores de validación: esos van en la base.
+// La voz del sistema (capa C de CLAUDE.md): un recuadro azul de arranque con VT323. Solo para la carga y los
+// errores del sistema (servidor caído, sin conexión, página que no existe). Nunca en fichas, formularios, tablas, listas
+// vacías ni errores de validación: esos van en la base.
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
@@ -10,7 +10,7 @@ interface PropsRecuadro {
   acciones?: ReactNode
   /** h1 cuando el recuadro es toda la pantalla; h2 cuando acompaña a otra página. */
   nivel?: 1 | 2
-  /** status para lo que informa (carga, vacío); alert para un error que aparece mientras la persona hace algo. */
+  /** status para lo que informa (carga); alert para un error que aparece mientras la persona hace algo. */
   rol?: 'status' | 'alert'
 }
 

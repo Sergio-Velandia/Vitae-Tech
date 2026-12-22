@@ -3,10 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { rutaLista, TAMANO_LISTA } from '../api/equipos.ts'
 import type { Atencion, Equipo, ListaPaginada } from '../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
-import { EstadoVacio } from '../arranque/Pantallas.tsx'
-import { EnlaceArranque } from '../arranque/RecuadroArranque.tsx'
 import { BuscadorEquipos } from '../componentes/BuscadorEquipos.tsx'
 import { EnlaceBoton } from '../componentes/Boton.tsx'
+import { EstadoVacio } from '../componentes/EstadoVacio.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { TarjetaEquipo } from '../componentes/TarjetaEquipo.tsx'
 import { useUsuario } from '../sesion/contexto.ts'
@@ -151,7 +150,7 @@ function Resultados({ lista, filtro, esAdmin, pagina, variasEmpresas }: PropsRes
 
   if (lista.total === 0 && buscar) {
     return (
-      <EstadoVacio titulo="Ningún equipo coincide" accion={<EnlaceArranque a={rutaDePagina({ ...filtro, buscar: '' })}>Quitar la búsqueda</EnlaceArranque>}>
+      <EstadoVacio titulo="Ningún equipo coincide" accion={<EnlaceBoton variante="secundario" a={rutaDePagina({ ...filtro, buscar: '' })}>Quitar la búsqueda</EnlaceBoton>}>
         <p>
           No hay equipos con <span translate="no">“{buscar}”</span>
           {esAdmin ? ' en sus datos.' : ' en su código.'}
@@ -175,7 +174,7 @@ function Resultados({ lista, filtro, esAdmin, pagina, variasEmpresas }: PropsRes
     return (
       <EstadoVacio
         titulo="Esta página está vacía"
-        accion={<EnlaceArranque a={rutaDePagina(filtro)}>Ir a la primera página</EnlaceArranque>}
+        accion={<EnlaceBoton variante="secundario" a={rutaDePagina(filtro)}>Ir a la primera página</EnlaceBoton>}
       >
         <p>La lista tiene {totalPaginas === 1 ? 'una página' : `${totalPaginas} páginas`}.</p>
       </EstadoVacio>
