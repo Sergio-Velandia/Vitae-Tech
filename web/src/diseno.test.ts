@@ -33,6 +33,12 @@ describe('reglas de diseño', () => {
     expect(buscar(/\b(?:font-arranque|bg-bios|text-bios|border-bios|outline-bios)/, fueraDeArranque)).toEqual([])
   })
 
+  it('la placa plateada (capa A) solo va en las tarjetas de las listas', () => {
+    expect(buscar(/className=[^>]*\bplaca\b/, (ruta) => ruta !== './componentes/TarjetaEquipo.tsx')).toEqual([])
+    expect(buscar(/className="placa /)).toHaveLength(1)
+    expect(estilos).not.toMatch(/\.placa:(?:hover|focus|active)/)
+  })
+
   it('el rojo del consecutivo es solo del papel: la aplicación no lo tiene', () => {
     expect(estilos.toLowerCase()).not.toContain('b3261e')
     expect(estilos).not.toMatch(/rojo/i)

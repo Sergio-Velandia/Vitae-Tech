@@ -30,7 +30,8 @@ export function TarjetaEquipo({ equipo, conEmpresa }: { equipo: Equipo; conEmpre
       className="flex h-full flex-col gap-1 rounded-md border border-borde/50 bg-panel p-4 hover:border-texto"
     >
       <span className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-sm" translate="no">
+        {/* La placa de la etiqueta pegada en el equipo. Solo en las listas: en la ficha ya está la etiqueta completa. */}
+        <span className="placa font-mono text-sm" translate="no">
           {equipo.codigoQr}
         </span>
         <EtiquetaEstado estado={equipo.estado} />
