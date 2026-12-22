@@ -10,17 +10,18 @@ import { Boton, EnlaceBoton } from '../componentes/Boton.tsx'
 import { ImagenProtegida } from '../componentes/ImagenProtegida.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { LineaDeVida } from '../componentes/LineaDeVida.tsx'
+import { RecorridoServicio } from '../componentes/RecorridoServicio.tsx'
 import { EtiquetaEstado } from '../componentes/TarjetaEquipo.tsx'
 import { useUsuario } from '../sesion/contexto.ts'
 import {
   anclaDeServicio,
   ETAPA_PARA_EL_CLIENTE,
   conServicioAbierto,
+  cuantoLleva,
   dia,
   fecha,
   NOMBRE_ALMACENAMIENTO,
   NOMBRE_ESTADO_FISICO,
-  NOMBRE_ETAPA,
   NOMBRE_TIPO_EQUIPO,
   numeroOrden,
   SIGUIENTE_ETAPA,
@@ -223,10 +224,10 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
   const siguiente = SIGUIENTE_ETAPA[servicio.etapa]
   return (
     <Acciones titulo={`Servicio N.º ${numeroOrden(servicio.numeroOrden)} en curso`}>
-      {!esAdmin && <p>{ETAPA_PARA_EL_CLIENTE[servicio.etapa]}</p>}
-      <p className="text-secundario">
-        Va en la etapa {NOMBRE_ETAPA[servicio.etapa]}. Ingresó el {fecha(servicio.fecha)}.
-      </p>
+      <RecorridoServicio etapa={servicio.etapa} className="mt-3 mb-3 max-w-md" />
+      {/* El cliente lee qué significa la etapa; los días que lleva son para organizar el trabajo del técnico. */}
+      {esAdmin ? <p>{cuantoLleva(servicio.fecha)}.</p> : <p>{ETAPA_PARA_EL_CLIENTE[servicio.etapa]}</p>}
+      <p className="text-secundario">Ingresó el {fecha(servicio.fecha)}.</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         {esAdmin && siguiente && <EnlaceBoton a={`${rutaFicha(equipo)}/servicio/etapa`}>{siguiente.boton}</EnlaceBoton>}
         {esAdmin && (

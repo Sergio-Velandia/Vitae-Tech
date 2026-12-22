@@ -40,5 +40,6 @@ test('la clienta registra sin serial ni ficha, y el técnico los completa al con
 
   await laura.reload()
   await expect(laura.getByText('Procesador de prueba').first()).toBeAttached()
+  await laura.getByRole('button', { name: 'Confirmación' }).click()
   await expect(laura.getByText(/completó la ficha técnica y activó el equipo/)).toBeVisible()
 })

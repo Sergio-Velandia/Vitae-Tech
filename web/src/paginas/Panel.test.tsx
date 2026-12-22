@@ -28,7 +28,8 @@ describe('panel del técnico', () => {
     const revisar = within(await screen.findByRole('region', { name: 'Por revisar (1)' }))
     expect(revisar.getByRole('link', { name: /VT-PEND0001/ }).getAttribute('href')).toBe('/equipos/VT-PEND0001')
     const curso = within(await screen.findByRole('region', { name: 'Servicios en curso (1)' }))
-    expect(curso.getByText('En Diagnóstico. Ingresó el 18 de diciembre de 2026.')).toBeTruthy()
+    expect(curso.getByText('Etapa 2 de 4, Diagnóstico.')).toBeTruthy()
+    expect(curso.getByText(/^(Lleva \d+ días?|Ingresó hoy)\.$/)).toBeTruthy()
     expect(curso.getByRole('link', { name: 'Registrar tratamiento de VT-CURS0001' }).getAttribute('href')).toBe(
       '/equipos/VT-CURS0001/servicio/etapa',
     )

@@ -30,7 +30,7 @@ describe('enlaces para corregir', () => {
     const { usuario } = renderizarApp(FICHA)
     expect((await screen.findByRole('link', { name: 'Corregir datos del equipo' })).getAttribute('href')).toBe(`${FICHA}/corregir`)
     await screen.findByText('5 eventos, del más reciente al más antiguo.')
-    await usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
+    await usuario.click(screen.getByRole('button', { name: 'Servicio N.º 000001' }))
     const entregado = screen.getByRole('list', { name: 'Etapas del servicio N.º 000001' })
     expect(within(entregado).getAllByRole('link').map((a) => a.textContent)).toEqual([
       'Corregir Ingreso', 'Corregir Diagnóstico', 'Corregir Tratamiento', 'Corregir Entrega',
@@ -40,15 +40,17 @@ describe('enlaces para corregir', () => {
     )
     // Del servicio en curso solo se corrigen las etapas ya registradas: Ingreso y Diagnóstico.
     const enCurso = screen.getByRole('list', { name: 'Etapas del servicio N.º 000002' })
-    await usuario.click(within(enCurso).getByRole('button', { name: /^Ingreso/ }))
     expect(within(enCurso).getAllByRole('link').map((a) => a.textContent)).toEqual(['Corregir Ingreso', 'Corregir Diagnóstico'])
+    await usuario.click(screen.getByRole('button', { name: 'Cambio de componente' }))
     expect(screen.getByRole('link', { name: 'Corregir este cambio' }).getAttribute('href')).toBe(`${FICHA}/cambios/e3/corregir`)
 
     document.body.innerHTML = ''
     apiConCorreccion({}, usuarioCliente)
     const cliente = renderizarApp(FICHA)
     await screen.findByText('5 eventos, del más reciente al más antiguo.')
-    await cliente.usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
+    for (const evento of ['Servicio N.º 000001', 'Cambio de componente', 'Corrección']) {
+      await cliente.usuario.click(screen.getByRole('button', { name: evento }))
+    }
     expect(screen.queryByRole('link', { name: /Corregir/ })).toBeNull()
   })
 

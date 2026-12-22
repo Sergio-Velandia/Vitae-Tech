@@ -29,10 +29,34 @@ export function fecha(iso: string): string {
   return `${local.getUTCDate()} de ${MESES[local.getUTCMonth()]} de ${local.getUTCFullYear()}`
 }
 
+/** "20 de noviembre" */
+export const diaYMes = (iso: string) => fecha(iso).replace(/ de \d+$/, '')
+
 /** "20 de noviembre de 2026, 13:38" */
 export function fechaHora(iso: string): string {
   const local = enColombia(iso)
   return `${fecha(iso)}, ${dosCifras(local.getUTCHours())}:${dosCifras(local.getUTCMinutes())}`
+}
+
+/** El día con dos cifras, el mes (de 0 a 11) y el año, en Colombia. */
+export function partesDeFecha(iso: string) {
+  const local = enColombia(iso)
+  return { dia: dosCifras(local.getUTCDate()), mes: local.getUTCMonth(), anio: local.getUTCFullYear() }
+}
+
+/** "dic 2026" */
+export function mesCorto(iso: string): string {
+  const { mes, anio } = partesDeFecha(iso)
+  return `${MESES[mes]!.slice(0, 3)} ${anio}`
+}
+
+/** Cuánto lleva abierto un servicio, en días del calendario de Colombia: "Lleva 2 días". */
+export function cuantoLleva(desde: string, ahora = Date.now()): string {
+  const DIA_MS = 24 * 3_600_000
+  const numeroDeDia = (ms: number) => Math.floor((ms + DESFASE_COLOMBIA_MS) / DIA_MS)
+  const dias = Math.max(0, numeroDeDia(ahora) - numeroDeDia(Date.parse(desde)))
+  if (dias === 0) return 'Ingresó hoy'
+  return dias === 1 ? 'Lleva 1 día' : `Lleva ${dias} días`
 }
 
 /** Un día sin hora ("2026-03-15"), como la fecha de compra. */

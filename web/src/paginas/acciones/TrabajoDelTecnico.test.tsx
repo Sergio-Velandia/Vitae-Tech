@@ -33,14 +33,19 @@ async function abrirFicha() {
 describe('acciones en la ficha', () => {
   it('el técnico ve la etapa siguiente del servicio en curso, la evidencia, la foto y la orden', async () => {
     apiDelEquipo({ usuario: usuarioAdmin })
-    await abrirFicha()
+    const { usuario } = await abrirFicha()
 
     const acciones = await screen.findByRole('region', { name: 'Servicio N.º 000002 en curso' })
-    expect(within(acciones).getByText('Va en la etapa Diagnóstico. Ingresó el 18 de diciembre de 2026.')).toBeTruthy()
+    expect(within(acciones).getByText('Etapa 2 de 4, Diagnóstico.')).toBeTruthy()
+    expect(within(acciones).getByText(/^(Lleva \d+ días?|Ingresó hoy)\.$/)).toBeTruthy()
+    expect(within(acciones).getByText('Ingresó el 18 de diciembre de 2026.')).toBeTruthy()
     // La frase que explica la etapa es para el cliente.
     expect(within(acciones).queryByText(/Falta repararla/)).toBeNull()
     expect(within(acciones).getByRole('link', { name: 'Registrar tratamiento' }).getAttribute('href')).toBe(`${FICHA}/servicio/etapa`)
     expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe(`${FICHA}/foto`)
+    // La orden de un servicio ya entregado, en su detalle.
+    expect(screen.getAllByRole('button', { name: 'Imprimir orden' })).toHaveLength(1)
+    await usuario.click(screen.getByRole('button', { name: 'Servicio N.º 000001' }))
     expect(screen.getAllByRole('button', { name: 'Imprimir orden' })).toHaveLength(2)
     // Agregar evidencia va arriba, junto a la etapa siguiente, y solo ahí.
     const evidencia = within(acciones).getByRole('link', { name: 'Agregar evidencia' })
@@ -87,9 +92,12 @@ describe('acciones en la ficha', () => {
 
   it('el cliente solo imprime la orden: ninguna acción del técnico, ni la baja con un servicio abierto', async () => {
     const api = apiDelEquipo({ usuario: usuarioCliente })
-    await abrirFicha()
+    const { usuario } = await abrirFicha()
+    await usuario.click(screen.getByRole('button', { name: 'Servicio N.º 000001' }))
 
     expect(screen.getAllByRole('button', { name: 'Imprimir orden' })).toHaveLength(2)
+    // Los días que lleva el servicio son del técnico.
+    expect(document.body.textContent).not.toMatch(/Lleva \d|Ingresó hoy/)
     expect(screen.queryByRole('link', { name: 'Dar de baja el equipo' })).toBeNull()
     expect(screen.getByText(/El técnico está trabajando en este equipo. Habla con él/)).toBeTruthy()
     for (const nombre of [/Registrar/, /Abrir servicio/, /Confirmar/, /foto/i, /evidencia/i, /parte interna/i]) {
@@ -98,6 +106,7 @@ describe('acciones en la ficha', () => {
     expect(screen.queryByText('¿Qué copias?')).toBeNull()
     // También ve arriba el servicio en curso, con el enlace a su lugar en la línea de vida.
     const enCurso = screen.getByRole('region', { name: 'Servicio N.º 000002 en curso' })
+    expect(within(enCurso).getByText('Etapa 2 de 4, Diagnóstico.')).toBeTruthy()
     expect(within(enCurso).getByText('El técnico ya encontró la falla. Falta repararla.')).toBeTruthy()
     const destino = within(enCurso).getByRole('link', { name: 'Ver el servicio' }).getAttribute('href')!
     expect(document.querySelector(destino)?.textContent).toContain('La batería dura menos de una hora.')

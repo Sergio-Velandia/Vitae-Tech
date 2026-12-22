@@ -160,6 +160,10 @@ async function revisarPaginas(p, rutas) {
   for (const ruta of rutas) {
     await p.goto(ruta)
     await esperarContenido(p)
+    // La línea de vida con todos los eventos abiertos: cerrados, su contenido no se revisaría.
+    const cerrados = p.locator('article button[aria-expanded="false"]')
+    while ((await cerrados.count()) > 0) await cerrados.first().click()
+    await p.waitForLoadState('networkidle')
     for (const tema of ['oscuro', 'claro']) {
       await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema)
       for (const ancho of [375, 1280]) {
@@ -190,6 +194,24 @@ test('con la API caída, el recuadro del sistema cumple AA y tiene su letra', as
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.fonts.check('24px VT323'))).toBe(true)
   expect(await revisarTodo(page)).toEqual([])
+})
+
+test('el recorrido del servicio cabe en un celular sin que sus palabras se toquen, y solo el técnico ve cuántos días lleva', async ({ browser }) => {
+  for (const [quien, ruta] of [['tecnico', '/panel'], ['tecnico', FICHA], ['laura', FICHA]]) {
+    const { pagina } = await sesionDe(browser, quien)
+    await pagina.setViewportSize({ width: 375, height: 800 })
+    await pagina.goto(ruta)
+    await esperarContenido(pagina)
+    await expect(pagina.getByText(/^Etapa \d de 4, /).first()).toBeAttached()
+    const separaciones = await pagina.evaluate(() =>
+      [...document.querySelectorAll('[data-recorrido]')].flatMap((recorrido) => {
+        const palabras = [...recorrido.querySelectorAll('span')].map((p) => p.getBoundingClientRect())
+        return [...palabras.slice(1).map((p, i) => p.left - palabras[i].right), recorrido.getBoundingClientRect().right - palabras.at(-1).right]
+      }))
+    expect(separaciones.length).toBeGreaterThanOrEqual(4)
+    expect(Math.min(...separaciones)).toBeGreaterThanOrEqual(4)
+    await expect(pagina.getByText(/Lleva \d+ día|Ingresó hoy/)).toHaveCount(quien === 'laura' ? 0 : separaciones.length / 4)
+  }
 })
 
 test('axe-core encuentra un error si lo hay', async ({ page }) => {

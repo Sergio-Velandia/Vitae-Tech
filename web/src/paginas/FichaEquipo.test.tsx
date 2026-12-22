@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Usuario } from '../api/tipos.ts'
+import type { EventoHistorial, Usuario } from '../api/tipos.ts'
 import { archivo, conSesion, json, usuarioAdmin, usuarioCliente, type PeticionSimulada } from '../pruebas/apiSimulada.ts'
 import {
   equipoDePrueba,
@@ -136,9 +136,10 @@ describe('ficha del equipo', () => {
       'GET /api/auth/me': () => json(usuarioAdmin),
       [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json({ elementos: [movida], pagina: 1, tamano: 100, total: 1 }),
     })
-    renderizarApp(`/equipos/${equipoDePrueba.codigoQr}`)
+    const { usuario } = renderizarApp(`/equipos/${equipoDePrueba.codigoQr}`)
 
-    const evento = within((await screen.findByRole('heading', { name: titulo })).closest('article')!)
+    await usuario.click(await screen.findByRole('button', { name: titulo }))
+    const evento = within(screen.getByRole('article', { name: titulo }))
     expect(evento.getByRole('link', { name: 'VT-OTRO0001' }).getAttribute('href')).toBe('/equipos/VT-OTRO0001')
     expect(evento.getByText(pieza)).toBeTruthy()
     expect(evento.queryByText(ajena)).toBeNull()
@@ -181,6 +182,56 @@ describe('ficha del equipo', () => {
       expect(within(linea).getByText('20 de noviembre de 2026, 13:38')).toBeTruthy()
     })
 
+    it('el mes solo se escribe cuando cambia, y la fecha completa sigue para los lectores de pantalla', async () => {
+      const deOtroAnio = { ...historialDePrueba.at(-1)!, id: 'viejo', fecha: '2025-11-20T18:38:00+00:00' }
+      apiDeLaFicha({ [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json(pagina([...historialDePrueba, deOtroAnio])) })
+      renderizarApp(`/equipos/${equipoDePrueba.codigoQr}`)
+      await screen.findByText('6 eventos, del más reciente al más antiguo.')
+      const fechas = screen.getAllByRole('article').map((a) => a.querySelector('time')!)
+      expect(fechas.map((f) => f.querySelector('[aria-hidden]')?.textContent)).toEqual([
+        '18dic 2026', '03', '01', '30nov 2026', '20', '20nov 2025',
+      ])
+      expect(fechas[1]!.querySelector('.sr-only')?.textContent).toBe('3 de diciembre de 2026, 13:38')
+      expect(fechas[1]!.getAttribute('dateTime')).toBe('2026-12-03T18:38:00+00:00')
+    })
+
+    it('cada tipo de evento tiene su icono, su título y un resumen; el detalle se abre al tocarlo', async () => {
+      const [servicio, correccion, cambio, , alta] = historialDePrueba as [EventoHistorial, EventoHistorial, EventoHistorial, EventoHistorial, EventoHistorial]
+      const foto = {
+        ...correccion,
+        id: 'foto',
+        correccion: { ...correccion.correccion!, objetivo: 'equipo' as const, versionAnterior: { ficha: { fotoAdjuntoId: null } }, versionNueva: { ficha: { fotoAdjuntoId: 'f' } } },
+      }
+      const eventos = [
+        { ...alta, id: 'baja', tipo: 'baja' as const, motivo: 'Se reemplazó.' }, foto, servicio, correccion, cambio,
+        { ...alta, id: 'conf', tipo: 'confirmacion' as const }, { ...alta, id: 'rech', tipo: 'rechazo' as const, motivo: 'Está repetido.' },
+        { ...alta, rolAutor: 'cliente' as const },
+      ]
+      apiDeLaFicha({ [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json(pagina(eventos)) })
+      const { usuario } = renderizarApp(`/equipos/${equipoDePrueba.codigoQr}`)
+      await screen.findByText('8 eventos, del más reciente al más antiguo.')
+
+      const articulos = screen.getAllByRole('article')
+      expect(articulos.map((a) => [a.querySelector('h3')?.textContent, a.querySelector('h3 + p')?.textContent])).toEqual([
+        ['Baja', 'Se reemplazó.'],
+        ['Foto agregada', 'El diagnóstico tenía un error de digitación.'],
+        ['Servicio N.º 000002', 'En curso, en Diagnóstico'],
+        ['Corrección', 'Un evento anterior'],
+        ['Cambio de componente', 'Memoria RAM: 8 GB pasó a 16 GB'],
+        ['Confirmación', 'El técnico activó el equipo'],
+        ['Rechazo', 'Está repetido.'],
+        ['Alta', 'Lo registró el cliente'],
+      ])
+      const iconos = articulos.map((a) => a.querySelector('time + span svg')!.innerHTML)
+      expect(new Set(iconos).size).toBe(8)
+      // Solo el servicio en curso empieza abierto.
+      const botones = articulos.map((a) => a.querySelector('h3 button')!)
+      expect(botones.map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'true', 'false', 'false', 'false', 'false', 'false'])
+      expect(within(articulos[4]!).queryByText('Ficha actualizada')).toBeNull()
+      await usuario.click(botones[4]!)
+      expect(within(articulos[4]!).getByText('Ficha actualizada')).toBeTruthy()
+    })
+
     it('solo el servicio en curso despliega sus etapas', async () => {
       apiDeLaFicha()
       await abrirFicha()
@@ -188,33 +239,29 @@ describe('ficha del equipo', () => {
       const enCurso = screen.getByRole('list', { name: 'Etapas del servicio N.º 000002' })
       const etapas = within(enCurso).getAllByRole('listitem')
       expect(etapas.map((e) => e.querySelector('h4')?.textContent)).toEqual([
-        'Ingreso18 de diciembre de 2026, 13:38',
-        'Diagnóstico, etapa actual19 de diciembre de 2026, 13:38',
-        'TratamientoPendiente',
-        'EntregaPendiente',
+        'Ingreso',
+        'Diagnóstico',
       ])
-      // La actual va abierta; el Ingreso no tiene nada más que mostrarle al cliente.
-      expect(within(enCurso).getAllByRole('button').map((b) => b.getAttribute('aria-expanded'))).toEqual(['true'])
+      expect(within(etapas[0]!).getByText('18 de diciembre de 2026, 13:38')).toBeTruthy()
       expect(within(etapas[1]!).getByText('Reemplazar la batería.')).toBeTruthy()
-      expect(etapas[1]?.getAttribute('aria-current')).toBe('step')
-      expect(within(etapas[2]!).getByText('Pendiente')).toBeTruthy()
-      expect(screen.getByText('En curso, en la etapa Diagnóstico.')).toBeTruthy()
+      // Lo que falta se ve arriba, en el recorrido.
+      expect(screen.getByText('Etapa 2 de 4, Diagnóstico.')).toBeTruthy()
+      expect(screen.getByText('En curso, en Diagnóstico')).toBeTruthy()
 
       // El entregado queda plegado.
       expect(screen.queryByRole('list', { name: 'Etapas del servicio N.º 000001' })).toBeNull()
-      expect(screen.getByText('Entregado el 2 de diciembre de 2026, 13:38.')).toBeTruthy()
+      expect(screen.getByText('Entregado el 2 de diciembre')).toBeTruthy()
     })
 
     it('un servicio entregado muestra sus etapas y evidencias si se piden', async () => {
       apiDeLaFicha()
       const { usuario } = await abrirFicha()
 
-      const boton = screen.getByRole('button', { name: 'Ver etapas y evidencias' })
+      const boton = screen.getByRole('button', { name: 'Servicio N.º 000001' })
       expect(boton.getAttribute('aria-expanded')).toBe('false')
       await usuario.click(boton)
 
       expect(boton.getAttribute('aria-expanded')).toBe('true')
-      expect(boton.textContent).toBe('Ocultar etapas y evidencias')
       const etapas = screen.getByRole('list', { name: 'Etapas del servicio N.º 000001' })
       expect(within(etapas).getByText('Se instaló un módulo de RAM.')).toBeTruthy()
       expect(within(etapas).getByText(/Se corrigió después/)).toBeTruthy()
@@ -224,10 +271,12 @@ describe('ficha del equipo', () => {
 
     it('una corrección dice qué corrige, su motivo y cómo estaba y cómo quedó', async () => {
       apiDeLaFicha()
-      await abrirFicha()
+      const { usuario } = await abrirFicha()
+      await usuario.click(screen.getByRole('button', { name: 'Corrección' }))
 
       const correccion = screen.getByRole('article', { name: 'Corrección' })
-      expect(within(correccion).getByText('Corrige el servicio N.º 000001, etapa Diagnóstico.')).toBeTruthy()
+      expect(within(correccion).getByText('Diagnóstico del N.º 000001')).toBeTruthy()
+      expect(within(correccion).getByText('Diagnóstico del servicio N.º 000001')).toBeTruthy()
       expect(within(correccion).getByText('El diagnóstico tenía un error de digitación.')).toBeTruthy()
       // Solo el campo que cambió; la solución propuesta quedó igual.
       expect(within(correccion).getAllByRole('term').map((t) => t.textContent)).toEqual(['Diagnóstico'])
@@ -244,7 +293,8 @@ describe('ficha del equipo', () => {
         [`GET /api/equipos/${ID_EQUIPO}/historial`]: () =>
           json(pagina(historialDePrueba.map((e) => (e.tipo === 'alta' ? { ...e, rolAutor: 'cliente' as const } : e)))),
       })
-      await abrirFicha()
+      const { usuario } = await abrirFicha()
+      for (const evento of ['Alta', 'Cambio de componente']) await usuario.click(screen.getByRole('button', { name: evento }))
       expect(within(screen.getByRole('article', { name: 'Alta' })).getByText(/Lo registró el cliente\./)).toBeTruthy()
       expect(screen.queryByText(/Lo registró el técnico/)).toBeNull()
     })
@@ -297,7 +347,7 @@ describe('ficha del equipo', () => {
     it('una imagen se ve con el token y una URL blob: solo cuando se pide', async () => {
       const api = apiDeLaFicha()
       const { usuario } = await abrirFicha()
-      await usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
+      await usuario.click(screen.getByRole('button', { name: 'Servicio N.º 000001' }))
       expect(api.peticiones.some((p) => p.ruta.startsWith('/api/evidencias/'))).toBe(false)
 
       await usuario.click(screen.getByRole('button', { name: 'Ver imagen' }))
@@ -311,7 +361,7 @@ describe('ficha del equipo', () => {
       const descargas = interceptarDescargas()
       const api = apiDeLaFicha()
       const { usuario } = await abrirFicha()
-      await usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
+      await usuario.click(screen.getByRole('button', { name: 'Servicio N.º 000001' }))
 
       const pdf = screen.getByText('Prueba de memoria').closest('li')!
       await usuario.click(within(pdf).getByRole('button', { name: 'Descargar' }))
@@ -392,7 +442,9 @@ describe('ficha del equipo', () => {
 
     async function abrirTodo() {
       const { usuario } = await abrirFicha()
-      await usuario.click(screen.getByRole('button', { name: 'Ver etapas y evidencias' }))
+      for (const evento of ['Servicio N.º 000001', 'Corrección', 'Cambio de componente', 'Alta']) {
+        await usuario.click(screen.getByRole('button', { name: evento }))
+      }
       await screen.findByRole('img', { name: /Foto del equipo/ })
     }
 

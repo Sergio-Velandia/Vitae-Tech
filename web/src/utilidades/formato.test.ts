@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dia, fecha, fechaHora, nombreCampo, numeroOrden, tamanoArchivo, valorCampo } from './formato.ts'
+import { cuantoLleva, dia, fecha, fechaHora, nombreCampo, numeroOrden, tamanoArchivo, valorCampo } from './formato.ts'
 
 describe('formatos (iguales a los del PDF)', () => {
   it('las fechas van en hora de Colombia (UTC−5), sin importar la zona del celular', () => {
@@ -7,6 +7,16 @@ describe('formatos (iguales a los del PDF)', () => {
     // A las 3 de la mañana en UTC todavía es el día anterior en Colombia.
     expect(fecha('2026-01-01T03:00:00Z')).toBe('31 de diciembre de 2025')
     expect(dia('2025-03-15')).toBe('15 de marzo de 2025')
+  })
+
+  it('los días que lleva un servicio son días del calendario en Colombia, no periodos de 24 horas', () => {
+    const ahora = Date.parse('2026-12-21T14:00:00Z')
+    expect(cuantoLleva('2026-12-21T13:00:00Z', ahora)).toBe('Ingresó hoy')
+    // Las 23:00 del día anterior en Colombia: diez horas antes, pero ya es otro día.
+    expect(cuantoLleva('2026-12-21T04:00:00Z', ahora)).toBe('Lleva 1 día')
+    expect(cuantoLleva('2026-12-19T20:00:00Z', ahora)).toBe('Lleva 2 días')
+    // El reloj del celular atrasado no da días negativos.
+    expect(cuantoLleva('2026-12-23T20:00:00Z', ahora)).toBe('Ingresó hoy')
   })
 
   it('el número de la orden lleva seis cifras', () => {

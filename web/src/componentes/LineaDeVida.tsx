@@ -1,8 +1,9 @@
 // La línea de vida del equipo: todos sus eventos en el tiempo (alta, servicios, cambios de componente, correcciones,
-// baja). Las etapas de un servicio (Ingreso, Diagnóstico, Tratamiento, Entrega) son otro nivel: solo el servicio en
-// curso las despliega; los entregados las muestran si la persona lo pide.
-import { Check, ChevronDown, Circle, CircleDot } from 'lucide-react'
-import { createContext, use, useEffect, useId, useState, type ReactNode } from 'react'
+// baja), lo más reciente primero. Cada uno es una línea con su fecha, su icono, su título y un resumen; el detalle se abre
+// al tocarla. Las etapas de un servicio (Ingreso, Diagnóstico, Tratamiento, Entrega) son otro nivel y van en su detalle: solo
+// el servicio en curso empieza abierto.
+import { Archive, Ban, Camera, ChevronDown, ClipboardCheck, Cpu, PenLine, Plus, Wrench, type LucideIcon } from 'lucide-react'
+import { createContext, use, useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
 import { SesionTerminada } from '../api/errores.ts'
 import { pedir, pedirArchivo } from '../api/cliente.ts'
@@ -11,8 +12,6 @@ import type {
   CambioComponente,
   Correccion,
   Equipo,
-  Etapa,
-  EtapaServicio,
   EventoHistorial,
   Evidencia,
   ListaPaginada,
@@ -22,8 +21,11 @@ import type {
 import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import {
   anclaDeServicio,
-  ETAPAS,
+  diaYMes,
+  fecha,
   fechaHora,
+  mesCorto,
+  partesDeFecha,
   NOMBRE_ETAPA,
   NOMBRE_EVIDENCIA,
   nombreCampo,
@@ -134,9 +136,9 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
       <p className="text-secundario">
         {primera.total === 1 ? '1 evento.' : `${primera.total} eventos, del más reciente al más antiguo.`}
       </p>
-      <ol className="mt-6">
-        {eventos.map((evento) => (
-          <ElementoLinea key={evento.id} evento={evento} porId={porId} />
+      <ol className="mt-6 max-w-3xl">
+        {eventos.map((evento, i) => (
+          <ElementoLinea key={evento.id} evento={evento} anterior={eventos[i - 1]} ultimo={i === eventos.length - 1} porId={porId} />
         ))}
       </ol>
       {eventos.length < primera.total && mas.ultimaPagina * TAMANO_HISTORIAL < primera.total && (
@@ -159,79 +161,174 @@ function ParteInternaDeOtroEvento({ evento }: { evento: EventoHistorial }) {
   return <ParteInternaDelEvento equipo={equipo} eventoId={evento.id} evento={`el evento del ${fechaHora(evento.fecha)}`} parte={parte} />
 }
 
-function ElementoLinea({ evento, porId }: { evento: EventoHistorial; porId: Map<string, EventoHistorial> }) {
+interface Resumen {
+  icono: LucideIcon
+  titulo: string
+  resumen: string | null
+}
+
+/** Un icono por tipo de evento, siempre con su título en texto, y lo principal en una línea. */
+function resumir(evento: EventoHistorial, codigo: string, porId: Map<string, EventoHistorial>): Resumen {
+  switch (evento.tipo) {
+    case 'alta':
+      return { icono: Plus, titulo: 'Alta', resumen: evento.rolAutor === 'admin' ? 'Registro del equipo' : 'Lo registró el cliente' }
+    case 'confirmacion':
+      return { icono: ClipboardCheck, titulo: 'Confirmación', resumen: 'El técnico activó el equipo' }
+    case 'rechazo':
+      return { icono: Ban, titulo: 'Rechazo', resumen: evento.motivo }
+    case 'baja':
+      return { icono: Archive, titulo: 'Baja', resumen: evento.motivo }
+    case 'servicio':
+      return {
+        icono: Wrench,
+        titulo: evento.servicio ? `Servicio N.º ${numeroOrden(evento.servicio.numeroOrden)}` : 'Servicio',
+        resumen: evento.servicio && estadoDelServicio(evento.servicio, partesDeFecha(evento.fecha).anio),
+      }
+    case 'cambio_componente':
+      return { icono: Cpu, ...resumirCambio(evento.cambio, codigo) }
+    case 'correccion': {
+      const foto = evento.correccion && tituloDeFoto(evento.correccion)
+      return foto
+        ? { icono: Camera, titulo: foto, resumen: evento.correccion?.motivo ?? null }
+        : { icono: PenLine, titulo: 'Corrección', resumen: evento.correccion && queCorrige(evento.correccion, porId, true) }
+    }
+    default:
+      return { icono: PenLine, titulo: 'Evento', resumen: null }
+  }
+}
+
+/** En qué va o cuándo se entregó. El año solo se dice si no es el del ingreso, que ya se lee al lado. */
+function estadoDelServicio(servicio: Servicio, anio: number): string {
+  if (!servicio.entregado) return `En curso, en ${NOMBRE_ETAPA[servicio.etapaActual]}`
+  const entrega = servicio.etapas.find((etapa) => etapa.etapa === 'entrega')
+  if (!entrega) return 'Entregado'
+  return `Entregado el ${partesDeFecha(entrega.fecha).anio === anio ? diaYMes(entrega.fecha) : fecha(entrega.fecha)}`
+}
+
+function resumirCambio(cambio: CambioComponente | null, codigo: string): Omit<Resumen, 'icono'> {
+  if (!cambio) return { titulo: 'Cambio de componente', resumen: null }
+  if (cambio.equipoCodigo !== codigo) {
+    return cambio.equipoOrigenCodigo === codigo
+      ? { titulo: 'Pieza que salió de este equipo', resumen: `${cambio.componente}, pasó a ${cambio.equipoCodigo}` }
+      : { titulo: 'Pieza que llegó de otro equipo', resumen: `${cambio.componente}, vino de ${cambio.equipoCodigo}` }
+  }
+  const { antes, despues } = cambio
+  const que = antes && despues ? `${antes} pasó a ${despues}` : despues ? `se instaló ${despues}` : `se retiró ${antes}`
+  return { titulo: 'Cambio de componente', resumen: `${cambio.componente}: ${que}` }
+}
+
+interface PropsElemento {
+  evento: EventoHistorial
+  /** El que va encima, más reciente: si es del mismo mes, el mes no se repite. */
+  anterior: EventoHistorial | undefined
+  ultimo: boolean
+  porId: Map<string, EventoHistorial>
+}
+
+function ElementoLinea({ evento, anterior, ultimo, porId }: PropsElemento) {
+  const { equipo } = useLinea()
   const enCurso = evento.servicio !== null && !evento.servicio.entregado
+  const [abierto, setAbierto] = useState(enCurso)
+  const idDetalle = useId()
+  const { icono: Icono, titulo, resumen } = resumir(evento, equipo.codigoQr, porId)
+  const cuando = partesDeFecha(evento.fecha)
+  const previo = anterior && partesDeFecha(anterior.fecha)
+  const otroAnio = previo !== undefined && previo.anio !== cuando.anio
+  const otroMes = !previo || otroAnio || previo.mes !== cuando.mes
+
   return (
-    <li className="relative border-l-2 border-borde/60 pb-10 pl-6 last:border-transparent last:pb-0 sm:pl-8">
-      <span
-        aria-hidden
-        className={`absolute top-1 -left-[9px] size-4 rounded-full border-2 ${enCurso ? 'border-acento bg-acento' : 'border-borde bg-fondo'}`}
-      />
+    // Un mes nuevo se separa y se nombra; un año nuevo, además, lleva una línea encima.
+    <li className={otroAnio ? 'mt-4 border-t border-borde pt-8' : previo && otroMes ? 'mt-4' : ''}>
       <article
         id={evento.servicio ? anclaDeServicio(evento.servicio.numeroOrden) : undefined}
         tabIndex={-1}
         aria-labelledby={`evento-${evento.id}`}
-        className="outline-none"
+        className="relative grid grid-cols-[3.25rem_2.25rem_minmax(0,1fr)] gap-x-3 pb-6 outline-none sm:grid-cols-[4rem_2.5rem_minmax(0,1fr)] sm:gap-x-4"
       >
-        <p className="text-sm text-secundario">
-          <time dateTime={evento.fecha}>{fechaHora(evento.fecha)}</time>
-          {/* Lo normal es que lo registre el técnico: solo se dice cuando no. */}
-          {evento.rolAutor !== 'admin' && `. Lo registró ${quien(evento.rolAutor)}.`}
-        </p>
-        <ContenidoEvento evento={evento} porId={porId} />
-        <ParteInternaDeOtroEvento evento={evento} />
+        {!ultimo && (
+          // En el celular, el detalle abierto usa todo el ancho: ahí la línea se interrumpe para no cruzarlo.
+          <span
+            aria-hidden
+            className={`absolute top-9 -bottom-4 left-[5.125rem] w-0.5 -translate-x-1/2 bg-borde/60 sm:top-10 sm:left-[6.25rem] ${abierto ? 'max-sm:hidden' : ''}`}
+          />
+        )}
+        <time dateTime={evento.fecha} className="pt-0.5 text-right leading-tight">
+          <span className="sr-only">{fechaHora(evento.fecha)}</span>
+          <span aria-hidden>
+            <span className="block font-mono text-secundario">{cuando.dia}</span>
+            {otroMes && <span className="mt-0.5 block text-xs font-semibold whitespace-nowrap sm:text-sm">{mesCorto(evento.fecha)}</span>}
+          </span>
+        </time>
+        <span
+          aria-hidden
+          className={`relative flex size-9 items-center justify-center rounded-md border sm:size-10 ${enCurso ? 'border-acento bg-acento text-sobre-acento' : 'border-borde bg-panel'}`}
+        >
+          <Icono className="size-5" />
+        </span>
+        <div className="relative min-h-11 pr-8">
+          <h3 id={`evento-${evento.id}`} className="leading-tight font-semibold">
+            {/* El botón ocupa toda la línea, con el resumen incluido. */}
+            <button
+              type="button"
+              aria-expanded={abierto}
+              aria-controls={idDetalle}
+              onClick={() => setAbierto((valor) => !valor)}
+              className="min-h-11 w-full pb-5 text-left"
+            >
+              {titulo}
+            </button>
+          </h3>
+          {resumen && <p className="pointer-events-none -mt-5 truncate text-sm text-secundario">{resumen}</p>}
+          <ChevronDown aria-hidden className={`pointer-events-none absolute top-2 right-0 size-5 text-secundario ${abierto ? 'rotate-180' : ''}`} />
+        </div>
+        <div id={idDetalle} hidden={!abierto} className="col-span-3 mt-3 min-w-0 sm:col-span-1 sm:col-start-3">
+          {abierto && (
+            <>
+              <p className="text-sm text-secundario">
+                {fechaHora(evento.fecha)}.
+                {/* Lo normal es que lo registre el técnico: solo se dice cuando no. */}
+                {evento.rolAutor !== 'admin' && ` Lo registró ${quien(evento.rolAutor)}.`}
+              </p>
+              <DetalleEvento evento={evento} porId={porId} />
+              <ParteInternaDeOtroEvento evento={evento} />
+            </>
+          )}
+        </div>
       </article>
     </li>
   )
 }
 
-function TituloEvento({ evento, children }: { evento: EventoHistorial; children: ReactNode }) {
-  return (
-    <h3 id={`evento-${evento.id}`} tabIndex={-1} className="mt-1 text-lg font-semibold">
-      {children}
-    </h3>
-  )
-}
-
-function ContenidoEvento({ evento, porId }: { evento: EventoHistorial; porId: Map<string, EventoHistorial> }) {
+function DetalleEvento({ evento, porId }: { evento: EventoHistorial; porId: Map<string, EventoHistorial> }) {
   switch (evento.tipo) {
     case 'alta':
       return (
         <>
-          <TituloEvento evento={evento}>Alta</TituloEvento>
           <p className="mt-1">Registro del equipo en Vitae Tech.</p>
           <Texto nombre="Qué le pasaba al equipo">{evento.queLePasa}</Texto>
         </>
       )
     case 'confirmacion':
       return (
-        <>
-          <TituloEvento evento={evento}>Confirmación</TituloEvento>
-          <p className="mt-1">
-            {evento.versionAnterior == null
-              ? 'El técnico revisó el registro y activó el equipo.'
-              : esObjeto(evento.versionAnterior) && evento.versionAnterior.ficha === null
-                ? 'El técnico revisó el registro, completó la ficha técnica y activó el equipo.'
-                : 'El técnico revisó el registro, ajustó algunos datos y activó el equipo.'}
-          </p>
-        </>
+        <p className="mt-1">
+          {evento.versionAnterior == null
+            ? 'El técnico revisó el registro y activó el equipo.'
+            : esObjeto(evento.versionAnterior) && evento.versionAnterior.ficha === null
+              ? 'El técnico revisó el registro, completó la ficha técnica y activó el equipo.'
+              : 'El técnico revisó el registro, ajustó algunos datos y activó el equipo.'}
+        </p>
       )
     case 'rechazo':
     case 'baja':
-      return (
-        <>
-          <TituloEvento evento={evento}>{evento.tipo === 'baja' ? 'Baja' : 'Rechazo'}</TituloEvento>
-          <Texto nombre="Motivo">{evento.motivo}</Texto>
-        </>
-      )
+      return <Texto nombre="Motivo">{evento.motivo}</Texto>
     case 'servicio':
-      return evento.servicio ? <EventoServicio evento={evento} servicio={evento.servicio} /> : null
+      return evento.servicio ? <DetalleServicio evento={evento} servicio={evento.servicio} /> : null
     case 'cambio_componente':
-      return evento.cambio ? <EventoCambio evento={evento} cambio={evento.cambio} /> : null
+      return evento.cambio ? <DetalleCambio evento={evento} cambio={evento.cambio} /> : null
     case 'correccion':
-      return evento.correccion ? <EventoCorreccion evento={evento} correccion={evento.correccion} porId={porId} /> : null
+      return evento.correccion ? <DetalleCorreccion correccion={evento.correccion} porId={porId} /> : null
     default:
-      return <TituloEvento evento={evento}>Evento</TituloEvento>
+      return null
   }
 }
 
@@ -246,48 +343,22 @@ function Texto({ nombre, children }: { nombre: string; children: string | null |
   )
 }
 
-function EventoServicio({ evento, servicio }: { evento: EventoHistorial; servicio: Servicio }) {
+function DetalleServicio({ evento, servicio }: { evento: EventoHistorial; servicio: Servicio }) {
   const { equipo, esAdmin, partes } = useLinea()
-  const [abierto, setAbierto] = useState(false)
-  const idEtapas = useId()
-  const entrega = servicio.etapas.find((etapa) => etapa.etapa === 'entrega')
-
+  const numero = numeroOrden(servicio.numeroOrden)
   return (
     <>
-      <TituloEvento evento={evento}>Servicio N.º {numeroOrden(servicio.numeroOrden)}</TituloEvento>
-      <p className="mt-1 font-semibold">
-        {servicio.entregado
-          ? `Entregado${entrega ? ` el ${fechaHora(entrega.fecha)}` : ''}.`
-          : `En curso, en la etapa ${NOMBRE_ETAPA[servicio.etapaActual]}.`}
-      </p>
       <Texto nombre="Lo que busca el cliente">{servicio.loQueBuscaCliente}</Texto>
-
-      {servicio.entregado ? (
-        <>
-          <Boton
-            variante="secundario"
-            className="mt-4"
-            aria-expanded={abierto}
-            aria-controls={idEtapas}
-            onClick={() => setAbierto((valor) => !valor)}
-          >
-            {abierto ? 'Ocultar etapas y evidencias' : 'Ver etapas y evidencias'}
-          </Boton>
-          <div id={idEtapas} hidden={!abierto}>
-            {abierto && <DetalleServicio servicio={servicio} />}
-          </div>
-        </>
-      ) : (
-        <DetalleServicio servicio={servicio} />
-      )}
+      {/* Solo las etapas registradas: las que faltan se ven en el recorrido, arriba en la ficha. */}
+      <ol aria-label={`Etapas del servicio N.º ${numero}`} className="mt-5 max-w-prose space-y-5">
+        {servicio.etapas.map((etapa) => (
+          <EtapaDelServicio key={etapa.etapa} servicio={servicio} etapa={etapa} />
+        ))}
+      </ol>
+      <Evidencias servicio={servicio} />
       <AccionesDeServicio servicio={servicio} esAdmin={esAdmin} />
       {esAdmin && partes && (
-        <ParteInternaDelEvento
-          equipo={equipo}
-          eventoId={evento.id}
-          evento={`Servicio N.º ${numeroOrden(servicio.numeroOrden)}`}
-          parte={partes.get(evento.id)}
-        />
+        <ParteInternaDelEvento equipo={equipo} eventoId={evento.id} evento={`Servicio N.º ${numero}`} parte={partes.get(evento.id)} />
       )}
     </>
   )
@@ -307,84 +378,23 @@ function EnlaceCorregir({ a, children }: { a: string; children: string }) {
   )
 }
 
-function DetalleServicio({ servicio }: { servicio: Servicio }) {
-  return (
-    <>
-      <ol
-        aria-label={`Etapas del servicio N.º ${numeroOrden(servicio.numeroOrden)}`}
-        className="mt-4 max-w-3xl divide-y divide-borde/40 rounded-md border border-borde/50 bg-panel"
-      >
-        {ETAPAS.map((nombre) => (
-          <EtapaDelServicio key={nombre} servicio={servicio} nombre={nombre} />
-        ))}
-      </ol>
-      <Evidencias servicio={servicio} />
-    </>
-  )
-}
-
-const tieneTextos = (e: EtapaServicio) =>
-  Boolean(e.diagnostico || e.solucionPropuesta || e.loQueSeHizo || e.motivo || e.observacion)
-
-/**
- * Una etapa en una línea: su nombre y su fecha. La actual va desplegada; las demás se abren si tienen algo que mostrar.
- * En un servicio entregado van todas abiertas: la persona ya pidió verlas.
- */
-function EtapaDelServicio({ servicio, nombre }: { servicio: Servicio; nombre: Etapa }) {
+/** Una etapa con su fecha y todo lo que se escribió en ella. */
+function EtapaDelServicio({ servicio, etapa }: { servicio: Servicio; etapa: Servicio['etapas'][number] }) {
   const ficha = useCorregible()
-  const id = useId()
-  const etapa = servicio.etapas.find((registrada) => registrada.etapa === nombre)
-  const actual = !servicio.entregado && servicio.etapaActual === nombre
-  const [abierta, setAbierta] = useState(actual || servicio.entregado)
-  const Icono = actual ? CircleDot : etapa ? Check : Circle
-  const linea = (
-    <>
-      <Icono aria-hidden className={`size-5 shrink-0 ${actual ? 'text-acento' : 'text-secundario'}`} />
-      <span className={`min-w-28 ${etapa ? 'font-semibold' : 'text-secundario'}`}>
-        {NOMBRE_ETAPA[nombre]}
-        {actual && <span className="sr-only">, etapa actual</span>}
-      </span>
-      <span className={`text-sm font-normal text-secundario ${etapa ? 'basis-full pl-8 sm:basis-auto sm:pl-0' : ''}`}>
-        {etapa ? <time dateTime={etapa.fecha}>{fechaHora(etapa.fecha)}</time> : 'Pendiente'}
-      </span>
-    </>
-  )
-  const conDetalle = etapa && (tieneTextos(etapa) || etapa.corregida || ficha)
-
   return (
-    <li aria-current={actual ? 'step' : undefined} className="px-4">
-      <h4>
-        {conDetalle ? (
-          <button
-            type="button"
-            aria-expanded={abierta}
-            aria-controls={id}
-            onClick={() => setAbierta((valor) => !valor)}
-            className="relative flex min-h-12 w-full flex-wrap items-center gap-x-3 py-2 pr-8 text-left"
-          >
-            {linea}
-            <ChevronDown aria-hidden className={`absolute right-0 size-5 text-secundario ${abierta ? 'rotate-180' : ''}`} />
-          </button>
-        ) : (
-          <span className="flex min-h-12 flex-wrap items-center gap-x-3 py-2">{linea}</span>
-        )}
-      </h4>
-      {conDetalle && (
-        <div id={id} hidden={!abierta} className="pb-4 sm:pl-8">
-          {etapa.corregida && (
-            <p className="text-sm text-secundario">Se corrigió después: la corrección, con su motivo, está en la línea de vida.</p>
-          )}
-          <Texto nombre="Diagnóstico">{etapa.diagnostico}</Texto>
-          <Texto nombre="Solución propuesta">{etapa.solucionPropuesta}</Texto>
-          <Texto nombre="Lo que se hizo">{etapa.loQueSeHizo}</Texto>
-          <Texto nombre="Por qué se hizo">{etapa.motivo}</Texto>
-          <Texto nombre="Observación">{etapa.observacion}</Texto>
-          {ficha && (
-            <EnlaceCorregir a={`${ficha}/servicios/${servicio.id}/etapas/${nombre}/corregir`}>
-              {`Corregir ${NOMBRE_ETAPA[nombre]}`}
-            </EnlaceCorregir>
-          )}
-        </div>
+    <li>
+      <h4 className="font-semibold">{NOMBRE_ETAPA[etapa.etapa]}</h4>
+      <p className="text-sm text-secundario">
+        <time dateTime={etapa.fecha}>{fechaHora(etapa.fecha)}</time>
+        {etapa.corregida && '. Se corrigió después: la corrección, con su motivo, está en la línea de vida.'}
+      </p>
+      <Texto nombre="Diagnóstico">{etapa.diagnostico}</Texto>
+      <Texto nombre="Solución propuesta">{etapa.solucionPropuesta}</Texto>
+      <Texto nombre="Lo que se hizo">{etapa.loQueSeHizo}</Texto>
+      <Texto nombre="Por qué se hizo">{etapa.motivo}</Texto>
+      <Texto nombre="Observación">{etapa.observacion}</Texto>
+      {ficha && (
+        <EnlaceCorregir a={`${ficha}/servicios/${servicio.id}/etapas/${etapa.etapa}/corregir`}>{`Corregir ${NOMBRE_ETAPA[etapa.etapa]}`}</EnlaceCorregir>
       )}
     </li>
   )
@@ -469,10 +479,9 @@ function VistaEvidencia({ evidencia, descripcion }: { evidencia: Evidencia; desc
 }
 
 /** Un cambio hecho en otro equipo que se llevó una pieza de este o le dejó una. Se corrige desde el otro. */
-function PiezaMovida({ evento, cambio, salio }: { evento: EventoHistorial; cambio: CambioComponente; salio: boolean }) {
+function PiezaMovida({ cambio, salio }: { cambio: CambioComponente; salio: boolean }) {
   return (
     <>
-      <TituloEvento evento={evento}>{salio ? 'Pieza que salió de este equipo' : 'Pieza que llegó de otro equipo'}</TituloEvento>
       <p className="mt-1">
         {cambio.componente}. {salio ? 'Pasó a' : 'Vino de'}{' '}
         <Link to={rutaFicha({ codigoQr: cambio.equipoCodigo })} className="font-mono underline underline-offset-4">
@@ -485,15 +494,14 @@ function PiezaMovida({ evento, cambio, salio }: { evento: EventoHistorial; cambi
   )
 }
 
-function EventoCambio({ evento, cambio }: { evento: EventoHistorial; cambio: CambioComponente }) {
+function DetalleCambio({ evento, cambio }: { evento: EventoHistorial; cambio: CambioComponente }) {
   const { equipo } = useLinea()
   const ficha = useCorregible()
   if (cambio.equipoCodigo !== equipo.codigoQr) {
-    return <PiezaMovida evento={evento} cambio={cambio} salio={cambio.equipoOrigenCodigo === equipo.codigoQr} />
+    return <PiezaMovida cambio={cambio} salio={cambio.equipoOrigenCodigo === equipo.codigoQr} />
   }
   return (
     <>
-      <TituloEvento evento={evento}>Cambio de componente</TituloEvento>
       <p className="mt-1">
         {cambio.componente} ({cambio.clase === 'hardware' ? 'hardware' : 'software'}), en el servicio N.º{' '}
         {numeroOrden(cambio.numeroOrden)}.
@@ -532,37 +540,34 @@ function camposCorregidos(correccion: Correccion): { clave: string; antes: unkno
 }
 
 /** Poner o cambiar la foto se guarda como una corrección de la ficha, pero no corrige ningún error: lleva su título. */
-function tituloDeFoto(cambios: ReturnType<typeof camposCorregidos>): string | null {
-  if (cambios.length !== 1 || cambios[0]?.clave !== 'fotoAdjuntoId') return null
+function tituloDeFoto(correccion: Correccion): string | null {
+  const cambios = camposCorregidos(correccion)
+  if (correccion.datosPersonales.length > 0 || cambios.length !== 1 || cambios[0]?.clave !== 'fotoAdjuntoId') return null
   return cambios[0].antes == null ? 'Foto agregada' : 'Foto cambiada'
 }
 
-function queCorrige(correccion: Correccion, porId: Map<string, EventoHistorial>): string {
-  if (correccion.objetivo === 'equipo') return 'Corrige los datos del equipo.'
+/** Qué corrige: "Diagnóstico del servicio N.º 000001" o, en el resumen de una línea, "Diagnóstico del N.º 000001". */
+function queCorrige(correccion: Correccion, porId: Map<string, EventoHistorial>, corto = false): string {
+  const del = corto ? 'del N.º' : 'del servicio N.º'
+  if (correccion.objetivo === 'equipo') return 'Datos del equipo'
   const nueva = correccion.versionNueva
   const etapa = esObjeto(nueva) && typeof nueva.etapa === 'string' && nueva.etapa in NOMBRE_ETAPA
     ? NOMBRE_ETAPA[nueva.etapa as keyof typeof NOMBRE_ETAPA]
     : null
   const corregido = correccion.eventoCorregidoId ? porId.get(correccion.eventoCorregidoId) : undefined
-  if (corregido?.servicio) {
-    return `Corrige el servicio N.º ${numeroOrden(corregido.servicio.numeroOrden)}${etapa ? `, etapa ${etapa}` : ''}.`
-  }
-  if (corregido?.cambio) {
-    return `Corrige el cambio de ${corregido.cambio.componente} del servicio N.º ${numeroOrden(corregido.cambio.numeroOrden)}.`
-  }
-  return 'Corrige un evento anterior.'
+  if (corregido?.servicio) return `${etapa ?? 'Datos'} ${del} ${numeroOrden(corregido.servicio.numeroOrden)}`
+  if (corregido?.cambio) return `Cambio de ${corregido.cambio.componente} ${del} ${numeroOrden(corregido.cambio.numeroOrden)}`
+  return 'Un evento anterior'
 }
 
-function EventoCorreccion(props: { evento: EventoHistorial; correccion: Correccion; porId: Map<string, EventoHistorial> }) {
-  const { evento, correccion, porId } = props
+function DetalleCorreccion({ correccion, porId }: { correccion: Correccion; porId: Map<string, EventoHistorial> }) {
+  if (tituloDeFoto(correccion)) return <p className="mt-1">{correccion.motivo}</p>
   const cambios = camposCorregidos(correccion)
-  const foto = correccion.datosPersonales.length === 0 ? tituloDeFoto(cambios) : null
   return (
     <>
-      <TituloEvento evento={evento}>{foto ?? 'Corrección'}</TituloEvento>
-      {!foto && <p className="mt-1">{queCorrige(correccion, porId)}</p>}
-      {foto ? <p className="mt-1">{correccion.motivo}</p> : <Texto nombre="Motivo">{correccion.motivo}</Texto>}
-      {!foto && (cambios.length > 0 || correccion.datosPersonales.length > 0) && (
+      <Texto nombre="Qué corrige">{queCorrige(correccion, porId)}</Texto>
+      <Texto nombre="Motivo">{correccion.motivo}</Texto>
+      {(cambios.length > 0 || correccion.datosPersonales.length > 0) && (
         <dl className="mt-3 grid max-w-prose gap-3">
           {cambios.map(({ clave, antes, ahora }) => (
             <CampoCorregido key={clave} nombre={nombreCampo(clave)} antes={valorCampo(clave, antes)} ahora={valorCampo(clave, ahora)} />

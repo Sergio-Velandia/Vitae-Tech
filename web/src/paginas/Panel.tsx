@@ -7,7 +7,8 @@ import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import { BuscadorEquipos } from '../componentes/BuscadorEquipos.tsx'
 import { EnlaceBoton } from '../componentes/Boton.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
-import { fecha, NOMBRE_ETAPA, SIGUIENTE_ETAPA, textoUltimoServicio } from '../utilidades/formato.ts'
+import { RecorridoServicio } from '../componentes/RecorridoServicio.tsx'
+import { cuantoLleva, fecha, SIGUIENTE_ETAPA, textoUltimoServicio } from '../utilidades/formato.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 
@@ -43,10 +44,7 @@ export function PaginaPanel() {
           ruta={rutaLista({ atencion: 'en_curso', tamano: EN_PANEL })}
           completa="/equipos?atencion=en_curso"
           vacia="No hay servicios abiertos."
-          detalle={(equipo) =>
-            equipo.ultimoServicio &&
-            `En ${NOMBRE_ETAPA[equipo.ultimoServicio.etapa]}. Ingresó el ${fecha(equipo.ultimoServicio.fecha)}.`
-          }
+          detalle={detalleEnCurso}
           accion={(equipo) => {
             const siguiente = equipo.ultimoServicio && SIGUIENTE_ETAPA[equipo.ultimoServicio.etapa]
             return siguiente ? { a: `${rutaFicha(equipo)}/servicio/etapa`, texto: siguiente.boton } : null
@@ -60,6 +58,16 @@ export function PaginaPanel() {
           detalle={textoUltimoServicio}
         />
       </div>
+    </>
+  )
+}
+
+function detalleEnCurso({ ultimoServicio }: Equipo) {
+  if (!ultimoServicio) return null
+  return (
+    <>
+      <RecorridoServicio etapa={ultimoServicio.etapa} className="mt-2 mb-1 max-w-md" />
+      <p>{cuantoLleva(ultimoServicio.fecha)}.</p>
     </>
   )
 }
@@ -103,7 +111,7 @@ function ListaDelPanel({ titulo, ruta, completa, vacia, detalle, accion }: Props
                       </span>
                     </Link>
                     <p className="text-sm text-secundario">{equipo.empresaNombre}</p>
-                    <p className="text-sm">{detalle(equipo)}</p>
+                    <div className="text-sm">{detalle(equipo)}</div>
                     {siguiente && (
                       <EnlaceBoton variante="secundario" a={siguiente.a} className="mt-2">
                         <span>
