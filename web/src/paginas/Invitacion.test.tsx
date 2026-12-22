@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { json, sinContenido, sinSesion } from '../pruebas/apiSimulada.ts'
 import { renderizarApp } from '../pruebas/renderizar.tsx'
@@ -25,6 +25,19 @@ describe('crear la contraseña con una invitación', () => {
     expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe('/entrar')
     const aceptar = api.peticiones.find((p) => p.ruta === '/api/invitaciones/aceptar')
     expect(aceptar?.cuerpo).toEqual({ token: TOKEN, contrasena: 'una frase larga de prueba' })
+  })
+
+  it('con un enlace cortado abierto, pegar el completo en la misma pestaña funciona sin recargar', async () => {
+    const api = sinSesion({ 'POST /api/invitaciones/aceptar': sinContenido })
+    const { usuario, direccion, enrutador } = renderizarApp('/invitacion#token=')
+    expect(await screen.findByRole('heading', { name: 'Este enlace no está completo' })).toBeTruthy()
+
+    await act(() => enrutador.navigate(`/invitacion#token=${TOKEN}`))
+    await usuario.type(await screen.findByLabelText('Contraseña nueva'), 'una frase larga de prueba')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
+    expect(await screen.findByRole('heading', { name: 'Contraseña guardada' })).toBeTruthy()
+    expect(api.peticiones.find((p) => p.ruta === '/api/invitaciones/aceptar')?.cuerpo).toMatchObject({ token: TOKEN })
+    expect(direccion()).toBe('/invitacion')
   })
 
   it('una contraseña corta no se envía y dice cuántos caracteres faltan', async () => {

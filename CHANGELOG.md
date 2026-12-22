@@ -29,6 +29,7 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 
 ### Corregido
 
+- Con un enlace de invitación incompleto abierto, pegar el completo en la misma pestaña funciona sin recargar.
 - Un cliente ya no puede dar de baja un equipo con un servicio abierto: la API responde 409 y la app le dice que hable con
   el técnico. El técnico sí puede, y termina el servicio desde la ficha del equipo de baja.
 

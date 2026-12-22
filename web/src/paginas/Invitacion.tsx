@@ -38,12 +38,18 @@ function Resultado({ titulo, children, accion }: { titulo: string; children: Rea
 export function PaginaInvitacion() {
   const { pathname, search, hash } = useLocation()
   const navegar = useNavigate()
-  // El token se lee una vez y se quita de la dirección: así no queda en el historial ni en una captura de pantalla.
-  const [token] = useState(() => tokenDelEnlace(hash))
+  // El token se quita de la dirección apenas se lee: así no queda en el historial ni en una captura de pantalla.
+  const [enlace, setEnlace] = useState(hash)
+  // Con la página ya abierta también puede llegar otro enlace: el completo, pegado después de uno cortado.
+  if (hash && hash !== enlace) setEnlace(hash)
   useEffect(() => {
     if (hash) navegar({ pathname, search }, { replace: true })
   }, [hash, pathname, search, navegar])
+  // Un enlace nuevo empieza de cero, sin lo que quedó del anterior.
+  return <CrearContrasena key={enlace} token={tokenDelEnlace(enlace)} />
+}
 
+function CrearContrasena({ token }: { token: string | null }) {
   const [contrasena, setContrasena] = useState('')
   const [tocado, setTocado] = useState(false)
   const [error, setError] = useState<string | undefined>()
