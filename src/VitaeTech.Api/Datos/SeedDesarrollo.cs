@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using VitaeTech.Api.Adjuntos;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Datos;
@@ -95,8 +96,64 @@ public static class SeedDesarrollo
 
         // La parte interna no tiene navegaciones (RNF-02): se agrega aparte, con los ids ya asignados.
         db.EventosInternos.AddRange(internos);
+        AgregarImagenes(servicios, db, trebol1, admin);
         await db.SaveChangesAsync();
         log.LogInformation("Seed de desarrollo aplicado: 1 admin, 3 empresas, 2 clientes y 7 equipos con sus eventos (todo ficticio)");
+    }
+
+    /// <summary>
+    /// La foto de VT-TREB0001 (con su evento, como si la subiera el técnico) y dos evidencias de su servicio entregado. Pasan
+    /// por el mismo normalizador que las subidas reales.
+    /// </summary>
+    private static void AgregarImagenes(IServiceProvider servicios, VitaeDbContext db, Equipo equipo, Usuario admin)
+    {
+        var normalizador = servicios.GetRequiredService<NormalizadorArchivos>();
+        var almacen = servicios.GetRequiredService<IAlmacenAdjuntos>();
+        Adjunto Guardar(byte[] imagen, DestinoArchivo destino, DateTimeOffset fecha)
+        {
+            var (archivo, rechazo) = normalizador.Normalizar(imagen, destino);
+            return almacen.Agregar(equipo.Id, archivo ?? throw new InvalidOperationException(rechazo!.Detalle), admin.Id, fecha);
+        }
+
+        var servicio = equipo.Eventos.OfType<EventoServicio>().OrderBy(e => e.Fecha).First();
+        var tratamiento = servicio.Servicio.Etapas.Single(e => e.Etapa == Etapa.Tratamiento).Fecha;
+        db.Evidencias.AddRange(
+            new Evidencia
+            {
+                ServicioId = servicio.Id,
+                Tipo = TipoEvidencia.Foto,
+                Descripcion = "Los dos módulos de memoria instalados",
+                Adjunto = Guardar(ImagenesDeEjemplo.FotoMemoria(), DestinoArchivo.Foto, tratamiento),
+                Fecha = tratamiento,
+                AutorId = admin.Id,
+            },
+            new Evidencia
+            {
+                ServicioId = servicio.Id,
+                Tipo = TipoEvidencia.Captura,
+                Descripcion = "Resultado de la prueba de memoria después del cambio",
+                Adjunto = Guardar(ImagenesDeEjemplo.CapturaPruebaMemoria(), DestinoArchivo.Captura, tratamiento.AddHours(1)),
+                Fecha = tratamiento.AddHours(1),
+                AutorId = admin.Id,
+            });
+
+        var fecha = tratamiento.AddDays(1);
+        var foto = Guardar(ImagenesDeEjemplo.FotoPortatil(), DestinoArchivo.Foto, fecha);
+        equipo.Ficha!.FotoAdjuntoId = foto.Id;
+        db.Eventos.Add(new EventoCorreccion
+        {
+            EquipoId = equipo.Id,
+            Fecha = fecha,
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Correccion = new Correccion
+            {
+                Objetivo = ObjetivoCorreccion.Equipo,
+                Motivo = "Se agregó la foto del equipo.",
+                VersionAnterior = JsonSerializer.Serialize(new { ficha = new { fotoAdjuntoId = (Guid?)null } }),
+                VersionNueva = JsonSerializer.Serialize(new { ficha = new { fotoAdjuntoId = foto.Id } }),
+            },
+        });
     }
 
     /// <summary>
