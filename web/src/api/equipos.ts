@@ -12,10 +12,12 @@ export interface FiltrosLista {
   buscar?: string
   estado?: EstadoEquipo
   atencion?: Atencion
+  empresaId?: string
 }
 
-export function rutaLista({ pagina = 1, tamano = TAMANO_LISTA, buscar, estado, atencion }: FiltrosLista): string {
+export function rutaLista({ pagina = 1, tamano = TAMANO_LISTA, buscar, estado, atencion, empresaId }: FiltrosLista): string {
   const parametros = new URLSearchParams({ pagina: String(pagina), tamano: String(tamano) })
+  if (empresaId) parametros.set('empresaId', empresaId)
   if (atencion) parametros.set('atencion', atencion)
   if (estado) parametros.set('estado', estado)
   if (buscar) parametros.set('buscar', buscar)

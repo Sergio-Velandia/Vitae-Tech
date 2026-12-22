@@ -56,13 +56,34 @@ describe('lista de equipos', () => {
     expect(screen.getByRole('link', { name: 'Quitar la búsqueda' }).getAttribute('href')).toBe('/equipos?atencion=sin_servicio')
   })
 
-  it('con varias empresas muestra de cuál es cada equipo', async () => {
+  it('quien tiene varias empresas las ve por separado y puede quedarse con una', async () => {
+    const otra = { ...equipoDePrueba, id: 'otro', codigoQr: 'VT-OTRA0001', empresaId: 'otra', empresaNombre: 'Otra Empresa' }
+    const api = conSesion({
+      'GET /api/auth/me': () =>
+        json({ ...usuarioCliente, empresas: [...usuarioCliente.empresas, { id: 'otra', nombre: 'Otra Empresa', tipo: 'empresa' }] }),
+      'GET /api/equipos': (p) => json(pagina(p.parametros.get('empresaId') ? [otra] : [otra, ...equipos(2)], 3, 1, 20)),
+    })
+    const { usuario, direccion } = renderizarApp('/equipos')
+
+    const grupo = within(await screen.findByRole('region', { name: 'Papelería de Prueba' }))
+    expect(grupo.getAllByRole('listitem')).toHaveLength(2)
+    expect(grupo.queryByRole('link', { name: /VT-OTRA0001/ })).toBeNull()
+
+    await usuario.click(screen.getByRole('link', { name: 'Ver solo esta empresa: Otra Empresa' }))
+    expect(direccion()).toBe('/equipos?empresa=otra')
+    await screen.findByText(/Solo los de una empresa/)
+    expect(pedidasALaLista(api.peticiones).at(-1)).toEqual({ pagina: '1', tamano: '20', empresaId: 'otra' })
+    await usuario.click(screen.getByRole('link', { name: 'Ver los de todas' }))
+    expect(direccion()).toBe('/equipos')
+  })
+
+  it('por antigüedad no se agrupa: cada equipo dice de qué empresa es', async () => {
     conSesion({
       'GET /api/auth/me': () =>
         json({ ...usuarioCliente, empresas: [...usuarioCliente.empresas, { id: 'otra', nombre: 'Otra Empresa', tipo: 'empresa' }] }),
       'GET /api/equipos': () => json(pagina(equipos(1), 1, 1, 20)),
     })
-    renderizarApp('/equipos')
+    renderizarApp('/equipos?atencion=en_curso')
 
     const enlace = await screen.findByRole('link', { name: /VT-PRUE0001/ })
     expect(within(enlace).getByText('Portátil de Papelería de Prueba')).toBeTruthy()
