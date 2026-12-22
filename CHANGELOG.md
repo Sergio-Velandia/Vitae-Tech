@@ -16,6 +16,13 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 - `GET /api/equipos/{id}/historial.pdf` responde 409 si el equipo está pendiente o se rechazó: sus datos no están
   confirmados. La app no ofrece el botón en esos casos.
 
+### Seguridad
+
+- Renovar la sesión es atómico: varias renovaciones a la vez con el mismo token dan una sola sesión. Antes, cada una creaba
+  la suya.
+- Recargar la página durante una renovación ya no cierra la sesión, aunque la respuesta se pierda: durante 10 segundos, el
+  token recién usado devuelve la misma sesión. Pasado ese margen sigue contando como robo.
+
 ### Agregado
 
 - Correcciones en el frontend, solo para el técnico, cada una en su página y con motivo: los datos del equipo (con los

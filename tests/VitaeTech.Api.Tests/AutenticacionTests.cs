@@ -137,7 +137,8 @@ public sealed class AutenticacionTests(ApiFixture api)
 
         var rotada = Http.RefreshDe(await api.RenovarAsync(sesionA.RefreshToken));
 
-        // Alguien presenta el refresh token viejo (ya rotado): reuso.
+        // Alguien presenta el refresh token viejo pasado el margen: reuso.
+        await EnvejecerRotacionAsync(sesionA.RefreshToken, ServicioAutenticacion.MargenReintento + TimeSpan.FromSeconds(1));
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(sesionA.RefreshToken)).StatusCode);
 
         // Se revocó todo: ni el sucesor legítimo ni la otra sesión pueden renovar.
@@ -150,9 +151,102 @@ public sealed class AutenticacionTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Ocho_renovaciones_a_la_vez_con_el_mismo_token_dan_una_sola_sesion()
+    {
+        const int peticiones = 8;
+        var usuario = await api.Datos.CrearUsuarioAsync();
+        var inicial = await api.IniciarSesionAsync(usuario);
+
+        // Todas llegan a la base antes de que alguna canjee el token.
+        api.Barrera.ArmarParaComando(sql => sql.Contains("FROM refresh_token"), peticiones);
+        var respuestas = await Task.WhenAll(Enumerable.Range(0, peticiones).Select(_ => api.RenovarAsync(inicial.RefreshToken)));
+
+        Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var sucesor = Assert.Single(respuestas.Select(Http.RefreshDe).Distinct());
+        await using (var db = api.Datos.NuevoContexto())
+        {
+            var cadena = await db.RefreshTokens.Where(r => r.UsuarioId == usuario.Id).ToListAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(2, cadena.Count);
+            var activo = Assert.Single(cadena, r => r.RevocadoEn == null);
+            Assert.Equal(ServicioTokens.Hashear(sucesor), activo.HashToken);
+            Assert.Equal(activo.Id, Assert.Single(cadena, r => r.RevocadoEn != null).ReemplazadoPorId);
+        }
+
+        // La única sesión sigue sirviendo: nada de esto se tomó como robo.
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(sucesor)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Si_la_respuesta_se_pierde_repetir_el_token_recupera_la_misma_sesion()
+    {
+        var usuario = await api.Datos.CrearUsuarioAsync();
+        var inicial = await api.IniciarSesionAsync(usuario);
+        var otra = await api.IniciarSesionAsync(usuario);
+
+        var perdida = Http.RefreshDe(await api.RenovarAsync(inicial.RefreshToken));
+        var recarga = await api.RenovarAsync(inicial.RefreshToken);
+        var tokens = await recarga.LeerAsync<RespuestaTokens>();
+
+        Assert.Equal(perdida, Http.RefreshDe(recarga));
+        Assert.Equal(HttpStatusCode.OK, (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/auth/me")).StatusCode);
+
+        // Aunque el sucesor también se haya rotado: se entrega el último de la cadena.
+        var ultimo = Http.RefreshDe(await api.RenovarAsync(perdida));
+        Assert.Equal(ultimo, Http.RefreshDe(await api.RenovarAsync(inicial.RefreshToken)));
+
+        // Ninguna sesión se cerró.
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(ultimo)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(otra.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Repetir_el_token_dentro_del_margen_no_revive_una_sesion_cerrada()
+    {
+        var usuario = await api.Datos.CrearUsuarioAsync();
+        var inicial = await api.IniciarSesionAsync(usuario);
+        var otra = await api.IniciarSesionAsync(usuario);
+        var sucesor = Http.RefreshDe(await api.RenovarAsync(inicial.RefreshToken));
+
+        // La respuesta se perdió y el navegador cierra sesión con el token viejo: se cierra la sesión viva.
+        Assert.Equal(HttpStatusCode.NoContent, (await api.CerrarSesionAsync(inicial.RefreshToken)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(inicial.RefreshToken)).StatusCode);
+        await using (var db = api.Datos.NuevoContexto())
+        {
+            var cerrado = await db.RefreshTokens.SingleAsync(r => r.HashToken == ServicioTokens.Hashear(sucesor), TestContext.Current.CancellationToken);
+            Assert.Equal("cierre_de_sesion", cerrado.MotivoRevocacion);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(otra.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Repetir_el_token_dentro_del_margen_no_sirve_si_la_cuenta_se_desactivo()
+    {
+        var usuario = await api.Datos.CrearUsuarioAsync();
+        var inicial = await api.IniciarSesionAsync(usuario);
+        await api.RenovarAsync(inicial.RefreshToken);
+
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/usuarios/{usuario.Id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(inicial.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
     public async Task Refresh_token_inventado_responde_401()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync("esto-no-es-un-refresh-token")).StatusCode);
+    }
+
+    /// <summary>Corre hacia atrás la hora en que se rotó un token, como si hubiera pasado ese tiempo.</summary>
+    private async Task EnvejecerRotacionAsync(string refreshToken, TimeSpan tiempo)
+    {
+        var hash = ServicioTokens.Hashear(refreshToken);
+        await using var db = api.Datos.NuevoContexto();
+        var filas = await db.RefreshTokens.Where(r => r.HashToken == hash && r.RevocadoEn != null)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.RevocadoEn, r => r.RevocadoEn - tiempo));
+        Assert.Equal(1, filas);
     }
 
     private async Task<string?> MensajeDeCredencialesMalasAsync()

@@ -56,8 +56,8 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// <summary>Renueva la sesión con la cookie `vitae_sesion`.</summary>
     /// <remarks>
     /// No lleva cuerpo: el navegador envía la cookie solo. El refresh token usado se invalida y la cookie queda con
-    /// uno nuevo (rotación). Si se presenta un refresh token que ya fue usado, se revocan TODAS las sesiones del
-    /// usuario.
+    /// uno nuevo (rotación). Repetir el mismo refresh token en los 10 segundos siguientes devuelve la misma sesión, por
+    /// si la respuesta se perdió. Presentarlo más tarde se toma como robo: se revocan TODAS las sesiones del usuario.
     /// </remarks>
     /// <response code="200">Sesión renovada: nuevo token de acceso y cookie renovada.</response>
     /// <response code="401">Falta la cookie o su refresh token no es válido, venció o ya se usó. La cookie se borra.</response>

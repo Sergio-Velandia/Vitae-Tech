@@ -799,3 +799,36 @@ El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió 
   hace desde el equipo del servicio.
 - **La lista separa por empresa** las vistas "Todos" y "Por revisar". Las de servicio en curso y sin servicio siguen por
   antigüedad, con el nombre de la empresa en cada equipo.
+
+## 2026-12-21: la renovación de la sesión es atómica y perdona unos segundos
+
+Pedido del dueño tras el repaso de la Fase 4 (hallazgos 1, 3 y 22). Reemplaza, en lo que cambia, "refresh token rotativo con
+detección de reuso" y "el refresh token va en una cookie HttpOnly".
+
+**Qué pasaba.** Ocho renovaciones a la vez con el mismo token daban ocho sesiones válidas. Y recargar la página durante una
+renovación, sin alcanzar a recibir la cookie nueva, se tomaba como robo y cerraba todas las sesiones de la persona.
+
+**Solución.**
+
+- **Canje atómico en PostgreSQL.** Las renovaciones, el cierre de sesión y las revocaciones de una misma persona hacen fila:
+  bloquean su fila de `usuario` (`SELECT … FOR NO KEY UPDATE`) dentro de una transacción. Solo la primera rota el token.
+- **Un token tiene un solo sucesor posible.** El token nuevo no es aleatorio: se calcula del anterior con HMAC-SHA512 y una
+  clave derivada de `Jwt__Clave`. Sin esa clave, el token viejo no permite calcular el nuevo. Así la API puede repetir una
+  respuesta perdida sin guardar ningún token en claro. El índice único del hash es la segunda barrera contra dos sucesores.
+- **Margen de 10 segundos.** Repetir un token recién rotado devuelve la misma sesión: el mismo sucesor o, si también se rotó,
+  el último de la cadena. No sirve si esa sesión se cerró o si la cuenta se desactivó.
+- **Pasado el margen, es un robo**, como antes: se revocan todas las sesiones de la persona.
+- **La app repite una vez** la renovación que no responde en 5 segundos, para que el reintento caiga dentro del margen.
+
+**El riesgo que acepta el margen.** Quien robe la cookie y la use en los 10 segundos siguientes a una renovación legítima
+entra a esa misma sesión sin que salte la alarma en ese momento. No obtiene una sesión aparte: él y la persona quedan con el
+mismo token. En cuanto uno de los dos renueve (cada 15 minutos de uso) y el otro presente el token viejo pasado el margen, la
+API lo detecta y cierra todo. Se acepta porque la cookie es HttpOnly, Secure y SameSite=Strict, y porque la alternativa era
+sacar de su cuenta a gente con mala señal.
+
+**Lo que no cubre.** Si la respuesta se pierde y el navegador pasa más de 10 segundos sin lograr repetirla (por ejemplo, el
+celular quedó sin señal justo ahí), el siguiente intento cuenta como robo y hay que iniciar sesión de nuevo. Un margen más
+largo lo evitaría, a cambio de más tiempo para un ladrón.
+
+Pruebas: ocho renovaciones a la vez, respuesta perdida y reúso tardío en `AutenticacionTests`; la recarga en un navegador real
+en `web/e2e/sesion.e2e.js`.

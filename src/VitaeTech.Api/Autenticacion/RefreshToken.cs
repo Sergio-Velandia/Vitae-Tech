@@ -2,7 +2,8 @@ namespace VitaeTech.Api.Autenticacion;
 
 /// <summary>
 /// Refresh token guardado como hash (nunca en claro). Cada uso lo rota: se revoca y se emite uno nuevo
-/// que queda enlazado en <see cref="ReemplazadoPorId"/>. Reusar uno ya rotado revoca todos los del usuario.
+/// que queda enlazado en <see cref="ReemplazadoPorId"/>. Reusar uno ya rotado revoca todos los del usuario, salvo en los
+/// segundos de <see cref="ServicioAutenticacion.MargenReintento"/>, en los que devuelve su mismo sucesor.
 /// </summary>
 public class RefreshToken
 {

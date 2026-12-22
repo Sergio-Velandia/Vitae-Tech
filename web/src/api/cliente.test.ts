@@ -83,6 +83,55 @@ describe('cliente de la API', () => {
     await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorSinConexion)
   })
 
+  it('si la respuesta de una renovación se pierde, la repite una vez y la sesión sigue', async () => {
+    let llamadas = 0
+    const api = simularApi({
+      'POST /api/auth/refresh': () => {
+        if (++llamadas === 1) throw new TypeError('Failed to fetch')
+        return json(tokens())
+      },
+    })
+
+    expect(await renovarSesion()).toBe(true)
+    expect(api.contar('POST /api/auth/refresh')).toBe(2)
+  })
+
+  it('una renovación que no responde se repite a los 5 segundos, dentro del margen de la API', async () => {
+    const plazos: number[] = []
+    const vencido = new AbortController()
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      plazos.push(ms)
+      return vencido.signal
+    })
+    let llamadas = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>((_, init) => {
+        if (++llamadas > 1) return Promise.resolve(json(tokens()))
+        return new Promise((_, rechazar) => {
+          init?.signal?.addEventListener('abort', () => rechazar(new DOMException('Plazo vencido', 'TimeoutError')))
+        })
+      }),
+    )
+
+    const renovacion = renovarSesion()
+    await vi.waitFor(() => expect(llamadas).toBe(1))
+    vencido.abort()
+
+    expect(await renovacion).toBe(true)
+    expect(llamadas).toBe(2)
+    expect(plazos).toEqual([5000])
+    vi.restoreAllMocks()
+  })
+
+  it('un 500 o un 429 no se repiten', async () => {
+    for (const status of [500, 429]) {
+      const api = simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error' }, status) })
+      await expect(renovarSesion()).rejects.toBeInstanceOf(Error)
+      expect(api.contar('POST /api/auth/refresh')).toBe(1)
+    }
+  })
+
   it('un 500 de la API es ErrorDelSistema', async () => {
     simularApi({ 'POST /api/auth/refresh': () => json({ title: 'Error' }, 500) })
     await expect(renovarSesion()).rejects.toBeInstanceOf(ErrorDelSistema)

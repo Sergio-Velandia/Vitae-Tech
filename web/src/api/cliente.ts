@@ -2,9 +2,11 @@
 //
 // - El token de acceso vive solo en esta variable (memoria): se pierde al recargar y se recupera con la cookie.
 // - El refresh token va en la cookie HttpOnly vitae_sesion, que el navegador manda solo a /api/auth.
-// - La API rota el refresh en cada renovación y, si alguien presenta uno ya usado, revoca TODAS las sesiones del
-//   usuario. Por eso nunca hay dos renovaciones a la vez: en esta pestaña se comparte la que esté en curso, y entre
-//   pestañas se turnan con un candado de Web Locks, así cada una manda la cookie que dejó la anterior.
+// - La API rota el refresh en cada renovación y, si alguien presenta uno usado hace más de 10 segundos, revoca TODAS las
+//   sesiones del usuario. Por eso nunca hay dos renovaciones a la vez: en esta pestaña se comparte la que esté en curso,
+//   y entre pestañas se turnan con un candado de Web Locks, así cada una manda la cookie que dejó la anterior.
+// - Si la respuesta de una renovación se pierde, se repite una vez enseguida, dentro de esos 10 segundos: la API
+//   devuelve la misma sesión.
 import { ErrorApi, ErrorDelSistema, ErrorSinConexion, SesionTerminada } from './errores.ts'
 import type { DetalleProblema, RespuestaTokens, Usuario } from './tipos.ts'
 
@@ -13,6 +15,9 @@ const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 /** Se renueva un poco antes de que venza, para no gastar una petición en un 401 seguro. */
 const MARGEN_MS = 30_000
+
+/** Cuánto se espera una renovación antes de repetirla. Deja tiempo de sobra dentro de los 10 segundos de la API. */
+const PLAZO_RENOVACION_MS = 5_000
 
 const CANDADO = 'vitae-sesion'
 
@@ -88,7 +93,16 @@ function conCandado<T>(tarea: () => Promise<T>): Promise<T> {
 }
 
 async function pedirRenovacion(): Promise<boolean> {
-  const respuesta = await enviar('/api/auth/refresh', { method: 'POST', credentials: 'include' })
+  try {
+    return await intentarRenovacion(AbortSignal.timeout(PLAZO_RENOVACION_MS))
+  } catch (error) {
+    if (error instanceof ErrorApi || error instanceof ErrorDelSistema) throw error
+    return intentarRenovacion()
+  }
+}
+
+async function intentarRenovacion(senal?: AbortSignal): Promise<boolean> {
+  const respuesta = await enviar('/api/auth/refresh', { method: 'POST', credentials: 'include', signal: senal })
   if (respuesta.ok) {
     guardarToken((await respuesta.json()) as RespuestaTokens, respuesta.headers.get('Date'))
     return true

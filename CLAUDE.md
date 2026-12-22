@@ -95,7 +95,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 - Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
   advertencias y `npm run build` incluye el typecheck.
 - **Frontend: el token de acceso solo en memoria y nunca dos renovaciones a la vez.** La API revoca todas las sesiones
-  si recibe dos veces el mismo refresh: toda petición con sesión pasa por `pedir` o `renovarSesion` de
+  si recibe un refresh usado hace más de 10 segundos (`ServicioAutenticacion.MargenReintento`): toda petición con sesión pasa por `pedir` o `renovarSesion` de
   `web/src/api/cliente.ts`, que comparten la renovación en curso y se turnan entre pestañas con Web Locks.
 - **Frontend: los archivos protegidos (foto, evidencias, etiqueta, PDF) nunca se abren con su URL.** Se piden con
   `pedirArchivo` y se muestran con URL `blob:`. La ficha nunca llama a rutas `/interno` ni pinta campos que no conoce
