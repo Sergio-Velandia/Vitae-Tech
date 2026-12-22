@@ -740,3 +740,31 @@ Cómo quedó (2026-12-21):
   equipo, Laura viendo lo resaltado sin enlaces para corregir, crear empresa y cliente, invitación usada por el
   cliente nuevo, desactivar y reactivar. Los clientes no pidieron ni una ruta del técnico. El recorrido también
   confirmó el límite de 5 inicios de sesión por minuto del mismo correo: el script tuvo que reutilizar la sesión.
+
+## 2026-12-21: bloque 5c, los requisitos que faltaban (RF-15, RF-16 y RF-18)
+
+El dueño pidió avanzar sin visto bueno entre pasos. Lo reversible se decidió por lo más seguro y simple, y queda como
+**Por confirmar**.
+
+- **Último servicio (RF-15). Por confirmar:** si hay un servicio abierto, se muestra ese con su fecha de ingreso; si no,
+  el último entregado con la fecha de entrega. Las fechas son las vigentes, con sus correcciones.
+- **Búsqueda del técnico (RF-16). Por confirmar:** si escribe varias palabras, el equipo debe tenerlas todas, cada una
+  en cualquiera de sus datos ("lenovo trebol"). También busca por código interno, que hace de serial cuando no hay uno
+  visible. Usa la extensión `unaccent`, que viene con PostgreSQL.
+- **"Asignado a" solo lo busca el técnico.** Para el cliente la API busca solo por código, aunque escriba otra cosa.
+- **Equipos por atender (RF-18).** `atencion=sin_servicio` cuenta solo equipos activos sin servicio abierto, desde la
+  última entrega o desde el alta. **Por confirmar:** el cliente también puede usar `atencion` en la API, sobre sus
+  propios equipos; no le muestra nada que no vea ya en su lista.
+- **Panel. Por confirmar:** reemplaza a "Por revisar" en el menú, porque cuatro opciones no caben en un celular de
+  360 px. Cada lista muestra hasta cinco equipos y enlaza a la completa.
+- **Rendimiento, medido con 5.000 equipos, 25.000 servicios y 100.000 etapas.** La primera versión tardaba 2,9 s en la
+  lista y 7,9 s en "sin servicio": EF repetía los filtros por empresa dentro de cada subconsulta. Ahora la vista
+  `servicio_resumen` da una fila por servicio, con su propio filtro por empresa, y los últimos servicios de la página se
+  piden en una sola consulta aparte. Mediana: lista 39 ms, búsqueda 74 ms, en curso 190 ms, sin servicio 496 ms. Una
+  prueba comprueba que el número de consultas no cambia con más equipos. No se agregaron índices: ninguno de los que
+  ya existen hacía falta ampliar a esta escala.
+- **El paso 1 del alta que una vez no avanzó.** Se repitió el alta más de 150 veces, con red lenta, procesador lento,
+  clic lento, Enter y toques dobles. Con un solo toque nunca falló. Con un toque doble en el celular falló siempre: al
+  avanzar, "Paso anterior" aparecía en el lugar de "Siguiente" y el segundo toque devolvía al paso 1. Es una causa real
+  y quedó corregida con su prueba, pero no se puede asegurar que sea la de aquella vez. El script del recorrido guarda
+  una captura y los errores visibles si un paso no avanza.

@@ -154,7 +154,9 @@ npm run dev                 # http://localhost:5173; reenvía /api a la API en h
 Por ahora tiene:
 
 - el inicio de sesión y la invitación para crear la contraseña;
-- la lista de equipos con búsqueda por código y, para el técnico, los equipos por revisar;
+- el panel del técnico: equipos por revisar, servicios en curso y equipos con más de seis meses sin servicio;
+- la lista de equipos con su último servicio y una búsqueda: por código para el cliente, por cualquier dato para el
+  técnico;
 - la ficha del equipo (la página que abre el QR) con su línea de vida y el PDF del historial;
 - el alta de un equipo con su ficha técnica, por el técnico o por el cliente (queda pendiente hasta que el técnico lo
   revise);

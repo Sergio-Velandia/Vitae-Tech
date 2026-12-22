@@ -56,7 +56,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas) y `TextosPdf` (fechas en hora de Colombia) |
-| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres |
+| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`) |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio, validados al arrancar |
 | `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
@@ -66,7 +66,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
 | `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
-| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useServicioAbierto`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
@@ -222,19 +222,10 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    completo, evidencia, foto, parte interna, orden y baja; Laura no pidió `/interno` ni una vez). Publicado como
    `v0.4.0-beta.1`.
 5b. Correcciones y administración de empresas, usuarios e invitaciones, con el plan aprobado en
-   [docs/decisiones.md](docs/decisiones.md). **Hecho, falta la revisión del dueño**: correcciones con motivo (datos del
-   equipo, etapa y cambio) con lo que cambió resaltado palabra por palabra, "Ajustar los datos y confirmar", y
-   administración (la app solo crea clientes; contraseñas siempre por enlace de invitación). 183 pruebas del frontend,
-   12 sabotajes atrapados y un recorrido contra la API real. Sin cambios en la API.
-5c. **Requisitos del mapa que faltan, antes del bloque 6** (verificados en el código el 2026-12-21; todavía sin plan
-   ni código):
-   - RF-15: fecha del último servicio en el listado de equipos. Falta del todo: `EquipoDto` no la trae y la lista no
-     la muestra.
-   - RF-16: buscar por serial, nombre o usuario asignado (este último solo el admin), no solo por código. Falta:
-     `GET /api/equipos?buscar=` solo filtra por `CodigoQr`. Hay que definir qué es "nombre" (marca y modelo, o la
-     empresa); "asignado a" no sale nunca en versiones ni documentos (Ley 1581), así que buscar por él es solo del admin.
-   - RF-18: panel del técnico con los pendientes de revisión y los equipos sin servicio en más de seis meses. A medias:
-     existe la cola "Por revisar" (`/revision`), pero no hay panel ni consulta de equipos sin servicio reciente.
+   [docs/decisiones.md](docs/decisiones.md). **Hecho y aprobado por el dueño** (2026-12-21).
+5c. Requisitos que faltaban (RF-15, RF-16 y RF-18): último servicio en la lista, búsqueda amplia del técnico y panel como
+   su página de inicio. **Hecho** (2026-12-21), con las decisiones "Por confirmar" en
+   [docs/decisiones.md](docs/decisiones.md). La vista `servicio_resumen` evita recorrer eventos y etapas al listar.
 6. Cierre: capturas, accesibilidad, crítica, criterio de salida de punta a punta, documentación y 0.4.0. Incluye
    tres ajustes del login que pidió el dueño al revisarlo:
    - quitar los "…" del texto de ejemplo del correo (`nombre@empresa.com`);
@@ -256,8 +247,10 @@ curso en la rama `feat/fase-4-vistas-y-pdf`, con el plan aprobado en [docs/decis
    - al cerrar sesión de forma explícita, el inicio de sesión no ofrece volver a la página anterior (se limpia el
      destino guardado). Si la sesión vence o se entra por el QR, el regreso se mantiene.
 
-**Siguiente paso: la revisión del bloque 5b por el dueño** (capturas antes del push) y después el plan del 5c
-(RF-15, RF-16 y RF-18), antes del bloque 6. El dueño aprobó el bloque 5 el 2026-12-20.
+**Encargo del 2026-12-21, de corrido y sin visto bueno entre pasos** (merge, tag y release esperan el OK del dueño):
+paso 1, bloque 5c (**hecho**); paso 2, ajustes visuales (los del punto 6 y además la ficha en celular y escritorio, VT323
+con la API caída y el seed con foto y evidencias); paso 3, cierre de la fase y 0.4.0; paso 4, repaso general en
+`docs/repaso-fase-4.md`, solo diagnóstico. **Siguiente: paso 2.**
 
 Los pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
 

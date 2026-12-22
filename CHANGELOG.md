@@ -25,6 +25,27 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
   - enlace de invitación: se muestra una vez, con su vencimiento y un botón para copiarlo, y nunca se guarda en el
     navegador. Sirve también para quien olvidó su contraseña. Sin una empresa activa, la página pide asignarla antes.
 - Para el cliente, las páginas de corrección y de administración no existen y no piden nada a la API.
+- Panel, la página de inicio del técnico: los equipos por revisar, los servicios en curso (con el botón de la etapa que
+  sigue) y los equipos activos con más de seis meses sin servicio (RF-18). Cada lista abre su versión completa.
+- La lista de equipos muestra el último servicio de cada uno, o que nunca tuvo, para los dos roles (RF-15).
+- El técnico busca por código, serial, código interno, marca, modelo, empresa o a quién está asignado, sin distinguir
+  mayúsculas ni tildes (RF-16). El cliente sigue buscando por código, dentro de sus empresas.
+- En la API, `GET /api/equipos` acepta `atencion=en_curso` y `atencion=sin_servicio`, y cada equipo trae
+  `ultimoServicio`.
+
+### Cambiado
+
+- En el menú del técnico, "Panel" reemplaza a "Por revisar": la cola se abre desde el panel.
+- El estado de cada equipo en la lista es una etiqueta con icono, texto y borde.
+- Al cerrar sesión, el inicio de sesión ya no ofrece volver a la página anterior. Si la sesión vence o se entra por el
+  QR, el regreso se mantiene.
+
+### Corregido
+
+- En los formularios por pasos, el segundo toque de un toque doble caía en el botón que aparecía en ese lugar: en el
+  celular devolvía al paso anterior o cancelaba, y con Enter llenaba de errores un paso recién abierto. Ahora los
+  botones esperan medio segundo después de cambiar de paso.
+- `GET /api/equipos?estado=de_baja` y los demás valores documentados con guion bajo respondían 400.
 
 ## [0.4.0-beta.1] - 2026-12-20
 
