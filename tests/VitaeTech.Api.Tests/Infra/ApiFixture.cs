@@ -62,7 +62,7 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("App:Tecnico:Correo", Tecnico.Correo);
             web.UseSetting("App:Tecnico:Nit", Tecnico.Nit);
             // Todas las pruebas comparten "IP" (TestServer no tiene); el límite real se prueba en LimiteIntentosTests.
-            foreach (var cupo in new[] { "LoginPorCorreoEIp", "LoginPorIp", "RenovacionPorIp", "InvitacionPorIp" })
+            foreach (var cupo in new[] { "LoginPorCorreoEIp", "LoginPorIp", "RenovacionPorIp", "InvitacionPorIp", "AltasPorHora" })
             {
                 web.UseSetting($"LimiteIntentos:{cupo}", "100000");
             }

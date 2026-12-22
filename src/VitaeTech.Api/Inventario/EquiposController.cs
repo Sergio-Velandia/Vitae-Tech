@@ -28,7 +28,8 @@ public sealed class EquiposController(
     IContextoUsuario contexto,
     TimeProvider reloj,
     IOptions<OpcionesApp> opcionesApp,
-    RegistroServicios registroServicios) : ControllerBase
+    RegistroServicios registroServicios,
+    LimitadorAltas limitadorAltas) : ControllerBase
 {
     private bool EsAdmin => User.IsInRole(ValoresRol.Admin);
 
@@ -171,7 +172,9 @@ public sealed class EquiposController(
     /// <response code="400">Datos no válidos (incluye textos que parecen claves o contraseñas).</response>
     /// <response code="404">La empresa no existe o el cliente no pertenece a ella.</response>
     /// <response code="409">Ya existe un equipo con ese código VT.</response>
+    /// <response code="429">El cliente registró demasiados equipos en una hora. Espera lo que dice Retry-After.</response>
     [HttpPost]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<EquipoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -197,6 +200,16 @@ public sealed class EquiposController(
             return Problem(title: "Empresa no encontrada",
                 detail: "No existe una empresa con ese id o no perteneces a ella. Revisa tus empresas con GET /api/auth/me.",
                 statusCode: StatusCodes.Status404NotFound);
+        }
+
+        if (!EsAdmin)
+        {
+            using var cupo = limitadorAltas.Intentar(contexto.UsuarioId!.Value);
+            if (!cupo.IsAcquired)
+            {
+                await limitadorAltas.ResponderRechazoAsync(HttpContext, cupo);
+                return new EmptyResult();
+            }
         }
 
         var ahora = reloj.GetUtcNow();

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace VitaeTech.Api.Autenticacion;
 
-/// <summary>Configuración del límite de intentos (sección "LimiteIntentos"). Todos los cupos son por ventana.</summary>
+/// <summary>Configuración del límite de intentos (sección "LimiteIntentos"). Los cupos son por ventana, salvo el de altas.</summary>
 public sealed class OpcionesLimiteIntentos
 {
     public const string Seccion = "LimiteIntentos";
@@ -31,6 +31,10 @@ public sealed class OpcionesLimiteIntentos
     /// <summary>Aceptar invitación por IP.</summary>
     [Range(1, 100_000)]
     public int InvitacionPorIp { get; set; } = 5;
+
+    /// <summary>Equipos que un cliente puede registrar en una hora. El admin no tiene límite.</summary>
+    [Range(1, 100_000)]
+    public int AltasPorHora { get; set; } = 20;
 }
 
 /// <summary>
@@ -52,6 +56,7 @@ public static class LimiteIntentos
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddSingleton<LimitadorLogin>();
+        services.AddSingleton<LimitadorAltas>();
 
         services.AddRateLimiter(limitador =>
         {
@@ -66,9 +71,10 @@ public static class LimiteIntentos
 
     /// <summary>
     /// Escribe la respuesta 429 (Retry-After y ProblemDetails). La usan el middleware (renovación, invitación) y el
-    /// login, para que las tres rutas respondan igual.
+    /// login, para que las tres rutas respondan igual. El alta de equipos da su propio título y su propio detalle.
     /// </summary>
-    public static async ValueTask ResponderRechazoAsync(HttpContext http, RateLimitLease lease)
+    public static async ValueTask ResponderRechazoAsync(HttpContext http, RateLimitLease lease, string titulo = Titulo,
+        Func<int, string>? detalle = null)
     {
         var segundos = lease.TryGetMetadata(MetadataName.RetryAfter, out var espera)
             ? Math.Max(1, (int)Math.Ceiling(espera.TotalSeconds))
@@ -81,8 +87,8 @@ public static class LimiteIntentos
             ProblemDetails = new ProblemDetails
             {
                 Status = StatusCodes.Status429TooManyRequests,
-                Title = Titulo,
-                Detail = $"Hiciste demasiados intentos seguidos. Espera {segundos} segundos y vuelve a intentarlo.",
+                Title = titulo,
+                Detail = detalle?.Invoke(segundos) ?? $"Hiciste demasiados intentos seguidos. Espera {segundos} segundos y vuelve a intentarlo.",
             },
         });
     }
@@ -133,4 +139,32 @@ public sealed class LimitadorLogin : IDisposable
         _porCorreoEIp.Dispose();
         _porIp.Dispose();
     }
+}
+
+/// <summary>
+/// Cuántos equipos registra un cliente por hora: sin esto, una cuenta podría llenar la cola de revisión del técnico. Es por
+/// persona y no por IP. Vive en el controlador para contar solo las altas con datos válidos.
+/// </summary>
+public sealed class LimitadorAltas(IOptions<OpcionesLimiteIntentos> opciones) : IDisposable
+{
+    private readonly int _cupo = opciones.Value.AltasPorHora;
+    private readonly PartitionedRateLimiter<Guid> _limitador = PartitionedRateLimiter.Create<Guid, Guid>(usuario =>
+        RateLimitPartition.GetFixedWindowLimiter(usuario, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = opciones.Value.AltasPorHora,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0,
+        }));
+
+    /// <summary>Consume un alta. Si el lease no viene adquirido, hay que responder 429.</summary>
+    public RateLimitLease Intentar(Guid usuarioId) => _limitador.AttemptAcquire(usuarioId);
+
+    public ValueTask ResponderRechazoAsync(HttpContext http, RateLimitLease lease) =>
+        LimiteIntentos.ResponderRechazoAsync(http, lease, "Demasiados registros", segundos =>
+        {
+            var minutos = (segundos + 59) / 60;
+            return $"Registraste {_cupo} equipos en una hora, que es el máximo. Espera {minutos} {(minutos == 1 ? "minuto" : "minutos")} y vuelve a intentarlo.";
+        });
+
+    public void Dispose() => _limitador.Dispose();
 }

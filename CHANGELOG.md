@@ -24,6 +24,7 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
   la suya.
 - Recargar la página durante una renovación ya no cierra la sesión, aunque la respuesta se pierda: durante 10 segundos, el
   token recién usado devuelve la misma sesión. Pasado ese margen sigue contando como robo.
+- Un cliente registra hasta 20 equipos por hora (`LimiteIntentos:AltasPorHora`): pasado ese cupo, 429 con cuánto esperar.
 
 ### Corregido
 

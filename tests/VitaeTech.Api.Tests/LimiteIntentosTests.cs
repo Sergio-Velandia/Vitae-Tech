@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Tests.Infra;
 
 namespace VitaeTech.Api.Tests;
@@ -106,6 +108,45 @@ public sealed class LimiteIntentosTests(ApiFixture api)
         Assert.Equal(StatusCodes.Status401Unauthorized, renovar.Estado);
     }
 
+    [Fact]
+    public async Task Un_cliente_registra_hasta_20_equipos_por_hora_y_el_admin_no_tiene_limite()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        var companera = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        await api.Datos.AsignarAsync(companera, empresa);
+        await using var fabrica = FabricaConCuposReales();
+
+        async Task<HttpClient> ComoAsync(Usuario usuario)
+        {
+            var http = fabrica.CreateClient();
+            http.DefaultRequestHeaders.Authorization = (await api.ClienteComoAsync(usuario)).DefaultRequestHeaders.Authorization;
+            return http;
+        }
+
+        var clienteHttp = await ComoAsync(cliente);
+        // Un alta con datos no válidos no gasta cupo.
+        Assert.Equal(HttpStatusCode.BadRequest, (await clienteHttp.PostAsJsonAsync("/api/equipos", new { empresaId = empresa.Id }, Http.Json)).StatusCode);
+        for (var i = 0; i < 20; i++)
+        {
+            Assert.Equal(HttpStatusCode.Created, (await clienteHttp.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json)).StatusCode);
+        }
+
+        var bloqueada = await clienteHttp.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json);
+        Assert.Equal(HttpStatusCode.TooManyRequests, bloqueada.StatusCode);
+        Assert.InRange(bloqueada.Headers.RetryAfter!.Delta!.Value.TotalMinutes, 50, 60);
+        Assert.Matches("Registraste 20 equipos en una hora, que es el máximo. Espera (5\\d|60) minutos", await bloqueada.Content.ReadAsStringAsync());
+
+        // El cupo es de la persona, no de la empresa ni de la oficina.
+        Assert.Equal(HttpStatusCode.Created, (await (await ComoAsync(companera)).PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json)).StatusCode);
+        var admin = await ComoAsync(await api.Datos.CrearUsuarioAsync(Rol.Admin));
+        for (var i = 0; i < 21; i++)
+        {
+            Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).StatusCode);
+        }
+    }
+
     private static void AssertBloqueado(Respuesta respuesta)
     {
         Assert.Equal(StatusCodes.Status429TooManyRequests, respuesta.Estado);
@@ -126,6 +167,7 @@ public sealed class LimiteIntentosTests(ApiFixture api)
             web.UseSetting("LimiteIntentos:LoginPorIp", "30");
             web.UseSetting("LimiteIntentos:RenovacionPorIp", "60");
             web.UseSetting("LimiteIntentos:InvitacionPorIp", "5");
+            web.UseSetting("LimiteIntentos:AltasPorHora", "20");
         });
 
     private static Task<Respuesta> LoginAsync(TestServer server, string ip, string correo, string contrasena) =>
