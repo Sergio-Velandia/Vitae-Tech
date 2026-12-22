@@ -30,11 +30,10 @@ interface Props {
   alAvanzar?: (paso: number) => string | null
   alTerminar: () => Promise<void>
   /** Si guarda borrador en la pestaña. */
-  conBorrador?: boolean
 }
 
 export function FormularioPorPasos(props: Props) {
-  const { formulario, pasos, titulos, children, textoFinal, textoOcupado, cancelar, alAvanzar, alTerminar, conBorrador } = props
+  const { formulario, pasos, titulos, children, textoFinal, textoOcupado, cancelar, alAvanzar, alTerminar } = props
   const { paso, irA, titulo, total, campos } = pasos
   const ultimo = paso === total - 1
   const [detenido, setDetenido] = useState<string | null>(null)
@@ -79,7 +78,6 @@ export function FormularioPorPasos(props: Props) {
         textoEnviar={ultimo ? textoFinal : `Siguiente: ${titulos[paso + 1]!.toLowerCase()}`}
         textoOcupado={textoOcupado}
         cancelar={cancelar}
-        conBorrador={conBorrador}
         antes={
           paso > 0 && (
             <Boton

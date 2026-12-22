@@ -1,10 +1,11 @@
 import { LoaderCircle, TriangleAlert } from 'lucide-react'
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { Link } from 'react-router'
 
 export type Variante = keyof typeof VARIANTES
 
 interface PropsBoton extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>
   variante?: Variante
   /** Mientras espera la respuesta: el texto cambia a `textoOcupado` y aparece el icono que gira junto a él. */
   ocupado?: boolean

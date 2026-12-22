@@ -69,6 +69,9 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 
 ### Cambiado
 
+- "Imprimir orden" es un solo botón: al técnico le pregunta si quiere la copia del cliente o las tres.
+- Menos texto y menos controles: sin la nota del borrador debajo de cada formulario y sin buscador en las listas cortas por
+  atender.
 - Una búsqueda sin resultados y una lista vacía van en el estilo de la app. El recuadro azul queda para la carga, las fallas
   y las páginas que no existen.
 - Rechazar, dar de baja y desactivar tienen su propio botón, con borde grueso e icono, para no confundirlos con los demás.

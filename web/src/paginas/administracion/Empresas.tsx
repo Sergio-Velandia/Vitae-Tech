@@ -251,7 +251,6 @@ function DesactivarEmpresa({ empresa }: { empresa: Empresa }) {
             variante="delicada"
             textoOcupado="Desactivando…"
             cancelar={rutaDe(empresa)}
-            conBorrador={false}
           >
             {null}
           </Formulario>

@@ -193,7 +193,6 @@ function FormularioFoto({ equipo }: { equipo: Equipo }) {
         textoEnviar={equipo.tieneFoto ? 'Cambiar foto' : 'Agregar foto'}
         textoOcupado="Subiendo…"
         cancelar={rutaFicha(equipo)}
-        conBorrador={equipo.tieneFoto}
       >
         <CampoArchivo
           id="archivo"

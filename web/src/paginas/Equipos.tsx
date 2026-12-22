@@ -75,6 +75,8 @@ export function PaginaEquipos({ porRevisar = false }: { porRevisar?: boolean }) 
     rutaLista({ pagina, buscar, estado: porRevisar ? 'pendiente' : undefined, atencion: porAtender, empresaId: empresa || undefined }),
   )
   const esAdmin = usuario.rol === 'admin'
+  // En las listas por atender, que casi siempre son cortas, el buscador ocuparía más que los resultados.
+  const conBuscador = vista === 'todos' || buscar !== '' || (consulta.estado === 'lista' && consulta.datos.total > TAMANO_LISTA)
   const variasEmpresas = esAdmin || usuario.empresas.length > 1
 
   return (
@@ -100,7 +102,7 @@ export function PaginaEquipos({ porRevisar = false }: { porRevisar?: boolean }) 
       )}
 
       {/* La key reinicia el campo cuando la búsqueda cambia desde fuera (atrás, adelante, quitar búsqueda). */}
-      <BuscadorEquipos key={buscar} inicial={buscar} alBuscar={(texto) => navegar(rutaDePagina({ ...filtro, buscar: texto }))} />
+      {conBuscador && <BuscadorEquipos key={buscar} inicial={buscar} alBuscar={(texto) => navegar(rutaDePagina({ ...filtro, buscar: texto }))} />}
 
       <div className="mt-6">
         {consulta.estado === 'cargando' && <CargaEnPagina texto="Cargando equipos" />}

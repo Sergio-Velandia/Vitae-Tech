@@ -31,7 +31,7 @@ async function abrirFicha() {
 }
 
 describe('acciones en la ficha', () => {
-  it('el técnico ve la etapa siguiente del servicio en curso, la foto y las tres copias', async () => {
+  it('el técnico ve la etapa siguiente del servicio en curso, la evidencia, la foto y la orden', async () => {
     apiDelEquipo({ usuario: usuarioAdmin })
     await abrirFicha()
 
@@ -41,7 +41,7 @@ describe('acciones en la ficha', () => {
     expect(within(acciones).queryByText(/Falta repararla/)).toBeNull()
     expect(within(acciones).getByRole('link', { name: 'Registrar tratamiento' }).getAttribute('href')).toBe(`${FICHA}/servicio/etapa`)
     expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe(`${FICHA}/foto`)
-    expect(screen.getAllByRole('button', { name: 'Imprimir las tres copias' })).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Imprimir orden' })).toHaveLength(2)
     // Agregar evidencia va arriba, junto a la etapa siguiente, y solo ahí.
     const evidencia = within(acciones).getByRole('link', { name: 'Agregar evidencia' })
     expect(evidencia.getAttribute('href')).toBe(`${FICHA}/servicios/e5/evidencia`)
@@ -95,7 +95,7 @@ describe('acciones en la ficha', () => {
     for (const nombre of [/Registrar/, /Abrir servicio/, /Confirmar/, /foto/i, /evidencia/i, /parte interna/i]) {
       expect(screen.queryByRole('link', { name: nombre })).toBeNull()
     }
-    expect(screen.queryByRole('button', { name: 'Imprimir las tres copias' })).toBeNull()
+    expect(screen.queryByText('¿Qué copias?')).toBeNull()
     // También ve arriba el servicio en curso, con el enlace a su lugar en la línea de vida.
     const enCurso = screen.getByRole('region', { name: 'Servicio N.º 000002 en curso' })
     expect(within(enCurso).getByText('El técnico ya encontró la falla. Falta repararla.')).toBeTruthy()
@@ -171,12 +171,14 @@ describe('imprimir la orden', () => {
     const { usuario } = await abrirFicha()
     const servicio = screen.getByRole('article', { name: 'Servicio N.º 000002' })
 
-    await usuario.click(within(servicio).getByRole('button', { name: 'Imprimir las tres copias' }))
+    await usuario.click(within(servicio).getByRole('button', { name: 'Imprimir orden' }))
+    await usuario.click(within(servicio).getByRole('button', { name: 'Cliente, técnico y archivo' }))
     await waitFor(() => expect(descargas).toEqual(['orden-000002-tres-copias.pdf']))
     expect(abrir).not.toHaveBeenCalled()
 
     falla = true
     await usuario.click(within(servicio).getByRole('button', { name: 'Imprimir orden' }))
+    await usuario.click(within(servicio).getByRole('button', { name: 'Solo la del cliente' }))
     expect(await within(servicio).findByText(/No se abrió la orden porque no hubo respuesta del servidor/)).toBeTruthy()
   })
 })

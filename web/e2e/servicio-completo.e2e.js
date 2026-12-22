@@ -79,6 +79,7 @@ test('un servicio completo: ingreso, diagnóstico, tratamiento, evidencia, orden
   await test.step('imprime la orden en PDF', async () => {
     const respuesta = p.waitForResponse((r) => r.url().includes('/orden.pdf'))
     await p.getByRole('button', { name: 'Imprimir orden' }).click()
+    await p.getByRole('button', { name: 'Solo la del cliente' }).click()
     const orden = await respuesta
     expect(orden.status()).toBe(200)
     expect(orden.headers()['content-type']).toContain('application/pdf')

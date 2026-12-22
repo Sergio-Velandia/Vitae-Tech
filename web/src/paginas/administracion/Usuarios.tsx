@@ -576,7 +576,6 @@ function DesactivarUsuario({ usuario }: { usuario: UsuarioAdministrado }) {
             variante="delicada"
             textoOcupado="Desactivando…"
             cancelar={rutaDe(usuario)}
-            conBorrador={false}
           >
             {null}
           </Formulario>

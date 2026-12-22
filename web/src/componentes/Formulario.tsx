@@ -17,15 +17,13 @@ interface PropsFormulario {
   variante?: Variante
   /** A dónde lleva "Cancelar". */
   cancelar: string
-  /** Si guarda borrador en la pestaña, lo dice debajo del botón. */
-  conBorrador?: boolean
   children: ReactNode
   /** Botones antes del de enviar (por ejemplo, "Paso anterior"). */
   antes?: ReactNode
 }
 
 /** El marco de un formulario de la app: aviso de borrador, falla del sistema, campos, mensaje general y botones. */
-export function Formulario({ formulario, alEnviar: accion, textoEnviar, textoOcupado, variante, cancelar, conBorrador = true, children, antes }: PropsFormulario) {
+export function Formulario({ formulario, alEnviar: accion, textoEnviar, textoOcupado, variante, cancelar, children, antes }: PropsFormulario) {
   return (
     <div className="mt-6 max-w-2xl">
       {formulario.borradorRecuperado && (
@@ -59,9 +57,6 @@ export function Formulario({ formulario, alEnviar: accion, textoEnviar, textoOcu
             Cancelar
           </EnlaceBoton>
         </div>
-        {conBorrador && (
-          <p className="text-sm text-secundario">Lo que escribes se guarda en esta pestaña hasta que lo envíes.</p>
-        )}
       </form>
     </div>
   )
