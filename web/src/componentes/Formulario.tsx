@@ -3,7 +3,7 @@ import { FalloAlEnviar } from '../arranque/EnPagina.tsx'
 import type { useFormulario } from '../utilidades/useFormulario.ts'
 import { alEnviar } from '../utilidades/useFormulario.ts'
 import { Aviso } from './Aviso.tsx'
-import { Boton, EnlaceBoton } from './Boton.tsx'
+import { Boton, EnlaceBoton, type Variante } from './Boton.tsx'
 
 interface PropsFormulario {
   formulario: Pick<
@@ -13,6 +13,8 @@ interface PropsFormulario {
   alEnviar: () => Promise<unknown>
   textoEnviar: string
   textoOcupado: string
+  /** La del botón de enviar: "delicada" para rechazar, dar de baja o desactivar. */
+  variante?: Variante
   /** A dónde lleva "Cancelar". */
   cancelar: string
   /** Si guarda borrador en la pestaña, lo dice debajo del botón. */
@@ -23,7 +25,7 @@ interface PropsFormulario {
 }
 
 /** El marco de un formulario de la app: aviso de borrador, falla del sistema, campos, mensaje general y botones. */
-export function Formulario({ formulario, alEnviar: accion, textoEnviar, textoOcupado, cancelar, conBorrador = true, children, antes }: PropsFormulario) {
+export function Formulario({ formulario, alEnviar: accion, textoEnviar, textoOcupado, variante, cancelar, conBorrador = true, children, antes }: PropsFormulario) {
   return (
     <div className="mt-6 max-w-2xl">
       {formulario.borradorRecuperado && (
@@ -50,7 +52,7 @@ export function Formulario({ formulario, alEnviar: accion, textoEnviar, textoOcu
         <Aviso>{formulario.mensaje}</Aviso>
         <div className="flex flex-wrap items-center gap-3">
           {antes}
-          <Boton type="submit" ocupado={formulario.enviando} textoOcupado={textoOcupado}>
+          <Boton type="submit" variante={variante} ocupado={formulario.enviando} textoOcupado={textoOcupado}>
             {textoEnviar}
           </Boton>
           <EnlaceBoton a={cancelar} variante="secundario">

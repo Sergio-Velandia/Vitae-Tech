@@ -165,7 +165,7 @@ function Ficha({ equipo }: { equipo: Equipo }) {
               <p className="mt-1 text-secundario">
                 Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
               </p>
-              <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
+              <EnlaceBoton variante="delicada" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
                 Dar de baja el equipo
               </EnlaceBoton>
             </>
@@ -196,7 +196,7 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
               </EnlaceBoton>
             </>
           )}
-          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/rechazar`}>
+          <EnlaceBoton variante="delicada" a={`${rutaFicha(equipo)}/rechazar`}>
             Rechazar registro
           </EnlaceBoton>
         </div>

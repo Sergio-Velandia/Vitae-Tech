@@ -288,7 +288,7 @@ function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; e
           {usuario.activo ? (
             <>
               <p className="text-secundario">Si ya no debe entrar. Se cierran sus sesiones y no se borra nada.</p>
-              <EnlaceBoton variante="secundario" a={`${rutaDe(usuario)}/desactivar`} className="mt-3">
+              <EnlaceBoton variante="delicada" a={`${rutaDe(usuario)}/desactivar`} className="mt-3">
                 Desactivar cuenta
               </EnlaceBoton>
             </>
@@ -573,6 +573,7 @@ function DesactivarUsuario({ usuario }: { usuario: UsuarioAdministrado }) {
             formulario={formulario}
             alEnviar={enviar}
             textoEnviar="Desactivar cuenta"
+            variante="delicada"
             textoOcupado="Desactivando…"
             cancelar={rutaDe(usuario)}
             conBorrador={false}

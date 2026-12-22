@@ -69,6 +69,8 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 
 ### Cambiado
 
+- Rechazar, dar de baja y desactivar tienen su propio botón, con borde grueso e icono, para no confundirlos con los demás.
+- El menú marca "Equipos" en las fichas, en sus acciones y en "Por revisar".
 - Demasiadas peticiones seguidas (429) se muestran como "Espera un momento", con los segundos que faltan, y no como un error
   del sistema.
 - El inicio de sesión dice qué hacer si se olvidó la contraseña: pedirle otro enlace al técnico.

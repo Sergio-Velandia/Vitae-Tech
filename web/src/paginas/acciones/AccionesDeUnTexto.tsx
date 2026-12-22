@@ -17,6 +17,7 @@ interface Accion {
   /** Lo que se explica antes del campo. */
   explicacion: (equipo: Equipo) => string
   campo: { nombre: 'motivo' | 'loQueBuscaCliente'; etiqueta: string; pista: string; min: number; max: number; vacio: string }
+  delicada?: boolean
   /** Con qué empieza el campo, si ya se sabe algo. */
   propuesta?: (equipo: Equipo) => string | null
   enviar: (equipo: Equipo, texto: string) => Promise<unknown>
@@ -62,6 +63,7 @@ function FormularioDeUnTexto({ accion, equipo }: { accion: Accion; equipo: Equip
         alEnviar={enviar}
         textoEnviar={accion.textoEnviar}
         textoOcupado={accion.textoOcupado}
+        variante={accion.delicada ? 'delicada' : 'principal'}
         cancelar={rutaFicha(equipo)}
       >
         <AreaTexto {...formulario.campo(nombre)} etiqueta={etiqueta} pista={pista} maxLength={max} rows={5} />
@@ -124,6 +126,7 @@ export function PaginaRechazarEquipo() {
           'El equipo queda rechazado: no se borra y el cliente ve el motivo en su línea de vida. Si fue un error de datos, mejor confírmalo y corrígelo.',
         campo: MOTIVO,
         enviar: (equipo, texto) => rechazarEquipo(equipo, texto),
+        delicada: true,
         textoEnviar: 'Rechazar registro',
         textoOcupado: 'Rechazando…',
         hecho: () => 'Rechazaste el registro del equipo.',
@@ -153,6 +156,7 @@ export function PaginaDarDeBaja() {
           }`,
         campo: MOTIVO,
         enviar: (equipo, texto) => darDeBaja(equipo, texto),
+        delicada: true,
         textoEnviar: 'Dar de baja',
         textoOcupado: 'Dando de baja…',
         hecho: () => 'El equipo quedó de baja.',

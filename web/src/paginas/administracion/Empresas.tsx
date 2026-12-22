@@ -176,7 +176,7 @@ function DetalleEmpresa({ empresa, alCambiar }: { empresa: Empresa; alCambiar: (
         {empresa.activa ? (
           <>
             <p className="text-secundario">Si dejas de atenderla. Sus equipos y su historial se conservan.</p>
-            <EnlaceBoton variante="secundario" a={`${rutaDe(empresa)}/desactivar`} className="mt-3">
+            <EnlaceBoton variante="delicada" a={`${rutaDe(empresa)}/desactivar`} className="mt-3">
               Desactivar empresa
             </EnlaceBoton>
           </>
@@ -248,6 +248,7 @@ function DesactivarEmpresa({ empresa }: { empresa: Empresa }) {
             formulario={formulario}
             alEnviar={enviar}
             textoEnviar="Desactivar empresa"
+            variante="delicada"
             textoOcupado="Desactivando…"
             cancelar={rutaDe(empresa)}
             conBorrador={false}
