@@ -87,9 +87,10 @@ public sealed class ServicioAutenticacion(
         var esRepeticion = valor != refreshToken;
         if (guardado.RevocadoEn is not null)
         {
-            if (!esRepeticion)
+            // Uno revocado sin canjear es de un dispositivo al que ya se le cerró la sesión: solo vuelve a iniciarla.
+            if (guardado.Gastado)
             {
-                // Reuso de un token ya rotado o revocado: alguien pudo robarlo.
+                // Reuso de un token ya canjeado: alguien pudo robarlo.
                 // Se revoca toda la cadena del usuario y ambos (atacante y víctima) deben volver a iniciar sesión.
                 log.LogWarning("Reuso de refresh token detectado para el usuario {UsuarioId}; se revocan todas sus sesiones", guardado.UsuarioId);
                 await RevocarTodosAsync(guardado.UsuarioId, "reuso_detectado", ct);
@@ -196,7 +197,7 @@ public sealed class ServicioAutenticacion(
                 return null;
             }
 
-            if (guardado.MotivoRevocacion != MotivoRotado || ahora - guardado.RevocadoEn > MargenReintento)
+            if (!guardado.Gastado || ahora - guardado.RevocadoEn > MargenReintento)
             {
                 return (valor, guardado);
             }

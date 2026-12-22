@@ -24,6 +24,8 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
   la suya.
 - Recargar la página durante una renovación ya no cierra la sesión, aunque la respuesta se pierda: durante 10 segundos, el
   token recién usado devuelve la misma sesión. Pasado ese margen sigue contando como robo.
+- Abrir un dispositivo al que ya se le había cerrado la sesión solo pide iniciarla de nuevo. Antes se tomaba como otro robo y
+  cerraba también las sesiones nuevas. Reusar un token ya canjeado sigue cerrando todo.
 - Un cliente registra hasta 20 equipos por hora (`LimiteIntentos:AltasPorHora`): pasado ese cupo, 429 con cuánto esperar.
 - Todas las respuestas llevan `X-Content-Type-Options: nosniff`, y las de `/api`, `Cache-Control: no-store`.
 

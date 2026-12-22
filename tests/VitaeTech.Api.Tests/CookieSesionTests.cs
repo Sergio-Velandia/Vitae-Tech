@@ -65,9 +65,9 @@ public sealed class CookieSesionTests(ApiFixture api)
         var renovadaCelular = await api.RenovarAsync(celular.RefreshToken);
         Assert.Equal(HttpStatusCode.OK, renovadaCelular.StatusCode);
 
-        // Si alguien guardó la cookie cerrada y la presenta, es un reuso: se revocan todas las sesiones.
+        // La cookie cerrada ya no sirve, pero no se canjeó: presentarla no es un robo ni cierra las demás.
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(portatil.RefreshToken)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(Http.RefreshDe(renovadaCelular))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(Http.RefreshDe(renovadaCelular))).StatusCode);
     }
 
     [Fact]

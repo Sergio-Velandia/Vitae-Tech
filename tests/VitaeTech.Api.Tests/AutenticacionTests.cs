@@ -151,6 +151,36 @@ public sealed class AutenticacionTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Tras_un_robo_abrir_otro_dispositivo_con_su_cookie_revocada_no_cierra_la_sesion_nueva()
+    {
+        var usuario = await api.Datos.CrearUsuarioAsync();
+        var robada = await api.IniciarSesionAsync(usuario);
+        var portatil = await api.IniciarSesionAsync(usuario);
+        await RobarAsync(robada.RefreshToken);
+
+        // La persona entra de nuevo en el celular y después abre el portátil, que guardaba su cookie: más de una vez.
+        var celular = await api.IniciarSesionAsync(usuario);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(portatil.RefreshToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(portatil.RefreshToken)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(celular.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Un_token_gastado_sigue_cerrando_todo_despues_de_un_cierre_anterior()
+    {
+        var usuario = await api.Datos.CrearUsuarioAsync();
+        var robada = await api.IniciarSesionAsync(usuario);
+        await RobarAsync(robada.RefreshToken);
+        var celular = await api.IniciarSesionAsync(usuario);
+
+        // El ladrón insiste con el mismo token.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(robada.RefreshToken)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(celular.RefreshToken)).StatusCode);
+    }
+
+    [Fact]
     public async Task Ocho_renovaciones_a_la_vez_con_el_mismo_token_dan_una_sola_sesion()
     {
         const int peticiones = 8;
@@ -237,6 +267,14 @@ public sealed class AutenticacionTests(ApiFixture api)
     public async Task Refresh_token_inventado_responde_401()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync("esto-no-es-un-refresh-token")).StatusCode);
+    }
+
+    /// <summary>Canjea el token y lo vuelve a presentar pasado el margen: se detecta el robo y se cierra todo.</summary>
+    private async Task RobarAsync(string refreshToken)
+    {
+        Assert.Equal(HttpStatusCode.OK, (await api.RenovarAsync(refreshToken)).StatusCode);
+        await EnvejecerRotacionAsync(refreshToken, ServicioAutenticacion.MargenReintento + TimeSpan.FromSeconds(1));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.RenovarAsync(refreshToken)).StatusCode);
     }
 
     /// <summary>Corre hacia atrás la hora en que se rotó un token, como si hubiera pasado ese tiempo.</summary>

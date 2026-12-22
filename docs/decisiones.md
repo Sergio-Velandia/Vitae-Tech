@@ -813,6 +813,12 @@ renovación, sin alcanzar a recibir la cookie nueva, se tomaba como robo y cerra
 - **Margen de 10 segundos.** Repetir un token recién rotado devuelve la misma sesión: el mismo sucesor o, si también se rotó,
   el último de la cadena. No sirve si esa sesión se cerró o si la cuenta se desactivó.
 - **Pasado el margen, es un robo**, como antes: se revocan todas las sesiones de la persona.
+- **Gastado y revocado no son lo mismo** (pedido del dueño, 2026-12-21). *Gastado* es un token que ya se canjeó por otro
+  (`reemplazado_por_id`): si reaparece pasado el margen, alguien tiene una copia, y se cierra todo, también después de un cierre
+  anterior. *Revocado* es uno que murió al cerrarse su sesión, sin canjearse: lo presenta un dispositivo que no se ha enterado.
+  Solo recibe 401 y vuelve a iniciar sesión. Antes contaba como otro robo: tras uno de verdad, abrir el portátil sacaba a la
+  persona del celular donde acababa de entrar.
+  - Lo que se acepta: quien robó una cookie que nunca se canjeó y la usa después del cierre no dispara la alarma. Tampoco entra.
 - **La app repite una vez** la renovación que no responde en 5 segundos, para que el reintento caiga dentro del margen.
 
 **El riesgo que acepta el margen.** Quien robe la cookie y la use en los 10 segundos siguientes a una renovación legítima
@@ -825,7 +831,7 @@ sacar de su cuenta a gente con mala señal.
 celular quedó sin señal justo ahí), el siguiente intento cuenta como robo y hay que iniciar sesión de nuevo. Un margen más
 largo lo evitaría, a cambio de más tiempo para un ladrón.
 
-Pruebas: ocho renovaciones a la vez, respuesta perdida y reúso tardío en `AutenticacionTests`; la recarga en un navegador real
+Pruebas: ocho renovaciones a la vez, respuesta perdida, reúso tardío, gastado y revocado en `AutenticacionTests`; la recarga en un navegador real
 en `web/e2e/sesion.e2e.js`.
 
 ## 2026-12-21: arreglos del repaso de la Fase 4
