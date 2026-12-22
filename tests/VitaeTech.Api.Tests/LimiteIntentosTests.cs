@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Tests.Infra;
 
@@ -145,6 +146,47 @@ public sealed class LimiteIntentosTests(ApiFixture api)
         {
             Assert.Equal(HttpStatusCode.Created, (await admin.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task El_cupo_de_altas_se_configura_y_el_mensaje_dice_cuanto_falta()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        var reloj = new RelojAdelantable();
+        await using var fabrica = api.Fabrica.WithWebHostBuilder(web =>
+        {
+            web.UseSetting("LimiteIntentos:AltasPorHora", "2");
+            web.ConfigureTestServices(s => s.AddSingleton<TimeProvider>(reloj));
+        });
+        var http = fabrica.CreateClient();
+        http.DefaultRequestHeaders.Authorization = (await api.ClienteComoAsync(cliente)).DefaultRequestHeaders.Authorization;
+        Task<HttpResponseMessage> RegistrarAsync() => http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json);
+
+        Assert.Equal(HttpStatusCode.Created, (await RegistrarAsync()).StatusCode);
+        reloj.Adelantar(TimeSpan.FromMinutes(20));
+        Assert.Equal(HttpStatusCode.Created, (await RegistrarAsync()).StatusCode);
+
+        // La hora corre desde el primer registro.
+        reloj.Adelantar(TimeSpan.FromMinutes(25));
+        var bloqueada = await RegistrarAsync();
+        Assert.Equal(HttpStatusCode.TooManyRequests, bloqueada.StatusCode);
+        Assert.InRange(bloqueada.Headers.RetryAfter!.Delta!.Value.TotalMinutes, 14, 15);
+        Assert.Contains("Registraste 2 equipos en una hora, que es el máximo. Espera 15 minutos y", await bloqueada.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+
+        reloj.Adelantar(TimeSpan.FromMinutes(15));
+        Assert.Equal(HttpStatusCode.Created, (await RegistrarAsync()).StatusCode);
+    }
+
+    /// <summary>Adelanta solo el cronómetro de los límites; la hora del día, con la que vencen los tokens, no cambia.</summary>
+    private sealed class RelojAdelantable : TimeProvider
+    {
+        private long _adelanto;
+
+        public void Adelantar(TimeSpan tiempo) => _adelanto += (long)(tiempo.TotalSeconds * TimestampFrequency);
+
+        public override long GetTimestamp() => base.GetTimestamp() + _adelanto;
     }
 
     private static void AssertBloqueado(Respuesta respuesta)

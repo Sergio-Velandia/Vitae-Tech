@@ -853,7 +853,9 @@ Pedidos por el dueño al leer [repaso-fase-4.md](repaso-fase-4.md). El número e
 - **Lo más reciente primero (7).** Solo en la app, con `?orden=reciente`. La API sin ese parámetro y el PDF siguen en orden
   cronológico, que es lo que pide RF-14.
 - **Una frase por etapa (8)** para el cliente, junto al nombre de la etapa. El técnico no la ve: ya sabe qué sigue.
-- **Límite de altas (9). Por confirmar:** 20 por hora y por cliente (`LimiteIntentos:AltasPorHora`). Alcanza para inventariar
+- **Límite de altas (9):** 20 por hora y por cliente, configurable (`LimiteIntentos:AltasPorHora`). Confirmado por el dueño el
+  2026-12-21, con la condición de decir cuánto falta. El limitador de .NET responde siempre la ventana completa, así que se
+  reemplazó en todos los límites por `LimitadorVentana`, que dice el tiempo real. Alcanza para inventariar
   una oficina pequeña y corta el abuso. Solo cuentan los registros válidos; el técnico no tiene límite. El conteo vive en la
   memoria de la API: se reinicia con ella, igual que el del inicio de sesión.
 - **Registro rechazado (10).** Muestra el motivo arriba y "Registrarlo de nuevo" copia los datos en un equipo nuevo. El

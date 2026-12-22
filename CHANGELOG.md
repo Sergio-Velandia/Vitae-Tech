@@ -26,7 +26,8 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
   token recién usado devuelve la misma sesión. Pasado ese margen sigue contando como robo.
 - Abrir un dispositivo al que ya se le había cerrado la sesión solo pide iniciarla de nuevo. Antes se tomaba como otro robo y
   cerraba también las sesiones nuevas. Reusar un token ya canjeado sigue cerrando todo.
-- Un cliente registra hasta 20 equipos por hora (`LimiteIntentos:AltasPorHora`): pasado ese cupo, 429 con cuánto esperar.
+- Un cliente registra hasta 20 equipos por hora (`LimiteIntentos:AltasPorHora`): pasado ese cupo, 429 con los
+  minutos que faltan.
 - Todas las respuestas llevan `X-Content-Type-Options: nosniff`, y las de `/api`, `Cache-Control: no-store`.
 
 ### Agregado
@@ -104,6 +105,7 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
 
 ### Corregido
 
+- El aviso de demasiados intentos dice cuánto falta de verdad. Antes repetía siempre la espera completa.
 - El recuadro del sistema carga su letra (VT323) al abrir la app, también con la API caída, y no aparece con otra.
 - En los formularios por pasos, el segundo toque de un toque doble caía en el botón que aparecía en ese lugar: en el
   celular devolvía al paso anterior o cancelaba, y con Enter llenaba de errores un paso recién abierto. Ahora los

@@ -99,15 +99,12 @@ public static class LimiteIntentos
     private static RateLimitPartition<string> PorIp(HttpContext http, Func<OpcionesLimiteIntentos, int> permisos)
     {
         var opciones = http.RequestServices.GetRequiredService<IOptions<OpcionesLimiteIntentos>>().Value;
-        return RateLimitPartition.GetFixedWindowLimiter(Ip(http), _ => Ventana(opciones, permisos(opciones)));
+        var reloj = http.RequestServices.GetRequiredService<TimeProvider>();
+        return RateLimitPartition.Get<string>(Ip(http), _ => Ventana(opciones, permisos(opciones), reloj));
     }
 
-    internal static FixedWindowRateLimiterOptions Ventana(OpcionesLimiteIntentos opciones, int permisos) => new()
-    {
-        PermitLimit = permisos,
-        Window = TimeSpan.FromSeconds(opciones.VentanaSegundos),
-        QueueLimit = 0,
-    };
+    internal static LimitadorVentana Ventana(OpcionesLimiteIntentos opciones, int permisos, TimeProvider reloj) =>
+        new(permisos, TimeSpan.FromSeconds(opciones.VentanaSegundos), reloj);
 }
 
 /// <summary>
@@ -120,13 +117,13 @@ public sealed class LimitadorLogin : IDisposable
     private readonly PartitionedRateLimiter<(string Ip, string Correo)> _porCorreoEIp;
     private readonly PartitionedRateLimiter<(string Ip, string Correo)> _limitador;
 
-    public LimitadorLogin(IOptions<OpcionesLimiteIntentos> opciones)
+    public LimitadorLogin(IOptions<OpcionesLimiteIntentos> opciones, TimeProvider reloj)
     {
         var o = opciones.Value;
         _porIp = PartitionedRateLimiter.Create<(string Ip, string Correo), string>(clave =>
-            RateLimitPartition.GetFixedWindowLimiter(clave.Ip, _ => LimiteIntentos.Ventana(o, o.LoginPorIp)));
+            RateLimitPartition.Get(clave.Ip, _ => LimiteIntentos.Ventana(o, o.LoginPorIp, reloj)));
         _porCorreoEIp = PartitionedRateLimiter.Create<(string Ip, string Correo), string>(clave =>
-            RateLimitPartition.GetFixedWindowLimiter($"{clave.Correo}|{clave.Ip}", _ => LimiteIntentos.Ventana(o, o.LoginPorCorreoEIp)));
+            RateLimitPartition.Get($"{clave.Correo}|{clave.Ip}", _ => LimiteIntentos.Ventana(o, o.LoginPorCorreoEIp, reloj)));
         _limitador = PartitionedRateLimiter.CreateChained(_porIp, _porCorreoEIp);
     }
 
@@ -145,16 +142,11 @@ public sealed class LimitadorLogin : IDisposable
 /// Cuántos equipos registra un cliente por hora: sin esto, una cuenta podría llenar la cola de revisión del técnico. Es por
 /// persona y no por IP. Vive en el controlador para contar solo las altas con datos válidos.
 /// </summary>
-public sealed class LimitadorAltas(IOptions<OpcionesLimiteIntentos> opciones) : IDisposable
+public sealed class LimitadorAltas(IOptions<OpcionesLimiteIntentos> opciones, TimeProvider reloj) : IDisposable
 {
     private readonly int _cupo = opciones.Value.AltasPorHora;
     private readonly PartitionedRateLimiter<Guid> _limitador = PartitionedRateLimiter.Create<Guid, Guid>(usuario =>
-        RateLimitPartition.GetFixedWindowLimiter(usuario, _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = opciones.Value.AltasPorHora,
-            Window = TimeSpan.FromHours(1),
-            QueueLimit = 0,
-        }));
+        RateLimitPartition.Get(usuario, _ => new LimitadorVentana(opciones.Value.AltasPorHora, TimeSpan.FromHours(1), reloj)));
 
     /// <summary>Consume un alta. Si el lease no viene adquirido, hay que responder 429.</summary>
     public RateLimitLease Intentar(Guid usuarioId) => _limitador.AttemptAcquire(usuarioId);
@@ -163,7 +155,8 @@ public sealed class LimitadorAltas(IOptions<OpcionesLimiteIntentos> opciones) : 
         LimiteIntentos.ResponderRechazoAsync(http, lease, "Demasiados registros", segundos =>
         {
             var minutos = (segundos + 59) / 60;
-            return $"Registraste {_cupo} equipos en una hora, que es el máximo. Espera {minutos} {(minutos == 1 ? "minuto" : "minutos")} y vuelve a intentarlo.";
+            var equipos = _cupo == 1 ? "1 equipo" : $"{_cupo} equipos";
+            return $"Registraste {equipos} en una hora, que es el máximo. Espera {minutos} {(minutos == 1 ? "minuto" : "minutos")} y vuelve a intentarlo.";
         });
 
     public void Dispose() => _limitador.Dispose();

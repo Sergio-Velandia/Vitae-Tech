@@ -203,7 +203,8 @@ La API se configura con variables de entorno; los secretos nunca van en el repos
 | `App__Tecnico__Correo` | Correo de contacto del técnico. Obligatorio. |
 | `App__Tecnico__Nit` | Opcional. NIT o RUT del técnico: números, letras, puntos y guiones. |
 | `Invitaciones__HorasVigencia` | Opcional. Horas que dura un enlace de invitación (72 por defecto). |
-| `LimiteIntentos__*` | Opcional. Ventana y cupos del límite de intentos; los valores por defecto están en `appsettings.json`. |
+| `LimiteIntentos__AltasPorHora` | Opcional. Equipos que un cliente puede registrar por hora (20 por defecto). El técnico no tiene límite. |
+| `LimiteIntentos__*` | Opcional. Ventana y cupos de los demás límites de intentos; los valores por defecto están en `appsettings.json`. |
 | `Adjuntos__*` | Opcional. Tamaño máximo de un archivo, evidencias por servicio, lado máximo y megapíxeles de las imágenes; los valores por defecto están en `appsettings.json`. |
 
 Docker Compose arranca en Development y arma las dos primeras a partir de `.env`. Si falta una variable obligatoria o
