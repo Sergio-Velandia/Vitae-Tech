@@ -126,6 +126,25 @@ describe('ficha del equipo', () => {
     expect(screen.queryByRole('button', { name: 'Descargar historial en PDF' }) !== null).toBe(seVe)
   })
 
+  it.each([
+    ['equipoOrigenCodigo', 'Pieza que salió de este equipo', '16 GB', '8 GB'],
+    ['equipoDestinoCodigo', 'Pieza que llegó de otro equipo', '8 GB', '16 GB'],
+  ] as const)('una pieza movida en otro equipo sale aquí (%s) y se corrige allá', async (extremo, titulo, pieza, ajena) => {
+    const cambio = historialDePrueba.find((e) => e.id === 'e3')!
+    const movida = { ...cambio, cambio: { ...cambio.cambio!, equipoCodigo: 'VT-OTRO0001', [extremo]: 'VT-PRUE0001' } }
+    apiDeLaFicha({
+      'GET /api/auth/me': () => json(usuarioAdmin),
+      [`GET /api/equipos/${ID_EQUIPO}/historial`]: () => json({ elementos: [movida], pagina: 1, tamano: 100, total: 1 }),
+    })
+    renderizarApp(`/equipos/${equipoDePrueba.codigoQr}`)
+
+    const evento = within((await screen.findByRole('heading', { name: titulo })).closest('article')!)
+    expect(evento.getByRole('link', { name: 'VT-OTRO0001' }).getAttribute('href')).toBe('/equipos/VT-OTRO0001')
+    expect(evento.getByText(pieza)).toBeTruthy()
+    expect(evento.queryByText(ajena)).toBeNull()
+    expect(evento.queryByRole('link', { name: 'Corregir este cambio' })).toBeNull()
+  })
+
   it('un código que no existe o de otra empresa (404) dice que no se encontró, sin distinguir', async () => {
     conSesion({ 'GET /api/equipos/codigo/VT-AJEN0001': () => json({ title: 'Equipo no encontrado', status: 404 }, 404) })
     renderizarApp('/equipos/VT-AJEN0001')

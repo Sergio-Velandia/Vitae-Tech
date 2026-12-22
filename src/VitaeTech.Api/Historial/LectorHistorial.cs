@@ -19,17 +19,27 @@ public sealed class LectorHistorial(VitaeDbContext db)
     /// <summary>Una página de la línea de vida, del evento más antiguo al más reciente.</summary>
     public async Task<ListaPaginada<EventoHistorialDto>> HistorialAsync(Guid equipoId, Paginacion paginacion, CancellationToken ct)
     {
-        var pagina = await Filas(Ordenados(equipoId)).PaginarAsync(paginacion, ct);
+        var pagina = await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct))).PaginarAsync(paginacion, ct);
         return new ListaPaginada<EventoHistorialDto>(await DetallarAsync(pagina.Elementos, ct), pagina.Pagina, pagina.Tamano, pagina.Total);
     }
 
     /// <summary>La línea de vida completa, sin páginas, para el PDF del historial.</summary>
     public async Task<List<EventoHistorialDto>> LineaDeVidaAsync(Guid equipoId, CancellationToken ct) =>
-        await DetallarAsync(await Filas(Ordenados(equipoId)).ToListAsync(ct), ct);
+        await DetallarAsync(await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct))).ToListAsync(ct), ct);
 
-    private IQueryable<Evento> Ordenados(Guid equipoId) =>
+    /// <summary>
+    /// Los cambios hechos en otros equipos que movieron una pieza desde este o hacia este: quedan en los dos historiales.
+    /// Van en una consulta aparte para que la línea de vida siga usando el índice de sus eventos.
+    /// </summary>
+    private Task<List<Guid>> PiezasMovidasAsync(Guid equipoId, CancellationToken ct) =>
+        db.CambiosComponente.AsNoTracking()
+            .Where(c => c.EquipoOrigenId == equipoId || c.EquipoDestinoId == equipoId)
+            .Select(c => c.EventoId)
+            .ToListAsync(ct);
+
+    private IQueryable<Evento> Ordenados(Guid equipoId, List<Guid> piezasMovidas) =>
         db.Eventos.AsNoTracking()
-            .Where(e => e.EquipoId == equipoId)
+            .Where(e => e.EquipoId == equipoId || piezasMovidas.Contains(e.Id))
             // Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en
             // el mismo instante) manda el orden lógico.
             .OrderBy(e => VitaeDbContext.FechaVigente(e.Id))
@@ -153,7 +163,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
         var cambios = await consulta.AsNoTracking()
             .OrderBy(c => c.Evento.Fecha).ThenBy(c => c.EventoId)
             .Select(c => new CambioDto(
-                c.EventoId, c.ServicioId, c.Servicio.NumeroOrden, c.Clase, c.Componente, c.Antes, c.Despues, c.CampoFicha,
+                c.EventoId, c.Evento.Equipo.CodigoQr, c.ServicioId, c.Servicio.NumeroOrden, c.Clase, c.Componente, c.Antes, c.Despues, c.CampoFicha,
                 c.EquipoOrigenId, db.Equipos.Where(e => e.Id == c.EquipoOrigenId).Select(e => e.CodigoQr).FirstOrDefault(),
                 c.EquipoDestinoId, db.Equipos.Where(e => e.Id == c.EquipoDestinoId).Select(e => e.CodigoQr).FirstOrDefault(),
                 false))

@@ -139,6 +139,8 @@ export interface Servicio {
 
 export interface CambioComponente {
   id: string
+  /** El equipo en el que se hizo: si movió una pieza, el cambio sale también en la línea de vida del otro. */
+  equipoCodigo: string
   numeroOrden: number
   clase: 'hardware' | 'software'
   componente: string

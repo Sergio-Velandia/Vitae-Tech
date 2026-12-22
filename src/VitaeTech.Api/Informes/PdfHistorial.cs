@@ -28,7 +28,7 @@ internal static class PdfHistorial
         Encabezado(maqueta, equipo, urlFicha, ahora);
         Identificacion(maqueta, equipo);
         Ficha(maqueta, equipo.Ficha);
-        LineaDeVida(maqueta, eventos);
+        LineaDeVida(maqueta, equipo.CodigoQr, eventos);
 
         var titulo = $"Historial del equipo {equipo.CodigoQr}";
         return MaquetaPdf.Documento(MaquetaPdf.Metadatos(titulo, "Hoja de vida del equipo: ficha técnica y línea de vida.", ahora), [maqueta]);
@@ -134,7 +134,7 @@ internal static class PdfHistorial
         maqueta.Espacio(12);
     }
 
-    private static void LineaDeVida(MaquetaPdf maqueta, IReadOnlyList<EventoHistorialDto> eventos)
+    private static void LineaDeVida(MaquetaPdf maqueta, string codigo, IReadOnlyList<EventoHistorialDto> eventos)
     {
         Seccion(maqueta, "Línea de vida");
         maqueta.Texto(eventos.Count == 1
@@ -151,6 +151,9 @@ internal static class PdfHistorial
             {
                 case TipoEvento.Servicio when evento.Servicio is { } servicio:
                     Servicio(maqueta, evento, servicio);
+                    break;
+                case TipoEvento.CambioComponente when evento.Cambio is { } movida && movida.EquipoCodigo != codigo:
+                    PiezaMovida(maqueta, evento, movida, salio: movida.EquipoOrigenCodigo == codigo);
                     break;
                 case TipoEvento.CambioComponente when evento.Cambio is { } cambio:
                     Cambio(maqueta, evento, cambio);
@@ -296,6 +299,17 @@ internal static class PdfHistorial
         maqueta.Fila("Ficha actualizada", cambio.CampoFicha is { } campo ? TextosPdf.Nombre(campo) : null);
         maqueta.Fila("La pieza salió de", cambio.EquipoOrigenCodigo, Estilos.Mono);
         maqueta.Fila("La pieza fue a", cambio.EquipoDestinoCodigo, Estilos.Mono);
+        maqueta.Espacio(6);
+    }
+
+    /// <summary>Un cambio hecho en otro equipo que se llevó una pieza de este o le dejó una.</summary>
+    private static void PiezaMovida(MaquetaPdf maqueta, EventoHistorialDto evento, CambioDto cambio, bool salio)
+    {
+        TituloEvento(maqueta, evento, salio ? "Pieza que salió de este equipo" : "Pieza que llegó de otro equipo");
+        maqueta.Texto($"En el servicio N.º {TextosPdf.NumeroOrden(cambio.NumeroOrden)}, hecho en el otro equipo.", Estilos.Secundario);
+        maqueta.Fila("Componente", cambio.Componente);
+        maqueta.Fila("Pieza", salio ? cambio.Despues : cambio.Antes);
+        maqueta.Fila(salio ? "Pasó a" : "Vino de", cambio.EquipoCodigo, Estilos.Mono);
         maqueta.Espacio(6);
     }
 

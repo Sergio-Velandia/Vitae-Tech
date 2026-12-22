@@ -215,6 +215,8 @@ public sealed record EtapaDto(
 
 /// <summary>Un cambio de componente o de software.</summary>
 /// <param name="Id">Id del evento del cambio.</param>
+/// <param name="EquipoCodigo" example="VT-TREB0001">Código VT del equipo en el que se hizo. Si una pieza pasó de un equipo a
+/// otro, el cambio sale en la línea de vida de los dos.</param>
 /// <param name="ServicioId">Servicio en el que se hizo.</param>
 /// <param name="NumeroOrden" example="128">Número de la orden de ese servicio.</param>
 /// <param name="Clase" example="hardware">"hardware" o "software".</param>
@@ -228,7 +230,7 @@ public sealed record EtapaDto(
 /// <param name="EquipoDestinoCodigo" example="VT-TREB0002">Su código VT.</param>
 /// <param name="Corregido">Si se corrigió: se muestra la versión vigente y la anterior está en la corrección.</param>
 public sealed record CambioDto(
-    Guid Id, Guid ServicioId, long NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
+    Guid Id, string EquipoCodigo, Guid ServicioId, long NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
     CampoFicha? CampoFicha, Guid? EquipoOrigenId, string? EquipoOrigenCodigo, Guid? EquipoDestinoId, string? EquipoDestinoCodigo,
     bool Corregido = false);
 

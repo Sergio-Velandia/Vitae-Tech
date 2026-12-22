@@ -2,8 +2,8 @@
 // etapas solo avanzan; la API rechaza una fuera de orden.
 import { Plus, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router'
-import { registrarEtapa, rutaFicha } from '../../api/equipos.ts'
-import type { CampoFicha, Equipo, Servicio } from '../../api/tipos.ts'
+import { registrarEtapa, rutaFicha, rutaLista } from '../../api/equipos.ts'
+import type { CampoFicha, Equipo, ListaPaginada, Servicio } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
@@ -11,6 +11,7 @@ import { Campo } from '../../componentes/Campo.tsx'
 import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
 import { NOMBRE_ALMACENAMIENTO, NOMBRE_ETAPA, nombreCampo, numeroOrden, SIGUIENTE_ETAPA } from '../../utilidades/formato.ts'
+import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { idDeCampo, useFormulario, type Errores } from '../../utilidades/useFormulario.ts'
 import { useServicioAbierto } from '../../utilidades/useServicioAbierto.ts'
 import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
@@ -159,9 +160,20 @@ interface CambioBorrador {
   despues: string
   campoFicha: string
   valorFicha: string
+  equipoOrigenId: string
+  equipoDestinoId: string
 }
 
-const CAMBIO_VACIO: CambioBorrador = { clase: '', componente: '', antes: '', despues: '', campoFicha: '', valorFicha: '' }
+const CAMBIO_VACIO: CambioBorrador = {
+  clase: '',
+  componente: '',
+  antes: '',
+  despues: '',
+  campoFicha: '',
+  valorFicha: '',
+  equipoOrigenId: '',
+  equipoDestinoId: '',
+}
 
 const CAMPOS_FICHA: readonly CampoFicha[] = [
   'procesador',
@@ -201,7 +213,15 @@ function validarCambio(cambio: CambioBorrador, i: number): Errores {
   return errores
 }
 
+/** Los otros equipos de la empresa entre los que pudo pasar una pieza. Uno sin confirmar no cuenta. */
+function useOtrosEquipos(equipo: Equipo): Equipo[] {
+  const [consulta] = useConsulta<ListaPaginada<Equipo>>(rutaLista({ empresaId: equipo.empresaId, tamano: 100 }))
+  if (consulta.estado !== 'lista') return []
+  return consulta.datos.elementos.filter((e) => e.id !== equipo.id && (e.estado === 'activo' || e.estado === 'de_baja'))
+}
+
 function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio: Servicio }) {
+  const otros = useOtrosEquipos(equipo)
   const terminar = useAlTerminar(equipo)
   const formulario = useFormulario({
     borrador: `etapa:${servicio.id}:tratamiento`,
@@ -252,6 +272,9 @@ function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio:
             despues: opcional(c.despues),
             campoFicha: c.campoFicha || null,
             valorFicha: c.campoFicha ? c.valorFicha.trim() : null,
+            // Solo una pieza se mueve entre equipos; un programa, no.
+            equipoOrigenId: (c.clase === 'hardware' && c.equipoOrigenId) || null,
+            equipoDestinoId: (c.clase === 'hardware' && c.equipoDestinoId) || null,
           })),
         },
       })
@@ -277,6 +300,7 @@ function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio:
             key={i}
             numero={i}
             cambio={cambio}
+            otros={otros}
             errores={formulario.errores}
             alCambiar={(campo, valor) => cambiarCambio(i, campo, valor)}
             alQuitar={() => quitar(i)}
@@ -305,15 +329,17 @@ function avisoDeTratamiento(cantidad: number): string {
 interface PropsCambio {
   numero: number
   cambio: CambioBorrador
+  otros: Equipo[]
   errores: Errores
   alCambiar: (campo: keyof CambioBorrador, valor: string) => void
   alQuitar: () => void
 }
 
-function FormularioCambio({ numero, cambio, errores, alCambiar, alQuitar }: PropsCambio) {
+function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar }: PropsCambio) {
   const id = (campo: string) => idDeCampo(`cambios.${numero}.${campo}`)
   const error = (campo: string) => errores[`cambios.${numero}.${campo}`]
   const campoFicha = cambio.campoFicha as CampoFicha | ''
+  const equipos = otros.map((e) => ({ valor: e.id, texto: `${e.codigoQr}, ${e.marca} ${e.modelo}` }))
   return (
     <section aria-label={`Cambio ${numero + 1}`} className="space-y-4 rounded-md border border-borde/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -372,6 +398,32 @@ function FormularioCambio({ numero, cambio, errores, alCambiar, alQuitar }: Prop
           error={error('valorFicha')}
           maxLength={MEDIO}
         />
+      )}
+      {cambio.clase === 'hardware' && equipos.length > 0 && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Seleccion
+            id={id('equipoOrigenId')}
+            etiqueta="La pieza nueva salió de"
+            opcional
+            pista="Solo si venía de otro equipo de la empresa."
+            valor={cambio.equipoOrigenId}
+            alCambiar={(v) => alCambiar('equipoOrigenId', v)}
+            vacia="Ningún otro equipo"
+            opciones={equipos}
+            error={error('equipoOrigenId')}
+          />
+          <Seleccion
+            id={id('equipoDestinoId')}
+            etiqueta="La pieza retirada fue a"
+            opcional
+            pista="Solo si quedó en otro equipo de la empresa."
+            valor={cambio.equipoDestinoId}
+            alCambiar={(v) => alCambiar('equipoDestinoId', v)}
+            vacia="Ningún otro equipo"
+            opciones={equipos}
+            error={error('equipoDestinoId')}
+          />
+        </div>
       )}
     </section>
   )

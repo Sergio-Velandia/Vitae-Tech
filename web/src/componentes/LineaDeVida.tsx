@@ -467,8 +467,29 @@ function VistaEvidencia({ evidencia, descripcion }: { evidencia: Evidencia; desc
   )
 }
 
+/** Un cambio hecho en otro equipo que se llevó una pieza de este o le dejó una. Se corrige desde el otro. */
+function PiezaMovida({ evento, cambio, salio }: { evento: EventoHistorial; cambio: CambioComponente; salio: boolean }) {
+  return (
+    <>
+      <TituloEvento evento={evento}>{salio ? 'Pieza que salió de este equipo' : 'Pieza que llegó de otro equipo'}</TituloEvento>
+      <p className="mt-1">
+        {cambio.componente}. {salio ? 'Pasó a' : 'Vino de'}{' '}
+        <Link to={rutaFicha({ codigoQr: cambio.equipoCodigo })} className="font-mono underline underline-offset-4">
+          {cambio.equipoCodigo}
+        </Link>{' '}
+        en el servicio N.º {numeroOrden(cambio.numeroOrden)} de ese equipo.
+      </p>
+      <Texto nombre="Pieza">{salio ? cambio.despues : cambio.antes}</Texto>
+    </>
+  )
+}
+
 function EventoCambio({ evento, cambio }: { evento: EventoHistorial; cambio: CambioComponente }) {
+  const { equipo } = useLinea()
   const ficha = useCorregible()
+  if (cambio.equipoCodigo !== equipo.codigoQr) {
+    return <PiezaMovida evento={evento} cambio={cambio} salio={cambio.equipoOrigenCodigo === equipo.codigoQr} />
+  }
   return (
     <>
       <TituloEvento evento={evento}>Cambio de componente</TituloEvento>

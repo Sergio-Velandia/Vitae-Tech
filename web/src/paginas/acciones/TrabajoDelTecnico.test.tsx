@@ -211,7 +211,20 @@ describe('etapas del servicio', () => {
   it('el tratamiento envía sus cambios de componente con el campo de la ficha', async () => {
     const api = apiDelEquipo({
       usuario: usuarioAdmin,
-      extra: { 'POST /api/servicios/e5/etapas': () => json({}, 201) },
+      extra: {
+        'POST /api/servicios/e5/etapas': () => json({}, 201),
+        'GET /api/equipos': () =>
+          json({
+            elementos: [
+              equipoDePrueba,
+              { ...equipoDePrueba, id: 'donante', codigoQr: 'VT-DONA0001', estado: 'de_baja' },
+              { ...equipoDePrueba, id: 'sin-revisar', codigoQr: 'VT-PEND0001', estado: 'pendiente' },
+            ],
+            pagina: 1,
+            tamano: 100,
+            total: 3,
+          }),
+      },
     })
     const { usuario, direccion } = renderizarApp(`${FICHA}/servicio/etapa`)
     await usuario.type(await screen.findByLabelText('Lo que se hizo'), 'Se amplió la memoria.')
@@ -219,7 +232,17 @@ describe('etapas del servicio', () => {
     await usuario.click(screen.getByRole('button', { name: 'Agregar cambio de componente' }))
 
     const cambio = screen.getByRole('region', { name: 'Cambio 1' })
+    // Un programa no se mueve entre equipos: la pregunta solo sale con el hardware.
+    await usuario.click(within(cambio).getByLabelText('Software'))
+    expect(within(cambio).queryByLabelText(/La pieza nueva salió de/)).toBeNull()
     await usuario.click(within(cambio).getByLabelText('Hardware'))
+    const origen = within(cambio).getByLabelText(/La pieza nueva salió de/)
+    // Ni el mismo equipo ni uno sin confirmar.
+    expect(within(origen).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'Ningún otro equipo',
+      'VT-DONA0001, Marca Ficticia Modelo X1',
+    ])
+    await usuario.selectOptions(origen, 'donante')
     await usuario.type(within(cambio).getByLabelText('Componente'), 'Memoria RAM')
     await usuario.type(within(cambio).getByLabelText('Lo que había'), '8 GB')
     await usuario.type(within(cambio).getByLabelText('Lo que quedó'), '16 GB')
@@ -246,6 +269,8 @@ describe('etapas del servicio', () => {
             despues: '16 GB',
             campoFicha: 'ram_gb',
             valorFicha: '16',
+            equipoOrigenId: 'donante',
+            equipoDestinoId: null,
           },
         ],
       },

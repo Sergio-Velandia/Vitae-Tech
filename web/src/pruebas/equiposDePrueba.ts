@@ -79,7 +79,7 @@ export const historialDePrueba: EventoHistorial[] = [
     tipo: 'cambio_componente',
     fecha: '2026-12-01T18:38:00+00:00',
     cambio: {
-      id: 'e3', numeroOrden: 1, clase: 'hardware', componente: 'Memoria RAM', antes: '8 GB', despues: '16 GB', campoFicha: 'ram_gb',
+      id: 'e3', equipoCodigo: 'VT-PRUE0001', numeroOrden: 1, clase: 'hardware', componente: 'Memoria RAM', antes: '8 GB', despues: '16 GB', campoFicha: 'ram_gb',
       equipoOrigenCodigo: null, equipoDestinoCodigo: null, corregido: false,
     },
   },

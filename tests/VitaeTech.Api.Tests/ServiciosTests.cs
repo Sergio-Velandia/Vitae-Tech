@@ -281,6 +281,59 @@ public class ServiciosTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Una_pieza_que_pasa_de_un_equipo_a_otro_queda_en_los_dos_historiales()
+    {
+        var (empresa, equipo, admin) = await EquipoActivoAsync();
+        var donante = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.DeBaja);
+        var receptor = await api.Datos.CrearEquipoAsync(empresa);
+        var ajenoAlCambio = await api.Datos.CrearEquipoAsync(empresa);
+        var servicio = await api.Datos.CrearServicioAsync(equipo, Etapa.Diagnostico, DateTimeOffset.UtcNow.AddDays(-1));
+        var respuesta = await admin.PostAsJsonAsync($"/api/servicios/{servicio.Id}/etapas", new
+        {
+            tratamiento = Tratamiento(new
+            {
+                clase = "hardware",
+                componente = "Disco",
+                antes = "HDD de 500 GB",
+                despues = "SSD de 512 GB",
+                equipoOrigenId = donante.Id,
+                equipoDestinoId = receptor.Id,
+            }),
+        }, Http.Json);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+
+        foreach (var http in new[] { admin, await api.ClienteComoAsync(cliente) })
+        {
+            var propio = Assert.Single(await CambiosAsync(http, equipo.Id));
+            var enDonante = Assert.Single(await CambiosAsync(http, donante.Id));
+            var enReceptor = Assert.Single(await CambiosAsync(http, receptor.Id));
+
+            Assert.Equal(propio, enDonante);
+            Assert.Equal(propio, enReceptor);
+            Assert.Equal((equipo.CodigoQr, donante.CodigoQr, receptor.CodigoQr),
+                (propio.EquipoCodigo, propio.EquipoOrigenCodigo, propio.EquipoDestinoCodigo));
+            Assert.Empty(await CambiosAsync(http, ajenoAlCambio.Id));
+        }
+
+        var pdfDonante = Pdf.Texto(await admin.GetByteArrayAsync($"/api/equipos/{donante.Id}/historial.pdf"));
+        Assert.Contains("Pieza que salió de este equipo", pdfDonante);
+        Assert.Contains("SSD de 512 GB", pdfDonante);
+        Assert.DoesNotContain("HDD de 500 GB", pdfDonante);
+        var pdfReceptor = Pdf.Texto(await admin.GetByteArrayAsync($"/api/equipos/{receptor.Id}/historial.pdf"));
+        Assert.Contains("Pieza que llegó de otro equipo", pdfReceptor);
+        Assert.Contains("HDD de 500 GB", pdfReceptor);
+        Assert.DoesNotContain("SSD de 512 GB", pdfReceptor);
+    }
+
+    private static async Task<List<CambioDto>> CambiosAsync(HttpClient http, Guid equipoId)
+    {
+        var historial = await (await http.GetAsync($"/api/equipos/{equipoId}/historial")).LeerAsync<ListaPaginada<EventoHistorialDto>>();
+        return [.. historial.Elementos.Select(e => e.Cambio).OfType<CambioDto>()];
+    }
+
+    [Fact]
     public async Task Los_textos_del_servicio_rechazan_secretos()
     {
         var (_, equipo, admin) = await EquipoActivoAsync();
