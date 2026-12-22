@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { json, usuarioAdmin, usuarioCliente } from '../../pruebas/apiSimulada.ts'
 import { apiDelEquipo, errorDeValidacion, FICHA } from '../../pruebas/accionesDePrueba.ts'
@@ -211,6 +211,68 @@ describe('corregir los datos del equipo', () => {
 })
 
 describe('ajustar y confirmar', () => {
+  it('completa lo que el cliente no sabía y propone lo que contó', async () => {
+    const delCliente = { ...pendiente, serial: null, ficha: null, queLePasa: 'No prende desde ayer.' }
+    const api = apiDelEquipo({
+      usuario: usuarioAdmin,
+      equipo: delCliente,
+      extra: { [`POST /api/equipos/${ID_EQUIPO}/confirmacion`]: () => json(equipoDePrueba) },
+    })
+    const { usuario, direccion } = renderizarApp(FICHA)
+    const revisar = await screen.findByRole('region', { name: 'Por revisar' })
+    expect(within(revisar).getByText('No prende desde ayer.')).toBeTruthy()
+    // Sin la ficha completa no se ofrece confirmar directo.
+    expect(within(revisar).queryByRole('link', { name: 'Confirmar equipo' })).toBeNull()
+    await usuario.click(within(revisar).getByRole('link', { name: 'Completar los datos y confirmar' }))
+
+    // No avanza sin el serial o un código interno.
+    await usuario.click(await screen.findByRole('button', { name: 'Siguiente: ficha técnica' }))
+    expect(await screen.findByText(/Escribe el serial o, si el equipo no tiene uno visible/)).toBeTruthy()
+    await usuario.type(screen.getByLabelText('Serial'), 'SN-HALLADO-01')
+    await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await mirarElPaso()
+    // Tampoco sin la ficha.
+    await usuario.click(screen.getByRole('button', { name: 'Siguiente: más datos' }))
+    expect(await screen.findByText('Escribe el procesador.')).toBeTruthy()
+    for (const [campo, valor] of [
+      ['Procesador', 'Procesador de prueba'],
+      ['Memoria RAM en GB', '8'],
+      ['Almacenamiento en GB', '256'],
+      ['Sistema operativo', 'Sistema de prueba'],
+      ['Versión del sistema', '24H2'],
+      ['Uso principal', 'Caja'],
+      ['Asignado a', 'Caja'],
+    ] as const) {
+      fireEvent.change(screen.getByLabelText(campo), { target: { value: valor } })
+    }
+    await usuario.selectOptions(screen.getByLabelText('Tipo de almacenamiento'), 'ssd')
+    for (const siguiente of ['más datos', 'confirmar']) {
+      await usuario.click(screen.getByRole('button', { name: `Siguiente: ${siguiente}` }))
+      await mirarElPaso()
+    }
+    expect((screen.getByLabelText('Lo que busca el cliente') as HTMLTextAreaElement).value).toBe('No prende desde ayer.')
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar equipo' }))
+
+    await waitFor(() => expect(direccion()).toBe(FICHA))
+    expect(enviado(api, `/api/equipos/${ID_EQUIPO}/confirmacion`)).toMatchObject({
+      loQueBuscaCliente: 'No prende desde ayer.',
+      identificacion: { serial: 'SN-HALLADO-01' },
+      ficha: { procesador: 'Procesador de prueba', ramGb: 8, almacenamientoTipo: 'ssd', almacenamientoGb: 256 },
+    })
+  }, 15_000)
+
+  it('la confirmación directa no se abre si faltan datos, y si no faltan propone lo que contó el cliente', async () => {
+    apiDelEquipo({ usuario: usuarioAdmin, equipo: { ...pendiente, ficha: null } })
+    renderizarApp(`${FICHA}/confirmar`)
+    expect(await screen.findByText(/A este equipo le faltan datos/)).toBeTruthy()
+    expect(screen.queryByLabelText('Lo que busca el cliente')).toBeNull()
+    cleanup()
+
+    apiDelEquipo({ usuario: usuarioAdmin, equipo: { ...pendiente, queLePasa: 'No prende desde ayer.' } })
+    renderizarApp(`${FICHA}/confirmar`)
+    expect(((await screen.findByLabelText('Lo que busca el cliente')) as HTMLTextAreaElement).value).toBe('No prende desde ayer.')
+  })
+
   it('confirma con la identificación ajustada y muestra lo que se ajusta', async () => {
     const api = apiDelEquipo({
       usuario: usuarioAdmin,

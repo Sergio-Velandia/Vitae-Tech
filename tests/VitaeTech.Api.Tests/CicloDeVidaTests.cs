@@ -29,7 +29,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var httpCliente = await api.ClienteComoAsync(cliente);
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
 
-        var alta = await httpCliente.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json);
+        var alta = await httpCliente.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json);
         Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
         var equipo = await alta.LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Pendiente, equipo.Estado);
@@ -40,7 +40,10 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(equipo.Id, Assert.Single(cola).Id);
         Assert.All(cola, e => Assert.Equal(EstadoEquipo.Pendiente, e.Estado));
 
-        var confirmacion = await admin.PostAsJsonAsync($"/api/equipos/{equipo.Id}/confirmacion", Cuerpos.Confirmacion(), Http.Json);
+        // La ficha la completa el técnico al confirmar.
+        Assert.Null(equipo.Ficha);
+        var confirmacion = await admin.PostAsJsonAsync($"/api/equipos/{equipo.Id}/confirmacion",
+            Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha()), Http.Json);
         var confirmado = await confirmacion.LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Activo, confirmado.Estado);
 
@@ -52,14 +55,15 @@ public sealed class CicloDeVidaTests(ApiFixture api)
                 Assert.Equal(Rol.Cliente, e.RolAutor);
                 Assert.Equal(cliente.Id, e.AutorId);
                 Assert.Equal(cliente.Nombre, e.AutorNombre);
+                Assert.Equal(Cuerpos.EquipoDeCliente(empresa.Id)["queLePasa"], e.QueLePasa);
             },
             e =>
             {
                 Assert.Equal(TipoEvento.Confirmacion, e.Tipo);
                 Assert.Equal(Rol.Admin, e.RolAutor);
                 Assert.Equal(api.Datos.Admin.Id, e.AutorId);
-                // Sin correcciones no hay versión anterior que guardar.
-                Assert.Null(e.VersionAnterior);
+                // La versión anterior dice que no había ficha.
+                Assert.Equal(JsonValueKind.Null, e.VersionAnterior!.Value.GetProperty("ficha").ValueKind);
             },
             e =>
             {
@@ -73,6 +77,78 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(EstadoEquipo.Activo, visto.Estado);
     }
 
+    /// <summary>El cliente no tiene por qué saber el procesador, la RAM ni dónde está el serial.</summary>
+    [Fact]
+    public async Task El_cliente_registra_sin_serial_ni_ficha_y_el_tecnico_los_completa_al_confirmar()
+    {
+        const string queLePasa = "No prende desde ayer y tiene la contabilidad adentro.";
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        var http = await api.ClienteComoAsync(cliente);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+
+        var equipo = await (await http.PostAsJsonAsync("/api/equipos",
+            Cuerpos.EquipoDeCliente(empresa.Id).Con("serial", null).Con("queLePasa", queLePasa), Http.Json)).LeerAsync<EquipoDto>();
+        Assert.Null(equipo.Serial);
+        Assert.Null(equipo.Ficha);
+
+        // Le llega al técnico como propuesta, también en la cola de revisión.
+        var cola = await (await admin.GetAsync($"/api/equipos?estado=pendiente&empresaId={empresa.Id}")).LeerElementosAsync<EquipoDto>();
+        Assert.Equal(queLePasa, Assert.Single(cola).QueLePasa);
+
+        // Mientras falte algo no se confirma, y se dice qué.
+        var ruta = $"/api/equipos/{equipo.Id}/confirmacion";
+        var identificacion = new { tipo = "portatil", marca = "Lenovo", modelo = "ThinkPad T14", serial = "SN-HALLADO-01" };
+        var sinNada = await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion(), Http.Json);
+        Assert.Equal(HttpStatusCode.BadRequest, sinNada.StatusCode);
+        var errores = (await sinNada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        Assert.True(errores.TryGetProperty("Ficha", out _));
+        Assert.True(errores.TryGetProperty("Identificacion", out _));
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion().Con("ficha", Cuerpos.Ficha()), Http.Json)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await admin.PostAsJsonAsync(ruta, Cuerpos.Confirmacion().Con("identificacion", identificacion), Http.Json)).StatusCode);
+
+        var confirmado = await (await admin.PostAsJsonAsync(ruta,
+            Cuerpos.Confirmacion().Con("identificacion", identificacion).Con("ficha", Cuerpos.Ficha()), Http.Json)).LeerAsync<EquipoDto>();
+        Assert.Equal(EstadoEquipo.Activo, confirmado.Estado);
+        Assert.Equal("SN-HALLADO-01", confirmado.Serial);
+        Assert.NotNull(confirmado.Ficha);
+    }
+
+    [Theory]
+    [InlineData("queLePasa", null, "Cuenta qué le pasa al equipo.")]
+    [InlineData("queLePasa", "Mal", "entre 5 y 4000 caracteres")]
+    [InlineData("queLePasa", "No abre, la clave: gato123", "contraseñas")]
+    [InlineData("ficha", "completa", "La ficha técnica la completa el técnico")]
+    public async Task El_alta_del_cliente_exige_que_le_pasa_y_no_admite_la_ficha(string campo, string? valor, string mensaje)
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var cliente = await api.Datos.CrearUsuarioAsync();
+        await api.Datos.AsignarAsync(cliente, empresa);
+        var http = await api.ClienteComoAsync(cliente);
+
+        var cuerpo = Cuerpos.EquipoDeCliente(empresa.Id).Con(campo, campo == "ficha" ? Cuerpos.Ficha() : valor);
+        var respuesta = await http.PostAsJsonAsync("/api/equipos", cuerpo, Http.Json);
+
+        Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
+        Assert.Contains(mensaje, await respuesta.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>Ni saltándose la API queda activo un equipo sin serial ni código interno.</summary>
+    [Fact]
+    public async Task La_base_de_datos_impide_activar_un_equipo_sin_identificador()
+    {
+        var empresa = await api.Datos.CrearEmpresaAsync();
+        var equipo = await api.Datos.CrearEquipoAsync(empresa, EstadoEquipo.Pendiente, ajustar: e => e.Serial = null);
+        await using var db = api.Datos.NuevoContexto();
+
+        var error = await Assert.ThrowsAsync<PostgresException>(
+            () => db.Database.ExecuteSqlAsync($"UPDATE equipo SET estado = 'activo' WHERE id = {equipo.Id}"));
+        Assert.Equal("ck_equipo_serial_o_codigo_interno", error.ConstraintName);
+    }
+
     [Fact]
     public async Task Alta_en_una_empresa_ajena_o_inexistente_responde_404_y_no_crea_nada()
     {
@@ -83,9 +159,9 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         await api.Datos.AsignarAsync(cliente, propia, inactiva);
         var http = await api.ClienteComoAsync(cliente);
 
-        var enAjena = await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(ajena.Id), Http.Json);
-        var enInexistente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(Guid.NewGuid()), Http.Json);
-        var enInactiva = await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(inactiva.Id), Http.Json);
+        var enAjena = await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(ajena.Id), Http.Json);
+        var enInexistente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(Guid.NewGuid()), Http.Json);
+        var enInactiva = await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(inactiva.Id), Http.Json);
 
         // Misma respuesta en los tres casos: no se revela si la empresa existe.
         Assert.Equal(HttpStatusCode.NotFound, enAjena.StatusCode);
@@ -288,6 +364,8 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var eventos = await (await http.GetAsync($"/api/equipos/{pendiente.Id}/historial")).LeerElementosAsync<EventoHistorialDto>();
         Assert.Equal([TipoEvento.Alta, TipoEvento.Rechazo], eventos.Select(e => e.Tipo));
         Assert.Equal("Duplicado de otro equipo ya registrado.", eventos[1].Motivo);
+        var visto = await (await http.GetAsync($"/api/equipos/{pendiente.Id}")).LeerAsync<EquipoDto>();
+        Assert.Equal("Duplicado de otro equipo ya registrado.", visto.MotivoRechazo);
     }
 
     [Fact]
@@ -421,7 +499,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var cliente = await api.Datos.CrearUsuarioAsync();
         await api.Datos.AsignarAsync(cliente, empresa);
         var http = await api.ClienteComoAsync(cliente);
-        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
+        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
 
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/api/usuarios/{cliente.Id}")).StatusCode);
@@ -442,7 +520,7 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         var codigo = $"VT-{Guid.NewGuid():N}"[..11].ToUpperInvariant();
 
-        var delCliente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id).Con("codigoQr", codigo), Http.Json);
+        var delCliente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id).Con("codigoQr", codigo), Http.Json);
         Assert.Equal(HttpStatusCode.BadRequest, delCliente.StatusCode);
         Assert.Contains("El código VT lo asigna el técnico", await delCliente.Content.ReadAsStringAsync());
 

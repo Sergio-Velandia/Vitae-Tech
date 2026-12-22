@@ -7,6 +7,7 @@ import { Formulario } from '../../componentes/Formulario.tsx'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { conServicioAbierto } from '../../utilidades/formato.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
+import { incompleto } from './datosDelEquipo.ts'
 import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
 
 interface Accion {
@@ -16,6 +17,8 @@ interface Accion {
   /** Lo que se explica antes del campo. */
   explicacion: (equipo: Equipo) => string
   campo: { nombre: 'motivo' | 'loQueBuscaCliente'; etiqueta: string; pista: string; min: number; max: number; vacio: string }
+  /** Con qué empieza el campo, si ya se sabe algo. */
+  propuesta?: (equipo: Equipo) => string | null
   enviar: (equipo: Equipo, texto: string) => Promise<unknown>
   textoEnviar: string
   textoOcupado: string
@@ -37,7 +40,7 @@ function FormularioDeUnTexto({ accion, equipo }: { accion: Accion; equipo: Equip
   const { nombre, etiqueta, pista, min, max, vacio } = accion.campo
   const formulario = useFormulario({
     borrador: `${accion.titulo}:${equipo.id}`,
-    inicial: { [nombre]: '' } as Record<string, string>,
+    inicial: { [nombre]: accion.propuesta?.(equipo) ?? '' } as Record<string, string>,
     validar: (valores) => {
       const texto = (valores[nombre] ?? '').trim()
       if (!texto) return { [nombre]: vacio }
@@ -94,7 +97,10 @@ export function PaginaConfirmarEquipo() {
       accion={{
         titulo: 'Confirmar equipo',
         soloAdmin: true,
-        noDisponible: noPendiente,
+        noDisponible: (equipo) =>
+          noPendiente(equipo) ??
+          (incompleto(equipo) ? 'A este equipo le faltan datos. Vuelve a la ficha y usa "Completar los datos y confirmar".' : null),
+        propuesta: (equipo) => equipo.queLePasa,
         explicacion: () =>
           'Al confirmarlo, el equipo queda activo y se abre su primer servicio en Ingreso. Revisa antes sus datos en la ficha; si el cliente escribió algo mal, usa "Ajustar los datos y confirmar".',
         campo: LO_QUE_BUSCA,

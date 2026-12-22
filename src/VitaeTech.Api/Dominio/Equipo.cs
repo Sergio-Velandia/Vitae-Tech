@@ -10,7 +10,7 @@ public class Equipo
     public required string Marca { get; set; }
     public required string Modelo { get; set; }
 
-    /// <summary>Serial del fabricante. Si no tiene uno visible, se usa <see cref="CodigoInterno"/>; al menos uno es obligatorio.</summary>
+    /// <summary>Serial del fabricante. Si no tiene uno visible, se usa <see cref="CodigoInterno"/>; al menos uno es obligatorio para activarlo.</summary>
     public string? Serial { get; set; }
 
     /// <summary>Código que le pone el técnico o la empresa cuando el equipo no tiene serial visible.</summary>
@@ -25,7 +25,7 @@ public class Equipo
 
     public Empresa Empresa { get; set; } = null!;
 
-    /// <summary>Ficha técnica (1 a 1). Puede faltar en equipos registrados antes de la Fase 2.</summary>
+    /// <summary>Ficha técnica (1 a 1). La completa el técnico al confirmar: un pendiente del cliente todavía no la tiene.</summary>
     public FichaTecnica? Ficha { get; set; }
 
     /// <summary>Línea de vida: los eventos del equipo. Ninguno se borra.</summary>

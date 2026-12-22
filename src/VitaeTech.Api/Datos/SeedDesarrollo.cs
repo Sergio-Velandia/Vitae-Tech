@@ -63,7 +63,7 @@ public static class SeedDesarrollo
             Motivo = "Se reemplazó por un equipo nuevo; el disco duro presentaba fallas.",
         });
         var rojas2 = Equipo(rojas, andres, ahora.AddDays(-3), "VT-ROJA0002", TipoEquipo.Portatil, "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Rechazado,
-            Ficha("AMD Ryzen 5 7520U", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Home", "24H2", "Diseño gráfico", "Uso personal"));
+            ficha: null, queLePasa: "Va lento al abrir el programa de diseño.");
         rojas2.Eventos.Add(new EventoRechazo
         {
             Fecha = ahora.AddDays(-1),
@@ -82,9 +82,9 @@ public static class SeedDesarrollo
             Equipo(trebol, admin, alta, "VT-TREB0002", TipoEquipo.Escritorio, "HP", "ProDesk 400", "SN-TREB-0002", EstadoEquipo.Activo,
                 Ficha("Intel Core i3-10100", 8, TipoAlmacenamiento.Ssd, 256, "Windows 10 Pro", "22H2", "Caja y facturación", "Caja",
                     ubicacion: "Mostrador", licenciasAlDia: true)),
+            // Como lo registra un cliente: sin ficha y sin haber encontrado el serial.
             Equipo(trebol, laura, ahora.AddDays(-1), "VT-TREB0003", TipoEquipo.TodoEnUno, "HP", "ProOne 440 G9", null, EstadoEquipo.Pendiente,
-                Ficha("Intel Core i5-12500T", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Pro", "23H2", "Recepción", "Recepción"),
-                codigoInterno: "TREB-RECEP-01"),
+                ficha: null, queLePasa: "Se demora mucho en encender y a veces la pantalla se queda en negro."),
             Equipo(patitas, admin, ahora.AddDays(-240), "VT-PATI0001", TipoEquipo.Portatil, "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo,
                 Ficha("Intel Core i5-1335U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Historias clínicas veterinarias", "Consultorio")),
             patitas2,
@@ -268,7 +268,7 @@ public static class SeedDesarrollo
 
     /// <summary>Un equipo con su evento de alta, firmado por quien lo registró.</summary>
     private static Equipo Equipo(Empresa empresa, Usuario registradoPor, DateTimeOffset fecha, string qr, TipoEquipo tipo, string marca,
-        string modelo, string? serial, EstadoEquipo estado, FichaTecnica ficha, string? codigoInterno = null) =>
+        string modelo, string? serial, EstadoEquipo estado, FichaTecnica? ficha, string? codigoInterno = null, string? queLePasa = null) =>
         new()
         {
             Empresa = empresa,
@@ -282,7 +282,7 @@ public static class SeedDesarrollo
             RegistradoPor = registradoPor.Id,
             RegistradoEn = fecha,
             Ficha = ficha,
-            Eventos = { new EventoAlta { Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol } },
+            Eventos = { new EventoAlta { Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol, QueLePasa = queLePasa } },
         };
 
     private static FichaTecnica Ficha(string procesador, int ramGb, TipoAlmacenamiento almacenamiento, int almacenamientoGb,

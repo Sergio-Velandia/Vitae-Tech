@@ -15,6 +15,8 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 
 - `GET /api/equipos/{id}/historial.pdf` responde 409 si el equipo está pendiente o se rechazó: sus datos no están
   confirmados. La app no ofrece el botón en esos casos.
+- `POST /api/equipos` con la sesión de un cliente ya no acepta la ficha técnica ni el código VT, y exige `queLePasa`. El
+  serial es opcional. Para el técnico no cambia.
 
 ### Seguridad
 
@@ -64,6 +66,9 @@ panel del técnico y las pruebas de punta a punta. Trae una migración nueva, qu
 
 ### Cambiado
 
+- El cliente registra un equipo en una sola página: tipo, marca, modelo, serial si lo encuentra y qué le pasa. El técnico
+  completa la identificación y la ficha al confirmar, y lo que contó el cliente llega como propuesta de lo que busca. Sin
+  serial o código interno y sin la ficha completa, un equipo no se confirma.
 - En la ficha, el servicio en curso va arriba para los dos roles, con un enlace a su lugar en la línea de vida. En el
   celular y la tableta, la ficha técnica, la etiqueta y la foto van plegadas.
 - Las etapas de un servicio son una lista compacta, con la actual desplegada.

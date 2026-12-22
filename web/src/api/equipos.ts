@@ -53,9 +53,11 @@ export interface NuevoEquipo {
   marca: string
   modelo: string
   serial: string | null
-  codigoInterno: string | null
-  ficha: Record<string, unknown>
+  codigoInterno?: string | null
+  /** La ficha y lo que busca el cliente los envía el técnico; qué le pasa al equipo, el cliente. */
+  ficha?: Record<string, unknown>
   loQueBuscaCliente?: string
+  queLePasa?: string
 }
 
 export const registrarEquipo = (cuerpo: NuevoEquipo) => pedir<Equipo>('/api/equipos', { metodo: 'POST', cuerpo })

@@ -31,6 +31,7 @@ import { useArchivo } from '../utilidades/useArchivo.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { BAJA_CON_SERVICIO } from './acciones/AccionesDeUnTexto.tsx'
+import { incompleto } from './acciones/datosDelEquipo.ts'
 
 /** /equipos/:codigo: la página que abre el QR de la etiqueta. */
 export function PaginaFichaEquipo() {
@@ -137,7 +138,13 @@ function Ficha({ equipo }: { equipo: Equipo }) {
             {equipo.ficha ? (
               <DatosFicha ficha={equipo.ficha} />
             ) : (
-              <p className="text-secundario">Este equipo se registró antes de la ficha técnica y todavía no la tiene.</p>
+              <p className="text-secundario">
+                {equipo.estado === 'pendiente'
+                  ? 'La completa el técnico al confirmar el equipo.'
+                  : equipo.estado === 'activo'
+                    ? 'Este equipo se registró antes de la ficha técnica y todavía no la tiene.'
+                    : 'Este equipo no llegó a tener ficha técnica.'}
+              </p>
             )}
           </Seccion>
         </div>
@@ -173,12 +180,21 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
   if (equipo.estado === 'pendiente') {
     return esAdmin ? (
       <Acciones titulo="Por revisar">
-        <p className="text-secundario">Lo registró un cliente. Revisa sus datos antes de confirmarlo.</p>
+        <p className="text-secundario">
+          Lo registró un cliente. {incompleto(equipo) ? 'Completa sus datos para confirmarlo.' : 'Revisa sus datos antes de confirmarlo.'}
+        </p>
+        <QueLePasa equipo={equipo} />
         <div className="mt-3 flex flex-wrap gap-3">
-          <EnlaceBoton a={`${rutaFicha(equipo)}/confirmar`}>Confirmar equipo</EnlaceBoton>
-          <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/confirmar/ajustar`}>
-            Ajustar los datos y confirmar
-          </EnlaceBoton>
+          {incompleto(equipo) ? (
+            <EnlaceBoton a={`${rutaFicha(equipo)}/confirmar/ajustar`}>Completar los datos y confirmar</EnlaceBoton>
+          ) : (
+            <>
+              <EnlaceBoton a={`${rutaFicha(equipo)}/confirmar`}>Confirmar equipo</EnlaceBoton>
+              <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/confirmar/ajustar`}>
+                Ajustar los datos y confirmar
+              </EnlaceBoton>
+            </>
+          )}
           <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/rechazar`}>
             Rechazar registro
           </EnlaceBoton>
@@ -186,7 +202,8 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
       </Acciones>
     ) : (
       <Acciones titulo="En espera del técnico">
-        <p className="text-secundario">Cuando revise los datos y confirme el equipo, podrás ver aquí sus servicios.</p>
+        <p className="text-secundario">Cuando complete los datos y confirme el equipo, podrás ver aquí sus servicios.</p>
+        <QueLePasa equipo={equipo} />
       </Acciones>
     )
   }
@@ -214,6 +231,16 @@ function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
         </a>
       </div>
     </Acciones>
+  )
+}
+
+function QueLePasa({ equipo }: { equipo: Equipo }) {
+  if (!equipo.queLePasa) return null
+  return (
+    <div className="mt-3 max-w-prose">
+      <p className="text-sm text-secundario">Qué le pasa al equipo</p>
+      <p className="break-words whitespace-pre-line">{equipo.queLePasa}</p>
+    </div>
   )
 }
 

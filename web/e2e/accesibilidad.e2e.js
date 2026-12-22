@@ -7,7 +7,7 @@ const FICHA = '/equipos/VT-TREB0001'
 const PAGINAS = {
   tecnico: [
     '/panel', '/equipos', '/equipos?buscar=no-existe', '/revision', '/equipos/nuevo', FICHA, `${FICHA}/corregir`, `${FICHA}/servicio/etapa`,
-    `${FICHA}/foto`, `${FICHA}/baja`, '/equipos/VT-TREB0003', '/equipos/VT-TREB0003/confirmar', '/equipos/VT-TREB0003/rechazar',
+    `${FICHA}/foto`, `${FICHA}/baja`, '/equipos/VT-TREB0003', '/equipos/VT-TREB0003/confirmar/ajustar', '/equipos/VT-TREB0003/rechazar',
     '/administracion/empresas', '/administracion/empresas/nueva', '/administracion/usuarios', '/administracion/usuarios/nuevo',
   ],
   laura: ['/equipos', '/equipos/nuevo', FICHA, '/equipos/VT-TREB0003', '/equipos/VT-NOEXISTE', '/administracion'],

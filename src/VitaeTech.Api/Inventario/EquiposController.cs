@@ -161,9 +161,11 @@ public sealed class EquiposController(
     /// <summary>Da de alta un equipo con su ficha técnica (RF-06 y RF-07).</summary>
     /// <remarks>
     /// Un cliente solo puede registrarlo en una de sus empresas y queda <b>pendiente</b> hasta que el admin lo revise.
-    /// Si lo registra el admin, queda <b>activo</b>. En los dos casos se crea el evento "alta".
+    /// Envía solo tipo, marca, modelo, serial (si lo encuentra) y qué le pasa al equipo (<c>queLePasa</c>): la ficha
+    /// técnica la completa el técnico al confirmar.
+    /// Si lo registra el admin, va con la ficha completa y queda <b>activo</b>. En los dos casos se crea el evento "alta".
     /// El código VT lo genera el servidor; solo el admin puede proponer uno. El admin puede además abrir el primer
-    /// servicio con lo que busca el cliente; el cliente no envía ese campo: el técnico lo registra al confirmar.
+    /// servicio con lo que busca el cliente.
     /// </remarks>
     /// <response code="201">Registrado.</response>
     /// <response code="400">Datos no válidos (incluye textos que parecen claves o contraseñas).</response>
@@ -176,16 +178,16 @@ public sealed class EquiposController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Crear(CrearEquipo datos, CancellationToken ct)
     {
-        if (!EsAdmin && !string.IsNullOrWhiteSpace(datos.CodigoQr))
+        foreach (var error in EsAdmin ? datos.ErroresDelAdmin() : datos.ErroresDelCliente())
         {
-            ModelState.AddModelError(nameof(datos.CodigoQr), "El código VT lo asigna el técnico. Deja este campo vacío.");
-            return ValidationProblem(ModelState);
+            foreach (var campo in error.MemberNames)
+            {
+                ModelState.AddModelError(campo, error.ErrorMessage!);
+            }
         }
 
-        if (!EsAdmin && !string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
+        if (!ModelState.IsValid)
         {
-            ModelState.AddModelError(nameof(datos.LoQueBuscaCliente),
-                "Lo que buscas lo registra el técnico al confirmar el equipo. Deja este campo vacío.");
             return ValidationProblem(ModelState);
         }
 
@@ -210,9 +212,15 @@ public sealed class EquiposController(
             Estado = EsAdmin ? EstadoEquipo.Activo : EstadoEquipo.Pendiente,
             RegistradoPor = contexto.UsuarioId!.Value,
             RegistradoEn = ahora,
-            Ficha = DatosEquipo.NuevaFicha(datos.Ficha!),
+            Ficha = datos.Ficha is null ? null : DatosEquipo.NuevaFicha(datos.Ficha),
         };
-        equipo.Eventos.Add(new EventoAlta { Fecha = ahora, AutorId = equipo.RegistradoPor, RolAutor = RolActual });
+        equipo.Eventos.Add(new EventoAlta
+        {
+            Fecha = ahora,
+            AutorId = equipo.RegistradoPor,
+            RolAutor = RolActual,
+            QueLePasa = ValidacionEquipo.Opcional(datos.QueLePasa),
+        });
         db.Equipos.Add(equipo);
         if (!string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
         {
@@ -237,10 +245,11 @@ public sealed class EquiposController(
     /// <remarks>
     /// Lo que busca el cliente es obligatorio: abre el primer servicio del equipo, en Ingreso. Si el cuerpo trae la
     /// identificación o la ficha, corrige esos datos y el evento "confirmacion" guarda la versión anterior. La ficha
-    /// completa es obligatoria (RF-06): si el equipo no tiene una, hay que enviarla aquí.
+    /// completa es obligatoria (RF-06): si el equipo no tiene una, hay que enviarla aquí. Lo mismo la identificación, si el
+    /// cliente no encontró el serial. <c>queLePasa</c> del equipo es la propuesta de lo que busca el cliente.
     /// </remarks>
     /// <response code="200">Confirmado; devuelve el equipo actualizado.</response>
-    /// <response code="400">Datos no válidos, o el equipo no tiene ficha y no se envió.</response>
+    /// <response code="400">Datos no válidos, o al equipo le falta la ficha o el serial y no se enviaron.</response>
     /// <response code="403">El usuario no es admin.</response>
     /// <response code="404">No existe.</response>
     /// <response code="409">El equipo no está pendiente, o alguien lo revisó al mismo tiempo.</response>
@@ -268,6 +277,16 @@ public sealed class EquiposController(
         {
             ModelState.AddModelError(nameof(ConfirmarEquipo.Ficha),
                 "El equipo no tiene ficha técnica. Envía la ficha completa en esta confirmación.");
+        }
+
+        if (equipo.Serial is null && equipo.CodigoInterno is null && datos.Identificacion is null)
+        {
+            ModelState.AddModelError(nameof(ConfirmarEquipo.Identificacion),
+                "El equipo no tiene serial ni código interno. Envía la identificación completa en esta confirmación.");
+        }
+
+        if (!ModelState.IsValid)
+        {
             return ValidationProblem(ModelState);
         }
 
@@ -497,7 +516,11 @@ public sealed class EquiposController(
                 e.Ficha.FechaCompra, e.Ficha.GarantiaHasta, e.Ficha.PlacaBase, e.Ficha.Grafica, e.Ficha.Fuente,
                 e.Ficha.Red, e.Ficha.Perifericos, e.Ficha.EstadoFisico, e.Ficha.SoftwarePrincipal, e.Ficha.Antivirus,
                 e.Ficha.LicenciasAlDia, e.Ficha.Ubicacion, e.Ficha.HorarioUso),
-            e.Ficha != null && e.Ficha.FotoAdjuntoId != null));
+            e.Ficha != null && e.Ficha.FotoAdjuntoId != null)
+        {
+            QueLePasa = e.Eventos.OfType<EventoAlta>().Select(a => a.QueLePasa).FirstOrDefault(),
+            MotivoRechazo = e.Eventos.OfType<EventoRechazo>().Select(r => r.Motivo).FirstOrDefault(),
+        });
 
     /// <summary>"VT-" + 8 caracteres sin ambigüedad (sin 0/O ni 1/I).</summary>
     private static string GenerarCodigoQr() =>

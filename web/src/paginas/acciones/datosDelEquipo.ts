@@ -68,6 +68,10 @@ export const LARGO = 500
 
 const texto = (valor: string | null | undefined) => valor ?? ''
 
+/** Si a un pendiente le falta algo que el técnico debe completar antes de confirmarlo. */
+export const incompleto = (equipo: Pick<Equipo, 'ficha' | 'serial' | 'codigoInterno'>) =>
+  equipo.ficha === null || (!equipo.serial && !equipo.codigoInterno)
+
 /** Los datos vigentes de un equipo, para empezar a corregirlos o ajustarlos. */
 export function datosDe(equipo: Equipo): DatosEquipo {
   const f = equipo.ficha

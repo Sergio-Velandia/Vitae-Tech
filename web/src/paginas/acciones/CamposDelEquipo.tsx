@@ -10,15 +10,45 @@ import { CORTO, hoyEnColombia, LARGO, type CampoCambiado, type CampoEquipo } fro
 
 type C = (nombre: CampoEquipo) => PropsDeCampo
 
+/** Lo que se le pide al cliente: lo que se ve por fuera del equipo. Si no encuentra el serial, sigue sin él. */
+export function IdentificacionDelCliente({ c, antes }: { c: (nombre: 'tipo' | 'marca' | 'modelo' | 'serial') => PropsDeCampo; antes: ReactNode }) {
+  return (
+    <>
+      {antes}
+      <Tipo {...c('tipo')} />
+      <div className="grid gap-6 sm:grid-cols-2">
+        <Campo {...c('marca')} etiqueta="Marca" maxLength={100} autoComplete="off" />
+        <Campo {...c('modelo')} etiqueta="Modelo" maxLength={100} autoComplete="off" />
+      </div>
+      <Campo
+        {...c('serial')}
+        etiqueta="Serial"
+        pista="Está en la etiqueta del fabricante, debajo o detrás del equipo. Si no lo encuentras, sigue sin él."
+        opcional
+        maxLength={100}
+        autoComplete="off"
+        spellCheck={false}
+        className="font-mono"
+      />
+    </>
+  )
+}
+
+function Tipo(props: PropsDeCampo) {
+  return (
+    <Opciones
+      {...props}
+      etiqueta="Tipo de equipo"
+      opciones={(Object.entries(NOMBRE_TIPO_EQUIPO) as [TipoEquipo, string][]).map(([valor, texto]) => ({ valor, texto }))}
+    />
+  )
+}
+
 export function PasoIdentificacion({ c, antes }: { c: C; antes?: ReactNode }) {
   return (
     <>
       {antes}
-      <Opciones
-        {...c('tipo')}
-        etiqueta="Tipo de equipo"
-        opciones={(Object.entries(NOMBRE_TIPO_EQUIPO) as [TipoEquipo, string][]).map(([valor, texto]) => ({ valor, texto }))}
-      />
+      <Tipo {...c('tipo')} />
       <div className="grid gap-6 sm:grid-cols-2">
         <Campo {...c('marca')} etiqueta="Marca" maxLength={100} autoComplete="off" />
         <Campo {...c('modelo')} etiqueta="Modelo" maxLength={100} autoComplete="off" />

@@ -421,7 +421,7 @@ namespace VitaeTech.Api.Datos.Migraciones
                         {
                             t.HasCheckConstraint("ck_equipo_estado", "estado IN ('pendiente', 'activo', 'de_baja', 'rechazado')");
 
-                            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "serial IS NOT NULL OR codigo_interno IS NOT NULL");
+                            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "estado <> 'activo' OR serial IS NOT NULL OR codigo_interno IS NOT NULL");
 
                             t.HasCheckConstraint("ck_equipo_tipo", "tipo IN ('escritorio', 'portatil', 'todo_en_uno', 'servidor')");
                         });
@@ -1006,6 +1006,11 @@ namespace VitaeTech.Api.Datos.Migraciones
             modelBuilder.Entity("VitaeTech.Api.Dominio.EventoAlta", b =>
                 {
                     b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.Property<string>("QueLePasa")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("que_le_pasa");
 
                     b.ToTable("evento", null, t =>
                         {

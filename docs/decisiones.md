@@ -832,3 +832,16 @@ largo lo evitaría, a cambio de más tiempo para un ladrón.
 
 Pruebas: ocho renovaciones a la vez, respuesta perdida y reúso tardío en `AutenticacionTests`; la recarga en un navegador real
 en `web/e2e/sesion.e2e.js`.
+
+## 2026-12-21: arreglos del repaso de la Fase 4
+
+Pedidos por el dueño al leer [repaso-fase-4.md](repaso-fase-4.md). El número entre paréntesis es el del hallazgo.
+
+- **Baja con un servicio abierto (2).** El cliente no puede: 409 con un mensaje que lo remite al técnico. El técnico sí, y
+  termina ese servicio en el equipo ya de baja.
+- **Alta corta del cliente (4).** El cliente da tipo, marca, modelo, serial si lo encuentra y qué le pasa al equipo. No se le
+  acepta la ficha: un dato técnico adivinado es peor que uno pendiente. El técnico completa identificación y ficha al
+  confirmar.
+  - "Qué le pasa" se guarda en el evento de alta, con las palabras del cliente, y no cambia. El técnico lo recibe como
+    propuesta de "lo que busca el cliente" y lo puede ajustar.
+  - La base también lo exige: un equipo activo tiene serial o código interno (`CHECK`).

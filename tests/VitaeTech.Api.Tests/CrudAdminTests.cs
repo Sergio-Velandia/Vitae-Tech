@@ -113,7 +113,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         await api.Datos.AsignarAsync(companera, empresa);
         var sesion = await api.IniciarSesionAsync(cliente);
         var http = api.ClienteConToken(sesion.TokenAcceso);
-        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
+        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
         Assert.Equal(HttpStatusCode.OK,
             (await http.PostAsJsonAsync($"/api/equipos/{equipo.Id}/baja", new { motivo = "Se registró por error." }, Http.Json)).StatusCode);
 

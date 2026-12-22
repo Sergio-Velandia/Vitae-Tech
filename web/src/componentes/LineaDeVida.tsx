@@ -202,6 +202,7 @@ function ContenidoEvento({ evento, porId }: { evento: EventoHistorial; porId: Ma
         <>
           <TituloEvento evento={evento}>Alta</TituloEvento>
           <p className="mt-1">Registro del equipo en Vitae Tech.</p>
+          <Texto nombre="Qué le pasaba al equipo">{evento.queLePasa}</Texto>
         </>
       )
     case 'confirmacion':
@@ -211,7 +212,9 @@ function ContenidoEvento({ evento, porId }: { evento: EventoHistorial; porId: Ma
           <p className="mt-1">
             {evento.versionAnterior == null
               ? 'El técnico revisó el registro y activó el equipo.'
-              : 'El técnico revisó el registro, ajustó algunos datos y activó el equipo.'}
+              : esObjeto(evento.versionAnterior) && evento.versionAnterior.ficha === null
+                ? 'El técnico revisó el registro, completó la ficha técnica y activó el equipo.'
+                : 'El técnico revisó el registro, ajustó algunos datos y activó el equipo.'}
           </p>
         </>
       )

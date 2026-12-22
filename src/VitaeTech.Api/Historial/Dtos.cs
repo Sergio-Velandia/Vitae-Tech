@@ -264,4 +264,8 @@ public sealed record DatoPersonalCorregidoDto(string Campo, string? ValorAnterio
 /// <param name="Correccion">En una corrección: su detalle.</param>
 public sealed record EventoHistorialDto(
     Guid Id, TipoEvento Tipo, DateTimeOffset Fecha, Guid AutorId, string AutorNombre, Rol RolAutor, string? Motivo,
-    JsonElement? VersionAnterior, ServicioDto? Servicio, CambioDto? Cambio, CorreccionDto? Correccion);
+    JsonElement? VersionAnterior, ServicioDto? Servicio, CambioDto? Cambio, CorreccionDto? Correccion)
+{
+    /// <summary>En el alta de un cliente: lo que contó que le pasa al equipo.</summary>
+    public string? QueLePasa { get; init; }
+}

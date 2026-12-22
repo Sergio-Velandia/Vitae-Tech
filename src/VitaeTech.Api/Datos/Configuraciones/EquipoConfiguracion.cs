@@ -12,7 +12,9 @@ internal sealed class EquipoConfiguracion : IEntityTypeConfiguration<Equipo>
         {
             t.HasCheckConstraint("ck_equipo_estado", Restricciones.ValoresPermitidos<EstadoEquipo>("estado"));
             t.HasCheckConstraint("ck_equipo_tipo", Restricciones.ValoresPermitidos<TipoEquipo>("tipo"));
-            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "serial IS NOT NULL OR codigo_interno IS NOT NULL");
+            // El cliente puede registrar un equipo sin encontrar su serial: el técnico lo completa antes de activarlo.
+            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno",
+                "estado <> 'activo' OR serial IS NOT NULL OR codigo_interno IS NOT NULL");
         });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.CodigoQr).HasMaxLength(100);

@@ -403,7 +403,7 @@ public class ServiciosTests(ApiFixture api)
         var http = await api.ClienteComoAsync(cliente);
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
 
-        var delCliente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id).Con("loQueBuscaCliente", LoQueBusca), Http.Json);
+        var delCliente = await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id).Con("loQueBuscaCliente", LoQueBusca), Http.Json);
         Assert.Equal(HttpStatusCode.BadRequest, delCliente.StatusCode);
         Assert.Contains("lo registra el técnico al confirmar", await delCliente.Content.ReadAsStringAsync());
 

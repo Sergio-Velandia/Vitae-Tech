@@ -189,12 +189,18 @@ internal static class PdfHistorial
             case TipoEvento.Alta:
                 TituloEvento(maqueta, evento, "Alta");
                 maqueta.Texto("Registro del equipo en Vitae Tech.", Estilos.Cuerpo);
+                maqueta.Campo("Qué le pasaba al equipo", evento.QueLePasa);
                 break;
             case TipoEvento.Confirmacion:
                 TituloEvento(maqueta, evento, "Confirmación");
-                maqueta.Texto(evento.VersionAnterior is null
-                    ? "El técnico revisó el registro y activó el equipo."
-                    : "El técnico revisó el registro, ajustó algunos datos y activó el equipo.", Estilos.Cuerpo);
+                maqueta.Texto(evento.VersionAnterior switch
+                {
+                    null => "El técnico revisó el registro y activó el equipo.",
+                    // Lo normal en un registro del cliente: la ficha la completa el técnico.
+                    { } version when version.GetProperty("ficha").ValueKind == JsonValueKind.Null =>
+                        "El técnico revisó el registro, completó la ficha técnica y activó el equipo.",
+                    _ => "El técnico revisó el registro, ajustó algunos datos y activó el equipo.",
+                }, Estilos.Cuerpo);
                 break;
             case TipoEvento.Rechazo:
                 TituloEvento(maqueta, evento, "Rechazo");

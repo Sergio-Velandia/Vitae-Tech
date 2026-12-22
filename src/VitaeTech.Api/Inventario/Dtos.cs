@@ -18,7 +18,7 @@ namespace VitaeTech.Api.Inventario;
 /// <param name="Estado" example="activo">"pendiente", "activo", "de_baja" o "rechazado".</param>
 /// <param name="RegistradoPor">Id del usuario que lo registró.</param>
 /// <param name="RegistradoEn">Fecha de registro (UTC).</param>
-/// <param name="Ficha">Ficha técnica. Vacía solo en equipos registrados antes de la Fase 2.</param>
+/// <param name="Ficha">Ficha técnica. Vacía mientras el técnico no confirme un equipo que registró un cliente.</param>
 /// <param name="TieneFoto">Si la ficha tiene foto: se descarga en <c>GET /api/equipos/{id}/foto</c>.</param>
 public sealed record EquipoDto(
     Guid Id, Guid EmpresaId, string EmpresaNombre, string CodigoQr, TipoEquipo Tipo, string Marca, string Modelo,
@@ -27,6 +27,12 @@ public sealed record EquipoDto(
 {
     /// <summary>El servicio en curso o, si no hay, el último entregado (RF-15). Vacío si nunca tuvo uno.</summary>
     public UltimoServicioDto? UltimoServicio { get; init; }
+
+    /// <summary>Lo que contó el cliente al registrarlo: la propuesta de "lo que busca el cliente" al confirmar.</summary>
+    public string? QueLePasa { get; init; }
+
+    /// <summary>Por qué se rechazó el registro. Vacío si no se rechazó.</summary>
+    public string? MotivoRechazo { get; init; }
 }
 
 /// <summary>El servicio más reciente de un equipo (RF-15).</summary>
@@ -134,16 +140,20 @@ public sealed record DatosFicha(
     }
 }
 
-/// <summary>Datos para registrar un equipo con su ficha técnica.</summary>
+/// <summary>
+/// Datos para registrar un equipo. El cliente envía solo la identificación y qué le pasa al equipo; el admin, la
+/// identificación completa y la ficha técnica.
+/// </summary>
 /// <param name="EmpresaId">Empresa dueña del equipo. Un cliente solo puede usar una de sus empresas.</param>
 /// <param name="CodigoQr" example="VT-7K2M9QXA">Opcional y solo para el admin. Si se omite, se genera uno único.</param>
 /// <param name="Tipo" example="portatil">"escritorio", "portatil", "todo_en_uno" o "servidor".</param>
 /// <param name="Marca" example="Lenovo">Marca.</param>
 /// <param name="Modelo" example="ThinkPad T14">Modelo.</param>
-/// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante. Obligatorio si no hay código interno.</param>
+/// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante. Para el admin, obligatorio si no hay código interno.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, para equipos sin serial visible.</param>
-/// <param name="Ficha">Ficha técnica.</param>
+/// <param name="Ficha">Ficha técnica. Obligatoria y solo para el admin: si registra un cliente, la completa el técnico al confirmar.</param>
 /// <param name="LoQueBuscaCliente" example="Instalar el programa contable y revisar por qué se calienta.">Opcional y solo para el admin: abre el primer servicio del equipo en Ingreso.</param>
+/// <param name="QueLePasa">Obligatorio y solo para el cliente: qué le pasa al equipo, de 5 a 4000 caracteres.</param>
 public sealed record CrearEquipo(
     [Required] Guid? EmpresaId,
     [StringLength(100, MinimumLength = 4), RegularExpression("^[A-Za-z0-9-]+$", ErrorMessage = "Usa solo letras, números y guiones."), SinSecretos] string? CodigoQr,
@@ -152,11 +162,52 @@ public sealed record CrearEquipo(
     [Required, StringLength(100, MinimumLength = 1), SinSecretos] string Modelo,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? Serial,
     [StringLength(100, MinimumLength = 1), SinSecretos] string? CodigoInterno,
-    [Required] DatosFicha? Ficha,
-    [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que busca el cliente debe tener entre 5 y 4000 caracteres."), SinSecretos] string? LoQueBuscaCliente = null) : IValidatableObject
+    DatosFicha? Ficha,
+    [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que busca el cliente debe tener entre 5 y 4000 caracteres."), SinSecretos] string? LoQueBuscaCliente = null,
+    [StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que le pasa al equipo debe tener entre 5 y 4000 caracteres."), SinSecretos] string? QueLePasa = null)
 {
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
-        ValidacionEquipo.SerialOCodigoInterno(Serial, CodigoInterno);
+    /// <summary>Lo que falta o sobra según quién registra: el cliente no tiene por qué saber los datos técnicos.</summary>
+    internal IEnumerable<ValidationResult> ErroresDelAdmin()
+    {
+        if (Ficha is null)
+        {
+            yield return new ValidationResult("Envía la ficha técnica completa.", [nameof(Ficha)]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(QueLePasa))
+        {
+            yield return new ValidationResult("Este campo es del cliente. Usa \"loQueBuscaCliente\" para abrir el primer servicio.", [nameof(QueLePasa)]);
+        }
+
+        foreach (var error in ValidacionEquipo.SerialOCodigoInterno(Serial, CodigoInterno))
+        {
+            yield return error;
+        }
+    }
+
+    /// <inheritdoc cref="ErroresDelAdmin"/>
+    internal IEnumerable<ValidationResult> ErroresDelCliente()
+    {
+        if (!string.IsNullOrWhiteSpace(CodigoQr))
+        {
+            yield return new ValidationResult("El código VT lo asigna el técnico. Deja este campo vacío.", [nameof(CodigoQr)]);
+        }
+
+        if (Ficha is not null)
+        {
+            yield return new ValidationResult("La ficha técnica la completa el técnico al confirmar el equipo. Deja este campo vacío.", [nameof(Ficha)]);
+        }
+
+        if (!string.IsNullOrWhiteSpace(LoQueBuscaCliente))
+        {
+            yield return new ValidationResult("Lo que buscas lo registra el técnico al confirmar el equipo. Cuenta qué le pasa en \"queLePasa\".", [nameof(LoQueBuscaCliente)]);
+        }
+
+        if (string.IsNullOrWhiteSpace(QueLePasa))
+        {
+            yield return new ValidationResult("Cuenta qué le pasa al equipo.", [nameof(QueLePasa)]);
+        }
+    }
 }
 
 /// <summary>Identificación corregida de un equipo. Reemplaza la anterior completa.</summary>
@@ -179,7 +230,8 @@ public sealed record DatosIdentificacion(
 /// <summary>
 /// Confirmación de un equipo pendiente. Lo que busca el cliente es obligatorio: abre el primer servicio del equipo.
 /// La identificación y la ficha son opcionales: si vienen, corrigen los datos y la versión anterior queda guardada en
-/// el evento. La ficha es obligatoria si el equipo aún no tiene una (RF-06).
+/// el evento. La ficha es obligatoria si el equipo aún no tiene una (RF-06), y la identificación si no tiene serial ni
+/// código interno.
 /// </summary>
 /// <param name="LoQueBuscaCliente" example="Instalar el programa contable y revisar por qué se calienta.">Lo que pide el cliente en esta primera visita, de 5 a 4000 caracteres.</param>
 /// <param name="Identificacion">Opcional: tipo, marca, modelo, serial y código interno corregidos.</param>

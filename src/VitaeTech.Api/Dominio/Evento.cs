@@ -20,6 +20,9 @@ public abstract class Evento
 public sealed class EventoAlta : Evento
 {
     public EventoAlta() => Tipo = TipoEvento.Alta;
+
+    /// <summary>Lo que contó el cliente al registrarlo. Se propone como "lo que busca el cliente" al confirmar.</summary>
+    public string? QueLePasa { get; set; }
 }
 
 /// <summary>El admin verificó los datos y el equipo pasa a activo. Ampliación del ER (ver docs/decisiones.md).</summary>

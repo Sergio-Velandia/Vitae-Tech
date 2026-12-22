@@ -86,8 +86,12 @@ export interface Equipo {
   codigoInterno: string | null
   estado: EstadoEquipo
   registradoEn: string
+  /** null mientras el técnico no confirme un equipo que registró un cliente. */
   ficha: FichaTecnica | null
   tieneFoto: boolean
+  /** Lo que contó el cliente al registrarlo; null si lo registró el técnico. */
+  queLePasa: string | null
+  motivoRechazo: string | null
   /** El servicio en curso o, si no hay, el último entregado. null si nunca tuvo uno. */
   ultimoServicio: UltimoServicio | null
 }
@@ -170,6 +174,8 @@ export interface EventoHistorial {
   fecha: string
   rolAutor: Rol
   motivo: string | null
+  /** En el alta de un cliente: lo que contó que le pasa al equipo. */
+  queLePasa: string | null
   versionAnterior: unknown
   servicio: Servicio | null
   cambio: CambioComponente | null

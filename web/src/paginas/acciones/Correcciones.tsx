@@ -147,7 +147,7 @@ function FormularioCorregirEquipo({ equipo }: { equipo: Equipo }) {
 export function PaginaAjustarYConfirmar() {
   return (
     <PaginaDeEquipo
-      titulo="Ajustar y confirmar"
+      titulo="Revisar y confirmar"
       soloAdmin
       noDisponible={(equipo) =>
         equipo.estado === 'pendiente' ? null : 'Este equipo ya no está pendiente de revisión: alguien lo revisó antes.'
@@ -165,7 +165,7 @@ function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
   const pasos = usePasos([CAMPOS_IDENTIFICACION, CAMPOS_FICHA, CAMPOS_MAS_DATOS, ['loQueBuscaCliente']])
   const formulario = useFormulario({
     borrador: `ajustar-y-confirmar:${equipo.id}`,
-    inicial: { ...delCliente, loQueBuscaCliente: '' },
+    inicial: { ...delCliente, loQueBuscaCliente: equipo.queLePasa ?? '' },
     validar: (v) => ({
       ...validarDatos(v),
       loQueBuscaCliente: textoObligatorio(v.loQueBuscaCliente, 'Escribe lo que busca el cliente: abre el primer servicio del equipo.'),
@@ -188,10 +188,13 @@ function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
     if (listo) {
       navegar(rutaFicha(equipo), {
         state: {
-          aviso:
-            cambios.todos.length > 0
-              ? 'Ajustaste los datos y confirmaste el equipo. Su primer servicio quedó abierto en Ingreso.'
-              : 'Confirmaste el equipo. Su primer servicio quedó abierto en Ingreso.',
+          aviso: `${
+            !conFicha
+              ? 'Completaste los datos y confirmaste el equipo.'
+              : cambios.todos.length > 0
+                ? 'Ajustaste los datos y confirmaste el equipo.'
+                : 'Confirmaste el equipo.'
+          } Su primer servicio quedó abierto en Ingreso.`,
         },
       })
     }
@@ -200,8 +203,10 @@ function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
   return (
     <>
       <p className="mt-6 max-w-prose">
-        Corrige lo que el cliente escribió mal antes de activar el equipo. Al confirmarlo se abre su primer servicio en
-        Ingreso.
+        {conFicha
+          ? 'Corrige lo que el cliente escribió mal antes de activar el equipo.'
+          : 'El cliente registró lo que sabe. Revisa la identificación y completa la ficha técnica con el equipo a la vista.'}{' '}
+        Al confirmarlo se abre su primer servicio en Ingreso.
       </p>
       <FormularioPorPasos
         formulario={formulario}
@@ -219,12 +224,20 @@ function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
           {cambios.todos.length > 0 ? (
             <ListaDeCambios titulo="Lo que ajustas" cambios={cambios.todos} />
           ) : (
-            <p className="text-secundario">No ajustaste ningún dato: el equipo queda como lo registró el cliente.</p>
+            <p className="text-secundario">
+              {conFicha
+                ? 'No ajustaste ningún dato: el equipo queda como lo registró el cliente.'
+                : 'La identificación queda como la registró el cliente, con la ficha que completaste.'}
+            </p>
           )}
           <AreaTexto
             {...c('loQueBuscaCliente')}
             etiqueta="Lo que busca el cliente"
-            pista="Con sus palabras: qué falla o qué necesita. Queda en la orden de servicio."
+            pista={
+              equipo.queLePasa
+                ? 'Es lo que contó el cliente al registrarlo. Ajústalo si hace falta: queda en la orden de servicio.'
+                : 'Con sus palabras: qué falla o qué necesita. Queda en la orden de servicio.'
+            }
             maxLength={LARGO}
             rows={5}
           />

@@ -83,7 +83,7 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["GET api/equipos/{id:guid}"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}", HttpStatusCode.OK),
             ["GET api/equipos/codigo/{codigo}"] = new(HttpMethod.Get, $"/api/equipos/codigo/{equipo.CodigoQr}", HttpStatusCode.OK),
             ["GET api/equipos/{id:guid}/etiqueta"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/etiqueta", HttpStatusCode.OK),
-            ["POST api/equipos"] = new(HttpMethod.Post, "/api/equipos", HttpStatusCode.Created, Cuerpos.Equipo(empresa.Id)),
+            ["POST api/equipos"] = new(HttpMethod.Post, "/api/equipos", HttpStatusCode.Created, Cuerpos.EquipoDeCliente(empresa.Id)),
             ["POST api/equipos/{id:guid}/confirmacion"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/confirmacion",
                 HttpStatusCode.Forbidden, Cuerpos.Confirmacion()),
             ["POST api/equipos/{id:guid}/rechazo"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/rechazo",

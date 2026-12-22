@@ -47,57 +47,56 @@ async function llenarFicha(usuario: Persona, ram = '16') {
 
 // Estas pruebas llenan la ficha técnica completa letra por letra: en la CI pasan de los 5 s por defecto.
 describe('registrar equipo', { timeout: 15_000 }, () => {
-  it('el cliente lo registra en tres pasos y queda pendiente (RF-07)', async () => {
+  it('el cliente llena una página con lo que sabe y queda pendiente (RF-07)', async () => {
     const api = apiDelAlta(usuarioCliente)
     const { usuario, direccion } = renderizarApp('/equipos/nuevo')
 
     // Con una sola empresa no hay que elegirla.
     expect(await screen.findByText('Papelería de Prueba')).toBeTruthy()
     expect(screen.queryByLabelText('Empresa')).toBeNull()
+    // Nada técnico: solo el tipo, la marca, el modelo, el serial y qué le pasa.
+    expect(screen.getAllByRole('textbox').map((campo) => campo.id)).toEqual(['marca', 'modelo', 'serial', 'queLePasa'])
 
-    // Un paso no avanza con errores, y el foco va al primero.
-    await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
-    await mirarElPaso()
-    expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Registrar equipo' }))
     await waitFor(() => expect(document.activeElement?.id).toBe('tipo'))
+    expect(screen.getByText('Cuenta qué le pasa al equipo.')).toBeTruthy()
+    expect(api.contar('POST /api/equipos')).toBe(0)
 
-    await llenarIdentificacion(usuario)
-    await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
-    await mirarElPaso()
-    expect(await screen.findByText('Paso 2 de 3')).toBeTruthy()
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Ficha técnica' })))
-
-    await llenarFicha(usuario)
-    await usuario.click(screen.getByRole('button', { name: 'Siguiente: más datos' }))
-    await mirarElPaso()
-    expect(await screen.findByText('Paso 3 de 3')).toBeTruthy()
-    // Lo que busca el cliente solo lo escribe el técnico.
-    expect(screen.queryByLabelText(/Lo que busca el cliente/)).toBeNull()
-    await usuario.selectOptions(screen.getByLabelText(/Licencias al día/), 'si')
+    // Sin el serial también se puede.
+    await usuario.click(screen.getByLabelText('Portátil'))
+    await usuario.type(screen.getByLabelText('Marca'), 'Marca Ficticia')
+    await usuario.type(screen.getByLabelText('Modelo'), 'Modelo Z')
+    await usuario.type(screen.getByLabelText('Qué le pasa al equipo'), 'No prende desde ayer.')
     await usuario.click(screen.getByRole('button', { name: 'Registrar equipo' }))
 
     await waitFor(() => expect(direccion()).toBe('/equipos/VT-PRUE0009'))
-    expect(await screen.findByText(/Queda pendiente hasta que el técnico lo revise y lo confirme/)).toBeTruthy()
-    const cuerpo = enviado(api, '/api/equipos')?.cuerpo as Record<string, unknown>
-    expect(cuerpo).toMatchObject({
+    expect(await screen.findByText(/Queda pendiente hasta que el técnico complete sus datos y lo confirme/)).toBeTruthy()
+    expect(enviado(api, '/api/equipos')?.cuerpo).toEqual({
       empresaId: usuarioCliente.empresas[0]!.id,
       tipo: 'portatil',
       marca: 'Marca Ficticia',
       modelo: 'Modelo Z',
-      serial: 'SN-FICT-0009',
-      codigoInterno: null,
-      ficha: { procesador: 'Procesador de prueba', ramGb: 16, almacenamientoTipo: 'ssd', almacenamientoGb: 512, licenciasAlDia: true, fechaCompra: null },
+      serial: null,
+      queLePasa: 'No prende desde ayer.',
     })
-    expect(cuerpo).not.toHaveProperty('loQueBuscaCliente')
     expect(api.contar('GET /api/empresas')).toBe(0)
   })
 
   it('un error de la API en la ficha vuelve al paso que tiene ese campo', async () => {
-    apiDelAlta(usuarioCliente, () => errorDeValidacion({ 'Ficha.RamGb': ['Debe estar entre 1 y 4096.'] }))
+    apiDelAlta(usuarioAdmin, () => errorDeValidacion({ 'Ficha.RamGb': ['Debe estar entre 1 y 4096.'] }))
     const { usuario } = renderizarApp('/equipos/nuevo')
+    // Un paso no avanza con errores, y el foco va al primero.
+    await screen.findByRole('option', { name: 'Taller Ficticio' })
+    await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
+    await mirarElPaso()
+    expect(screen.getByText('Paso 1 de 3')).toBeTruthy()
+    await waitFor(() => expect(document.activeElement?.id).toBe('empresaId'))
+
+    await usuario.selectOptions(screen.getByLabelText('Empresa'), empresaFicticia.id)
     await llenarIdentificacion(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: ficha técnica' }))
     await mirarElPaso()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Ficha técnica' })))
     await llenarFicha(usuario)
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: más datos' }))
     await mirarElPaso()
@@ -126,7 +125,12 @@ describe('registrar equipo', { timeout: 15_000 }, () => {
     await usuario.click(screen.getByRole('button', { name: 'Registrar equipo' }))
 
     expect(await screen.findByText(/Su primer servicio quedó abierto en Ingreso/)).toBeTruthy()
-    expect(enviado(api, '/api/equipos')?.cuerpo).toMatchObject({ empresaId: empresaFicticia.id, loQueBuscaCliente: 'No carga la batería.' })
+    expect(enviado(api, '/api/equipos')?.cuerpo).toMatchObject({
+      empresaId: empresaFicticia.id,
+      serial: 'SN-FICT-0009',
+      ficha: { procesador: 'Procesador de prueba', ramGb: 16, almacenamientoTipo: 'ssd', almacenamientoGb: 512, fechaCompra: null },
+      loQueBuscaCliente: 'No carga la batería.',
+    })
   })
 
   it('el borrador del alta es de cada persona y se borra al cerrar sesión', async () => {
@@ -285,9 +289,11 @@ describe('parte interna', () => {
 
 describe('toque doble al cambiar de paso', () => {
   async function hastaElPaso2(repetir: (usuario: ReturnType<typeof renderizarApp>['usuario']) => Promise<void>) {
-    const api = conSesion()
+    const api = apiDelAlta(usuarioAdmin)
     const { usuario, direccion } = renderizarApp('/equipos/nuevo')
-    await usuario.click(await screen.findByLabelText('Portátil'))
+    await screen.findByRole('option', { name: 'Taller Ficticio' })
+    await usuario.selectOptions(screen.getByLabelText('Empresa'), empresaFicticia.id)
+    await usuario.click(screen.getByLabelText('Portátil'))
     await usuario.type(screen.getByLabelText('Marca'), 'Marca')
     await usuario.type(screen.getByLabelText('Modelo'), 'Modelo')
     await usuario.type(screen.getByLabelText('Serial'), 'SN-1')

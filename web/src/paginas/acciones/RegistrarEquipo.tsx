@@ -1,19 +1,21 @@
-// Alta de un equipo con su ficha técnica, en tres pasos. El técnico lo registra activo (y puede abrir su primer
-// servicio); el cliente lo registra pendiente hasta que el técnico lo revise (RF-07).
+// Alta de un equipo. El técnico lo registra activo, con su ficha técnica, en tres pasos (y puede abrir su primer
+// servicio). El cliente llena una sola página con lo que sabe: qué equipo es y qué le pasa (RF-07). Queda pendiente
+// hasta que el técnico complete los datos y lo confirme.
 import { useNavigate } from 'react-router'
 import { registrarEquipo, rutaFicha } from '../../api/equipos.ts'
-import type { Empresa, ListaPaginada, Usuario } from '../../api/tipos.ts'
+import type { Empresa, EmpresaDelUsuario, ListaPaginada } from '../../api/tipos.ts'
 import { ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { AreaTexto, Seleccion } from '../../componentes/Controles.tsx'
+import { Formulario } from '../../componentes/Formulario.tsx'
 import { FormularioPorPasos } from '../../componentes/FormularioPorPasos.tsx'
 import { TituloPagina } from '../../componentes/Marcos.tsx'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
-import { useFormulario, type Errores } from '../../utilidades/useFormulario.ts'
+import { useFormulario, type Errores, type PropsDeCampo } from '../../utilidades/useFormulario.ts'
 import { usePasos } from '../../utilidades/usePasos.ts'
 import { useTitulo } from '../../utilidades/useTitulo.ts'
-import { PasoFicha, PasoIdentificacion, PasoMasDatos } from './CamposDelEquipo.tsx'
+import { IdentificacionDelCliente, PasoFicha, PasoIdentificacion, PasoMasDatos } from './CamposDelEquipo.tsx'
 import {
   CAMPOS_FICHA,
   CAMPOS_IDENTIFICACION,
@@ -31,23 +33,25 @@ type Valores = typeof INICIAL
 const TITULOS = ['Identificación', 'Ficha técnica', 'Más datos']
 const CAMPOS_POR_PASO = [['empresaId', ...CAMPOS_IDENTIFICACION], CAMPOS_FICHA, [...CAMPOS_MAS_DATOS, 'loQueBuscaCliente']]
 
-function validar(v: Valores, esAdmin: boolean): Errores {
+const SIN_EMPRESA = 'Elige la empresa dueña del equipo.'
+
+function validar(v: Valores): Errores {
   return {
-    empresaId: v.empresaId ? undefined : 'Elige la empresa dueña del equipo.',
+    empresaId: v.empresaId ? undefined : SIN_EMPRESA,
     ...validarDatos(v),
     loQueBuscaCliente:
-      esAdmin && v.loQueBuscaCliente.trim() && (v.loQueBuscaCliente.trim().length < 5 || v.loQueBuscaCliente.trim().length > 4000)
+      v.loQueBuscaCliente.trim() && (v.loQueBuscaCliente.trim().length < 5 || v.loQueBuscaCliente.trim().length > 4000)
         ? 'Debe tener entre 5 y 4000 caracteres.'
         : undefined,
   }
 }
 
-function cuerpo(v: Valores, esAdmin: boolean) {
+function cuerpo(v: Valores) {
   return {
     empresaId: v.empresaId,
     ...identificacionDe(v),
     ficha: fichaDe(v),
-    ...(esAdmin && v.loQueBuscaCliente.trim() ? { loQueBuscaCliente: v.loQueBuscaCliente.trim() } : {}),
+    ...(v.loQueBuscaCliente.trim() ? { loQueBuscaCliente: v.loQueBuscaCliente.trim() } : {}),
   }
 }
 
@@ -58,19 +62,105 @@ export function PaginaRegistrarEquipo() {
     <>
       <TituloPagina>Registrar equipo</TituloPagina>
       {usuario.rol === 'admin' ? (
-        <EmpresasDelAdmin usuario={usuario} />
+        <EmpresasDelAdmin />
       ) : usuario.empresas.length === 0 ? (
         <div className="mt-6 max-w-2xl">
           <Aviso tipo="informacion">Tu cuenta todavía no tiene empresas. Pídele al técnico que te asigne la tuya.</Aviso>
         </div>
       ) : (
-        <FormularioAlta usuario={usuario} empresas={usuario.empresas} />
+        <FormularioDelCliente empresas={usuario.empresas} />
       )}
     </>
   )
 }
 
-function EmpresasDelAdmin({ usuario }: { usuario: Usuario }) {
+const DEL_CLIENTE = { empresaId: '', tipo: '', marca: '', modelo: '', serial: '', queLePasa: '' }
+
+function validarDelCliente(v: typeof DEL_CLIENTE): Errores {
+  const { tipo, marca, modelo } = validarDatos({ ...DATOS_VACIOS, ...v }, false)
+  const problema = v.queLePasa.trim()
+  return {
+    empresaId: v.empresaId ? undefined : SIN_EMPRESA,
+    tipo,
+    marca,
+    modelo,
+    queLePasa: !problema
+      ? 'Cuenta qué le pasa al equipo.'
+      : problema.length < 5 || problema.length > 4000
+        ? 'Debe tener entre 5 y 4000 caracteres.'
+        : undefined,
+  }
+}
+
+function FormularioDelCliente({ empresas }: { empresas: readonly EmpresaDelUsuario[] }) {
+  const navegar = useNavigate()
+  const formulario = useFormulario({
+    borrador: 'alta-de-equipo',
+    inicial: { ...DEL_CLIENTE, empresaId: empresas.length === 1 ? empresas[0]!.id : '' },
+    validar: validarDelCliente,
+  })
+  const c = formulario.campo
+
+  async function registrar() {
+    let codigo = ''
+    const listo = await formulario.enviar(async (v) => {
+      const equipo = await registrarEquipo({
+        empresaId: v.empresaId,
+        tipo: v.tipo,
+        marca: v.marca.trim(),
+        modelo: v.modelo.trim(),
+        serial: v.serial.trim() || null,
+        queLePasa: v.queLePasa.trim(),
+      })
+      codigo = equipo.codigoQr
+    })
+    if (!listo) return
+    const aviso = `Registraste el equipo ${codigo}. Queda pendiente hasta que el técnico complete sus datos y lo confirme.`
+    navegar(rutaFicha({ codigoQr: codigo }), { state: { aviso } })
+  }
+
+  return (
+    <>
+      <p className="mt-2 max-w-prose text-secundario">Cuéntanos qué equipo es y qué le pasa. Los datos técnicos los completa el técnico.</p>
+      <Formulario formulario={formulario} alEnviar={registrar} textoEnviar="Registrar equipo" textoOcupado="Registrando…" cancelar="/equipos">
+        <IdentificacionDelCliente
+          c={c}
+          antes={
+            empresas.length === 1 ? (
+              <p>
+                <span className="font-semibold">Empresa:</span> {empresas[0]!.nombre}
+              </p>
+            ) : (
+              <EmpresaDelEquipo {...c('empresaId')} empresas={empresas} />
+            )
+          }
+        />
+        <AreaTexto
+          {...c('queLePasa')}
+          etiqueta="Qué le pasa al equipo"
+          pista="Con tus palabras: qué falla o qué necesitas."
+          maxLength={4000}
+          rows={5}
+        />
+      </Formulario>
+    </>
+  )
+}
+
+/** `empresas` es null mientras cargan (solo admin). */
+function EmpresaDelEquipo({ empresas, ...campo }: PropsDeCampo & { empresas: readonly Pick<Empresa, 'id' | 'nombre'>[] | null }) {
+  return (
+    <Seleccion
+      {...campo}
+      etiqueta="Empresa"
+      vacia={empresas ? 'Elige la empresa' : 'Cargando empresas…'}
+      disabled={!empresas}
+      opciones={(empresas ?? []).map((e) => ({ valor: e.id, texto: e.nombre }))}
+    />
+  )
+}
+
+function EmpresasDelAdmin() {
   const [consulta, reintentar] = useConsulta<ListaPaginada<Empresa>>('/api/empresas?tamano=100')
   if (consulta.estado === 'error') {
     return (
@@ -80,25 +170,17 @@ function EmpresasDelAdmin({ usuario }: { usuario: Usuario }) {
     )
   }
   const empresas = consulta.estado === 'lista' ? consulta.datos.elementos.filter((e) => e.activa) : null
-  return <FormularioAlta usuario={usuario} empresas={empresas} />
+  return <FormularioDelTecnico empresas={empresas} />
 }
 
-interface PropsAlta {
-  usuario: Usuario
-  /** null mientras cargan (solo admin). */
-  empresas: readonly Pick<Empresa, 'id' | 'nombre'>[] | null
-}
-
-function FormularioAlta({ usuario, empresas }: PropsAlta) {
+function FormularioDelTecnico({ empresas }: { empresas: readonly Empresa[] | null }) {
   const navegar = useNavigate()
-  const esAdmin = usuario.rol === 'admin'
   const pasos = usePasos(CAMPOS_POR_PASO)
-  const unaSola = !esAdmin && empresas?.length === 1 ? empresas[0] : null
 
   const formulario = useFormulario({
     borrador: 'alta-de-equipo',
-    inicial: { ...INICIAL, empresaId: unaSola?.id ?? '' },
-    validar: (v) => validar(v, esAdmin),
+    inicial: INICIAL,
+    validar,
     secciones: ['ficha'],
     alHallarErrores: pasos.alHallarErrores,
   })
@@ -106,14 +188,12 @@ function FormularioAlta({ usuario, empresas }: PropsAlta) {
   async function registrar() {
     let codigo = ''
     const listo = await formulario.enviar(async (v) => {
-      codigo = (await registrarEquipo(cuerpo(v, esAdmin))).codigoQr
+      codigo = (await registrarEquipo(cuerpo(v))).codigoQr
     })
     if (!listo) return
-    const aviso = esAdmin
-      ? formulario.valores.loQueBuscaCliente.trim()
-        ? `Registraste el equipo ${codigo}. Su primer servicio quedó abierto en Ingreso.`
-        : `Registraste el equipo ${codigo}. Ya está activo y su etiqueta está lista.`
-      : `Registraste el equipo ${codigo}. Queda pendiente hasta que el técnico lo revise y lo confirme.`
+    const aviso = formulario.valores.loQueBuscaCliente.trim()
+      ? `Registraste el equipo ${codigo}. Su primer servicio quedó abierto en Ingreso.`
+      : `Registraste el equipo ${codigo}. Ya está activo y su etiqueta está lista.`
     navegar(rutaFicha({ codigoQr: codigo }), { state: { aviso } })
   }
 
@@ -129,37 +209,18 @@ function FormularioAlta({ usuario, empresas }: PropsAlta) {
       cancelar="/equipos"
       alTerminar={registrar}
     >
-      <PasoIdentificacion
-        c={c}
-        antes={
-          unaSola ? (
-            <p>
-              <span className="font-semibold">Empresa:</span> {unaSola.nombre}
-            </p>
-          ) : (
-            <Seleccion
-              {...c('empresaId')}
-              etiqueta="Empresa"
-              vacia={empresas ? 'Elige la empresa' : 'Cargando empresas…'}
-              disabled={!empresas}
-              opciones={(empresas ?? []).map((e) => ({ valor: e.id, texto: e.nombre }))}
-            />
-          )
-        }
-      />
+      <PasoIdentificacion c={c} antes={<EmpresaDelEquipo {...c('empresaId')} empresas={empresas} />} />
       <PasoFicha c={c} />
       <PasoMasDatos
         c={c}
         despues={
-          esAdmin && (
-            <AreaTexto
-              {...c('loQueBuscaCliente')}
-              etiqueta="Lo que busca el cliente"
-              pista="Si recibes el equipo para un servicio, escríbelo y el servicio se abre en Ingreso."
-              opcional
-              maxLength={4000}
-            />
-          )
+          <AreaTexto
+            {...c('loQueBuscaCliente')}
+            etiqueta="Lo que busca el cliente"
+            pista="Si recibes el equipo para un servicio, escríbelo y el servicio se abre en Ingreso."
+            opcional
+            maxLength={4000}
+          />
         }
       />
     </FormularioPorPasos>

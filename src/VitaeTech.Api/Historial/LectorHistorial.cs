@@ -77,6 +77,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
             RolAutor = e.RolAutor,
             Motivo = e is EventoBaja ? ((EventoBaja)e).Motivo : e is EventoRechazo ? ((EventoRechazo)e).Motivo : null,
             VersionAnterior = e is EventoConfirmacion ? ((EventoConfirmacion)e).VersionAnterior : null,
+            QueLePasa = e is EventoAlta ? ((EventoAlta)e).QueLePasa : null,
         });
 
     /// <summary>El detalle de los eventos dados, con una consulta por tipo.</summary>
@@ -107,7 +108,8 @@ public sealed class LectorHistorial(VitaeDbContext db)
             correcciones.TryGetValue(e.Id, out var c)
                 ? new CorreccionDto(c.Objetivo, c.EventoCorregidoId, c.Motivo, Json(c.VersionAnterior)!.Value,
                     Json(c.VersionNueva)!.Value, c.DatosPersonales)
-                : null)).ToList();
+                : null)
+        { QueLePasa = e.QueLePasa }).ToList();
     }
 
     private async Task<Dictionary<Guid, ServicioDto>> ServiciosAsync(IQueryable<Servicio> consulta, CancellationToken ct)
@@ -202,5 +204,6 @@ public sealed class LectorHistorial(VitaeDbContext db)
         public Rol RolAutor { get; init; }
         public string? Motivo { get; init; }
         public string? VersionAnterior { get; init; }
+        public string? QueLePasa { get; init; }
     }
 }
