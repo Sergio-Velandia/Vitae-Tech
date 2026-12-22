@@ -45,7 +45,7 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
   const salir = useCallback(async () => {
     await cerrarSesion()
     borrarBorradores()
-    setEstado({ tipo: 'anonima', terminada: false })
+    setEstado({ tipo: 'anonima', terminada: false, salio: true })
   }, [])
 
   const reintentar = useCallback(() => {

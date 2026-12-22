@@ -3,7 +3,11 @@ import type { Usuario } from '../api/tipos.ts'
 
 export type EstadoSesion =
   | { tipo: 'comprobando' }
-  | { tipo: 'anonima'; terminada: boolean }
+  /**
+   * terminada: la sesión venció o se revocó. salio: la persona la cerró con "Cerrar sesión", así que no se le ofrece
+   * volver a donde estaba (puede entrar otra persona).
+   */
+  | { tipo: 'anonima'; terminada: boolean; salio?: boolean }
   | { tipo: 'activa'; usuario: Usuario }
   | { tipo: 'sin-conexion' }
   | { tipo: 'error-sistema' }

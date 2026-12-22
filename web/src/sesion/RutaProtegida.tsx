@@ -16,7 +16,7 @@ export function RutaProtegida() {
     case 'error-sistema':
       return <PantallaErrorSistema alReintentar={reintentar} />
     case 'anonima':
-      return <Navigate to={rutaEntrar(`${pathname}${search}`, estado.terminada)} replace />
+      return <Navigate to={estado.salio ? '/entrar' : rutaEntrar(`${pathname}${search}`, estado.terminada)} replace />
     case 'activa':
       return <Outlet />
   }
