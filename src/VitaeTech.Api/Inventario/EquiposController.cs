@@ -155,7 +155,6 @@ public sealed class EquiposController(
         var svg = EtiquetaActivo.Generar(opcionesApp.Value.UrlFrontend, equipo.CodigoQr, equipo.Serial, equipo.CodigoInterno);
         // Si alguien abre el SVG directo en el navegador, que no pueda ejecutar nada ni cargar recursos externos.
         Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; font-src data:";
-        Response.Headers.XContentTypeOptions = "nosniff";
         return File(Encoding.UTF8.GetBytes(svg), "image/svg+xml");
     }
 

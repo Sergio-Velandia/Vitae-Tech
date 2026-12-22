@@ -143,8 +143,6 @@ public sealed class UsuariosController(
         await db.SaveChangesAsync(ct);
         await transaccion.CommitAsync(ct);
 
-        // El enlace es un secreto de un solo uso: que ningún intermediario lo guarde en caché.
-        Response.Headers.CacheControl = "no-store";
         return Ok(new InvitacionDto($"{opcionesApp.Value.UrlFrontend.TrimEnd('/')}/invitacion#token={token}", invitacion.ExpiraEn));
     }
 

@@ -51,6 +51,7 @@ builder.Services.AddControllers(o =>
 
 var app = builder.Build();
 
+app.UseCabecerasDeSeguridad();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
