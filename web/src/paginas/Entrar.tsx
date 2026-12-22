@@ -91,85 +91,101 @@ export function PaginaEntrar() {
   }
 
   return (
-    <>
-      <TituloPagina>Iniciar sesión</TituloPagina>
-      <p className="mt-3 text-secundario">
-        {codigo ? (
-          <>
-            Inicia sesión para ver el equipo <span className="font-mono text-texto">{codigo}</span>.
-          </>
-        ) : (
-          'Entra con el correo y la contraseña de tu cuenta de Vitae Tech.'
+    <div className="grid items-center gap-x-20 lg:grid-cols-[28rem_minmax(0,1fr)]">
+      <div className="max-w-md">
+        <TituloPagina>Iniciar sesión</TituloPagina>
+        <p className="mt-3 text-secundario">
+          {codigo ? (
+            <>
+              Inicia sesión para ver el equipo <span className="font-mono text-texto">{codigo}</span>.
+            </>
+          ) : (
+            'Entra con el correo y la contraseña de tu cuenta de Vitae Tech.'
+          )}
+        </p>
+
+        {sesionTerminada && (
+          <div className="mt-6">
+            <Aviso tipo="informacion">Tu sesión terminó. Inicia sesión de nuevo para seguir donde ibas.</Aviso>
+          </div>
         )}
-      </p>
 
-      {sesionTerminada && (
-        <div className="mt-6">
-          <Aviso tipo="informacion">Tu sesión terminó. Inicia sesión de nuevo para seguir donde ibas.</Aviso>
-        </div>
-      )}
+        {falloSistema && (
+          <div className="mt-6">
+            <RecuadroArranque
+              nivel={2}
+              rol="alert"
+              titulo={falloSistema === 'sin-conexion' ? 'Sin conexión con el servidor' : 'El sistema tuvo un error'}
+              acciones={<BotonArranque alPulsar={() => setFalloSistema(null)}>Entendido</BotonArranque>}
+            >
+              <p>
+                {falloSistema === 'sin-conexion'
+                  ? 'No hubo respuesta del servidor. Revisa tu conexión y vuelve a intentarlo; lo que escribiste sigue ahí.'
+                  : 'No se pudo iniciar sesión por una falla del sistema. Vuelve a intentarlo en un momento.'}
+              </p>
+            </RecuadroArranque>
+          </div>
+        )}
 
-      {falloSistema && (
-        <div className="mt-6">
-          <RecuadroArranque
-            nivel={2}
-            rol="alert"
-            titulo={falloSistema === 'sin-conexion' ? 'Sin conexión con el servidor' : 'El sistema tuvo un error'}
-            acciones={<BotonArranque alPulsar={() => setFalloSistema(null)}>Entendido</BotonArranque>}
-          >
-            <p>
-              {falloSistema === 'sin-conexion'
-                ? 'No hubo respuesta del servidor. Revisa tu conexión y vuelve a intentarlo; lo que escribiste sigue ahí.'
-                : 'No se pudo iniciar sesión por una falla del sistema. Vuelve a intentarlo en un momento.'}
-            </p>
-          </RecuadroArranque>
-        </div>
-      )}
+        <form noValidate onSubmit={(e) => void enviar(e)} className="mt-8 space-y-5">
+          <Campo
+            ref={refCorreo}
+            id="correo"
+            etiqueta="Correo"
+            tipo="email"
+            valor={correo}
+            alCambiar={(v) => {
+              setCorreo(v)
+              if (tocados.correo) setErrores((e) => ({ ...e, correo: validar(v, contrasena).correo }))
+            }}
+            alSalir={() => revisarCampo('correo')}
+            error={errores.correo}
+            autoComplete="username"
+            inputMode="email"
+            spellCheck={false}
+            autoCapitalize="none"
+            autoCorrect="off"
+            placeholder="nombre@empresa.com"
+            required
+          />
+          <CampoContrasena
+            ref={refContrasena}
+            id="contrasena"
+            etiqueta="Contraseña"
+            valor={contrasena}
+            alCambiar={(v) => {
+              setContrasena(v)
+              if (tocados.contrasena) setErrores((e) => ({ ...e, contrasena: validar(correo, v).contrasena }))
+            }}
+            alSalir={() => revisarCampo('contrasena')}
+            error={errores.contrasena}
+            autoComplete="current-password"
+            required
+          />
+          <Aviso>{mensaje}</Aviso>
+          <Boton type="submit" ocupado={enviando} textoOcupado="Iniciando sesión…" className="w-full sm:w-auto">
+            Iniciar sesión
+          </Boton>
+        </form>
 
-      <form noValidate onSubmit={(e) => void enviar(e)} className="mt-8 space-y-5">
-        <Campo
-          ref={refCorreo}
-          id="correo"
-          etiqueta="Correo"
-          tipo="email"
-          valor={correo}
-          alCambiar={(v) => {
-            setCorreo(v)
-            if (tocados.correo) setErrores((e) => ({ ...e, correo: validar(v, contrasena).correo }))
-          }}
-          alSalir={() => revisarCampo('correo')}
-          error={errores.correo}
-          autoComplete="username"
-          inputMode="email"
-          spellCheck={false}
-          autoCapitalize="none"
-          autoCorrect="off"
-          placeholder="nombre@empresa.com…"
-          required
-        />
-        <CampoContrasena
-          ref={refContrasena}
-          id="contrasena"
-          etiqueta="Contraseña"
-          valor={contrasena}
-          alCambiar={(v) => {
-            setContrasena(v)
-            if (tocados.contrasena) setErrores((e) => ({ ...e, contrasena: validar(correo, v).contrasena }))
-          }}
-          alSalir={() => revisarCampo('contrasena')}
-          error={errores.contrasena}
-          autoComplete="current-password"
-          required
-        />
-        <Aviso>{mensaje}</Aviso>
-        <Boton type="submit" ocupado={enviando} textoOcupado="Iniciando sesión…" className="w-full sm:w-auto">
-          Iniciar sesión
-        </Boton>
-      </form>
+        <p className="mt-10 text-sm text-secundario">
+          ¿Todavía no tienes contraseña? Pídele al técnico un enlace de invitación.
+        </p>
+      </div>
+      {/* La etiqueta (capa A) no comparte pantalla con el recuadro del sistema (capa C). */}
+      {!falloSistema && <EtiquetaDeEjemplo />}
+    </div>
+  )
+}
 
-      <p className="mt-10 text-sm text-secundario">
-        ¿Todavía no tienes contraseña? Pídele al técnico un enlace de invitación.
-      </p>
-    </>
+/** Qué es Vitae Tech, sin explicarlo: la etiqueta que va pegada en cada equipo. Solo donde hay espacio de sobra. */
+function EtiquetaDeEjemplo() {
+  return (
+    <figure className="hidden max-w-md lg:block">
+      <img src="/etiqueta-ejemplo.svg" alt="" width={600} height={300} loading="lazy" className="h-auto w-full" />
+      <figcaption className="mt-5 text-secundario">
+        Cada equipo lleva su etiqueta. Escanéala con el celular para abrir su ficha y todo lo que se le ha hecho.
+      </figcaption>
+    </figure>
   )
 }

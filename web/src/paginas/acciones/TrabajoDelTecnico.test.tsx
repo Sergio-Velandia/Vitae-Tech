@@ -32,7 +32,7 @@ describe('acciones en la ficha', () => {
     await abrirFicha()
 
     const acciones = await screen.findByRole('region', { name: 'Servicio N.º 000002 en curso' })
-    expect(within(acciones).getByText('Va en la etapa Diagnóstico.')).toBeTruthy()
+    expect(within(acciones).getByText('Va en la etapa Diagnóstico. Ingresó el 18 de diciembre de 2026.')).toBeTruthy()
     expect(within(acciones).getByRole('link', { name: 'Registrar tratamiento' }).getAttribute('href')).toBe(`${FICHA}/servicio/etapa`)
     expect(screen.getByRole('link', { name: 'Cambiar foto' }).getAttribute('href')).toBe(`${FICHA}/foto`)
     expect(screen.getAllByRole('button', { name: 'Imprimir las tres copias' })).toHaveLength(2)
@@ -44,7 +44,11 @@ describe('acciones en la ficha', () => {
   })
 
   it('sin servicio en curso, el técnico puede abrir uno', async () => {
-    apiDelEquipo({ usuario: usuarioAdmin, historial: historialSinServicioAbierto })
+    apiDelEquipo({
+      usuario: usuarioAdmin,
+      equipo: { ...equipoDePrueba, ultimoServicio: { numeroOrden: 1, etapa: 'entrega', fecha: '2026-12-02T18:38:00+00:00' } },
+      historial: historialSinServicioAbierto,
+    })
     renderizarApp(FICHA)
     const acciones = await screen.findByRole('region', { name: 'Servicio' })
     expect(await within(acciones).findByRole('link', { name: 'Abrir servicio' })).toBeTruthy()
@@ -69,6 +73,10 @@ describe('acciones en la ficha', () => {
       expect(screen.queryByRole('link', { name: nombre })).toBeNull()
     }
     expect(screen.queryByRole('button', { name: 'Imprimir las tres copias' })).toBeNull()
+    // También ve arriba el servicio en curso, con el enlace a su lugar en la línea de vida.
+    const enCurso = screen.getByRole('region', { name: 'Servicio N.º 000002 en curso' })
+    const destino = within(enCurso).getByRole('link', { name: 'Ver el servicio' }).getAttribute('href')!
+    expect(document.querySelector(destino)?.textContent).toContain('La batería dura menos de una hora.')
     // El cliente no busca el servicio en curso: solo pide la primera página del historial, una vez.
     expect(api.contar(`GET /api/equipos/${ID_EQUIPO}/historial`)).toBe(1)
   })

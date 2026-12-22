@@ -1,6 +1,7 @@
 // La línea de vida del equipo: todos sus eventos en el tiempo (alta, servicios, cambios de componente, correcciones,
 // baja). Las etapas de un servicio (Ingreso, Diagnóstico, Tratamiento, Entrega) son otro nivel: solo el servicio en
 // curso las despliega; los entregados las muestran si la persona lo pide.
+import { Check, ChevronDown, Circle, CircleDot } from 'lucide-react'
 import { createContext, use, useEffect, useId, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { SesionTerminada } from '../api/errores.ts'
@@ -10,6 +11,8 @@ import type {
   CambioComponente,
   Correccion,
   Equipo,
+  Etapa,
+  EtapaServicio,
   EventoHistorial,
   Evidencia,
   ListaPaginada,
@@ -18,6 +21,7 @@ import type {
 } from '../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import {
+  anclaDeServicio,
   ETAPAS,
   fechaHora,
   NOMBRE_ETAPA,
@@ -165,9 +169,16 @@ function ElementoLinea({ evento, porId }: { evento: EventoHistorial; porId: Map<
         aria-hidden
         className={`absolute top-1 -left-[9px] size-4 rounded-full border-2 ${enCurso ? 'border-acento bg-acento' : 'border-borde bg-fondo'}`}
       />
-      <article aria-labelledby={`evento-${evento.id}`}>
+      <article
+        id={evento.servicio ? anclaDeServicio(evento.servicio.numeroOrden) : undefined}
+        tabIndex={-1}
+        aria-labelledby={`evento-${evento.id}`}
+        className="outline-none"
+      >
         <p className="text-sm text-secundario">
-          <time dateTime={evento.fecha}>{fechaHora(evento.fecha)}</time>. Lo registró {quien(evento.rolAutor)}.
+          <time dateTime={evento.fecha}>{fechaHora(evento.fecha)}</time>
+          {/* Lo normal es que lo registre el técnico: solo se dice cuando no. */}
+          {evento.rolAutor !== 'admin' && `. Lo registró ${quien(evento.rolAutor)}.`}
         </p>
         <ContenidoEvento evento={evento} porId={porId} />
         <ParteInternaDeOtroEvento evento={evento} />
@@ -178,7 +189,7 @@ function ElementoLinea({ evento, porId }: { evento: EventoHistorial; porId: Map<
 
 function TituloEvento({ evento, children }: { evento: EventoHistorial; children: ReactNode }) {
   return (
-    <h3 id={`evento-${evento.id}`} className="mt-1 text-lg font-semibold">
+    <h3 id={`evento-${evento.id}`} tabIndex={-1} className="mt-1 text-lg font-semibold">
       {children}
     </h3>
   )
@@ -296,49 +307,85 @@ function EnlaceCorregir({ a, children }: { a: string; children: string }) {
 }
 
 function DetalleServicio({ servicio }: { servicio: Servicio }) {
-  const ficha = useCorregible()
   return (
     <>
-      <ol aria-label={`Etapas del servicio N.º ${numeroOrden(servicio.numeroOrden)}`} className="mt-4 grid gap-3">
-        {ETAPAS.map((nombre) => {
-          const etapa = servicio.etapas.find((registrada) => registrada.etapa === nombre)
-          const actual = !servicio.entregado && servicio.etapaActual === nombre
-          return (
-            <li
-              key={nombre}
-              aria-current={actual ? 'step' : undefined}
-              className={`rounded-md border bg-panel p-4 ${actual ? 'border-acento' : 'border-borde/50'}`}
-            >
-              <h4 className="font-semibold">
-                {NOMBRE_ETAPA[nombre]}
-                {actual && <span className="font-normal text-secundario">, etapa actual</span>}
-              </h4>
-              {etapa ? (
-                <>
-                  <p className="text-sm text-secundario">
-                    <time dateTime={etapa.fecha}>{fechaHora(etapa.fecha)}</time>.
-                    {etapa.corregida && ' Se corrigió después: la corrección, con su motivo, está en la línea de vida.'}
-                  </p>
-                  <Texto nombre="Diagnóstico">{etapa.diagnostico}</Texto>
-                  <Texto nombre="Solución propuesta">{etapa.solucionPropuesta}</Texto>
-                  <Texto nombre="Lo que se hizo">{etapa.loQueSeHizo}</Texto>
-                  <Texto nombre="Por qué se hizo">{etapa.motivo}</Texto>
-                  <Texto nombre="Observación">{etapa.observacion}</Texto>
-                  {ficha && (
-                    <EnlaceCorregir a={`${ficha}/servicios/${servicio.id}/etapas/${nombre}/corregir`}>
-                      {`Corregir ${NOMBRE_ETAPA[nombre]}`}
-                    </EnlaceCorregir>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-secundario">Pendiente.</p>
-              )}
-            </li>
-          )
-        })}
+      <ol
+        aria-label={`Etapas del servicio N.º ${numeroOrden(servicio.numeroOrden)}`}
+        className="mt-4 max-w-3xl divide-y divide-borde/40 rounded-md border border-borde/50 bg-panel"
+      >
+        {ETAPAS.map((nombre) => (
+          <EtapaDelServicio key={nombre} servicio={servicio} nombre={nombre} />
+        ))}
       </ol>
       <Evidencias servicio={servicio} />
     </>
+  )
+}
+
+const tieneTextos = (e: EtapaServicio) =>
+  Boolean(e.diagnostico || e.solucionPropuesta || e.loQueSeHizo || e.motivo || e.observacion)
+
+/**
+ * Una etapa en una línea: su nombre y su fecha. La actual va desplegada; las demás se abren si tienen algo que mostrar.
+ * En un servicio entregado van todas abiertas: la persona ya pidió verlas.
+ */
+function EtapaDelServicio({ servicio, nombre }: { servicio: Servicio; nombre: Etapa }) {
+  const ficha = useCorregible()
+  const id = useId()
+  const etapa = servicio.etapas.find((registrada) => registrada.etapa === nombre)
+  const actual = !servicio.entregado && servicio.etapaActual === nombre
+  const [abierta, setAbierta] = useState(actual || servicio.entregado)
+  const Icono = actual ? CircleDot : etapa ? Check : Circle
+  const linea = (
+    <>
+      <Icono aria-hidden className={`size-5 shrink-0 ${actual ? 'text-acento' : 'text-secundario'}`} />
+      <span className={`min-w-28 ${etapa ? 'font-semibold' : 'text-secundario'}`}>
+        {NOMBRE_ETAPA[nombre]}
+        {actual && <span className="sr-only">, etapa actual</span>}
+      </span>
+      <span className={`text-sm font-normal text-secundario ${etapa ? 'basis-full pl-8 sm:basis-auto sm:pl-0' : ''}`}>
+        {etapa ? <time dateTime={etapa.fecha}>{fechaHora(etapa.fecha)}</time> : 'Pendiente'}
+      </span>
+    </>
+  )
+  const conDetalle = etapa && (tieneTextos(etapa) || etapa.corregida || ficha)
+
+  return (
+    <li aria-current={actual ? 'step' : undefined} className="px-4">
+      <h4>
+        {conDetalle ? (
+          <button
+            type="button"
+            aria-expanded={abierta}
+            aria-controls={id}
+            onClick={() => setAbierta((valor) => !valor)}
+            className="relative flex min-h-12 w-full flex-wrap items-center gap-x-3 py-2 pr-8 text-left"
+          >
+            {linea}
+            <ChevronDown aria-hidden className={`absolute right-0 size-5 text-secundario ${abierta ? 'rotate-180' : ''}`} />
+          </button>
+        ) : (
+          <span className="flex min-h-12 flex-wrap items-center gap-x-3 py-2">{linea}</span>
+        )}
+      </h4>
+      {conDetalle && (
+        <div id={id} hidden={!abierta} className="pb-4 sm:pl-8">
+          {etapa.corregida && (
+            <p className="text-sm text-secundario">Se corrigió después: la corrección, con su motivo, está en la línea de vida.</p>
+          )}
+          <Texto nombre="Diagnóstico">{etapa.diagnostico}</Texto>
+          <Texto nombre="Solución propuesta">{etapa.solucionPropuesta}</Texto>
+          <Texto nombre="Lo que se hizo">{etapa.loQueSeHizo}</Texto>
+          <Texto nombre="Por qué se hizo">{etapa.motivo}</Texto>
+          <Texto nombre="Observación">{etapa.observacion}</Texto>
+          {ficha && (
+            <EnlaceCorregir a={`${ficha}/servicios/${servicio.id}/etapas/${nombre}/corregir`}>
+              {`Corregir ${NOMBRE_ETAPA[nombre]}`}
+            </EnlaceCorregir>
+          )}
+        </div>
+      )}
+    </li>
   )
 }
 
@@ -414,7 +461,7 @@ function VistaEvidencia({ evidencia, descripcion }: { evidencia: Evidencia; desc
         alt={descripcion}
         cargando="Cargando la imagen…"
         fallo="No se pudo cargar la imagen. Vuelve a intentarlo."
-        className="max-h-[70vh] w-auto max-w-full rounded-md"
+        className="max-h-80 w-auto max-w-full rounded-md"
       />
     </div>
   )
@@ -462,6 +509,12 @@ function camposCorregidos(correccion: Correccion): { clave: string; antes: unkno
   return campos(correccion.versionAnterior, correccion.versionNueva)
 }
 
+/** Poner o cambiar la foto se guarda como una corrección de la ficha, pero no corrige ningún error: lleva su título. */
+function tituloDeFoto(cambios: ReturnType<typeof camposCorregidos>): string | null {
+  if (cambios.length !== 1 || cambios[0]?.clave !== 'fotoAdjuntoId') return null
+  return cambios[0].antes == null ? 'Foto agregada' : 'Foto cambiada'
+}
+
 function queCorrige(correccion: Correccion, porId: Map<string, EventoHistorial>): string {
   if (correccion.objetivo === 'equipo') return 'Corrige los datos del equipo.'
   const nueva = correccion.versionNueva
@@ -481,12 +534,13 @@ function queCorrige(correccion: Correccion, porId: Map<string, EventoHistorial>)
 function EventoCorreccion(props: { evento: EventoHistorial; correccion: Correccion; porId: Map<string, EventoHistorial> }) {
   const { evento, correccion, porId } = props
   const cambios = camposCorregidos(correccion)
+  const foto = correccion.datosPersonales.length === 0 ? tituloDeFoto(cambios) : null
   return (
     <>
-      <TituloEvento evento={evento}>Corrección</TituloEvento>
-      <p className="mt-1">{queCorrige(correccion, porId)}</p>
-      <Texto nombre="Motivo">{correccion.motivo}</Texto>
-      {(cambios.length > 0 || correccion.datosPersonales.length > 0) && (
+      <TituloEvento evento={evento}>{foto ?? 'Corrección'}</TituloEvento>
+      {!foto && <p className="mt-1">{queCorrige(correccion, porId)}</p>}
+      {foto ? <p className="mt-1">{correccion.motivo}</p> : <Texto nombre="Motivo">{correccion.motivo}</Texto>}
+      {!foto && (cambios.length > 0 || correccion.datosPersonales.length > 0) && (
         <dl className="mt-3 grid max-w-prose gap-3">
           {cambios.map(({ clave, antes, ahora }) => (
             <CampoCorregido key={clave} nombre={nombreCampo(clave)} antes={valorCampo(clave, antes)} ahora={valorCampo(clave, ahora)} />

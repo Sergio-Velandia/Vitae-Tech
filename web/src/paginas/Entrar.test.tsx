@@ -114,6 +114,17 @@ describe('iniciar sesión', () => {
     expect((screen.getByLabelText('Correo') as HTMLInputElement).value).toBe('persona@ejemplo.test')
   })
 
+  it('la etiqueta de ejemplo no comparte pantalla con el recuadro del sistema', async () => {
+    sinSesion({ 'POST /api/auth/login': () => Promise.reject(new TypeError('Failed to fetch')) })
+    const { usuario } = renderizarApp('/entrar')
+    await usuario.type(await screen.findByLabelText('Correo'), 'persona@ejemplo.test')
+    expect(document.querySelector('img[src="/etiqueta-ejemplo.svg"]')).toBeTruthy()
+
+    await usuario.type(screen.getByLabelText('Contraseña'), 'Clave-de-prueba-1{Enter}')
+    await screen.findByRole('heading', { name: 'Sin conexión con el servidor' })
+    expect(document.querySelector('img[src="/etiqueta-ejemplo.svg"]')).toBeNull()
+  })
+
   it('con una sesión abierta no pide datos: va directo al destino', async () => {
     conSesion()
     const { direccion } = renderizarApp('/entrar')

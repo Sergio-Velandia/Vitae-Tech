@@ -9,6 +9,10 @@ import { ProveedorSesion } from './sesion/Sesion.tsx'
 const raiz = document.getElementById('raiz')
 if (!raiz) throw new Error('Falta el elemento #raiz en index.html.')
 
+// La letra del recuadro de arranque se pide desde el principio: cuando hace falta (la API caída, sin red) puede que ya no
+// haya a quién pedírsela.
+void document.fonts.load('1rem VT323').catch(() => {})
+
 const enrutador = createBrowserRouter(rutas)
 
 createRoot(raiz).render(

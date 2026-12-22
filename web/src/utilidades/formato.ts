@@ -45,6 +45,9 @@ export function dia(texto: string): string {
 /** El número de la orden con seis cifras, como en un talonario: 000128. */
 export const numeroOrden = (numero: number) => String(numero).padStart(6, '0')
 
+/** El id de un servicio en la línea de vida, para llegar a él con un enlace. */
+export const anclaDeServicio = (numero: number) => `servicio-${numeroOrden(numero)}`
+
 export function tamanoArchivo(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`

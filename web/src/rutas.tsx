@@ -40,7 +40,7 @@ export const rutas: RouteObject[] = [
       {
         // La invitación no espera a comprobar la sesión: no la necesita.
         element: <MarcoPublico />,
-        children: [{ path: 'invitacion', element: <PaginaInvitacion /> }],
+        children: [{ path: 'invitacion', element: <div className="max-w-md"><PaginaInvitacion /></div> }],
       },
       {
         element: <RutaProtegida />,

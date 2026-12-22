@@ -158,14 +158,17 @@ describe('ficha del equipo', () => {
 
       const enCurso = screen.getByRole('list', { name: 'Etapas del servicio N.º 000002' })
       const etapas = within(enCurso).getAllByRole('listitem')
-      expect(etapas.map((e) => e.querySelector('h4')?.firstChild?.textContent)).toEqual([
-        'Ingreso',
-        'Diagnóstico',
-        'Tratamiento',
-        'Entrega',
+      expect(etapas.map((e) => e.querySelector('h4')?.textContent)).toEqual([
+        'Ingreso18 de diciembre de 2026, 13:38',
+        'Diagnóstico, etapa actual19 de diciembre de 2026, 13:38',
+        'TratamientoPendiente',
+        'EntregaPendiente',
       ])
+      // La actual va abierta; el Ingreso no tiene nada más que mostrarle al cliente.
+      expect(within(enCurso).getAllByRole('button').map((b) => b.getAttribute('aria-expanded'))).toEqual(['true'])
+      expect(within(etapas[1]!).getByText('Reemplazar la batería.')).toBeTruthy()
       expect(etapas[1]?.getAttribute('aria-current')).toBe('step')
-      expect(within(etapas[2]!).getByText('Pendiente.')).toBeTruthy()
+      expect(within(etapas[2]!).getByText('Pendiente')).toBeTruthy()
       expect(screen.getByText('En curso, en la etapa Diagnóstico.')).toBeTruthy()
 
       // El entregado queda plegado.
@@ -205,6 +208,40 @@ describe('ficha del equipo', () => {
       expect(ahora!.textContent).toBe('Ahora: Le falta [agregado: memoria RAM.]')
       expect([...antes!.querySelectorAll('del')].map((d) => d.textContent)).toEqual(['[quitado: disco.]'])
       expect([...ahora!.querySelectorAll('ins')].map((d) => d.textContent)).toEqual(['[agregado: memoria RAM.]'])
+    })
+
+    it('solo dice quién registró un evento si no fue el técnico', async () => {
+      apiDeLaFicha({
+        [`GET /api/equipos/${ID_EQUIPO}/historial`]: () =>
+          json(pagina([{ ...historialDePrueba[0]!, rolAutor: 'cliente' }, ...historialDePrueba.slice(1)])),
+      })
+      await abrirFicha()
+      expect(within(screen.getByRole('article', { name: 'Alta' })).getByText(/Lo registró el cliente\./)).toBeTruthy()
+      expect(screen.queryByText(/Lo registró el técnico/)).toBeNull()
+    })
+
+    it.each([
+      [null, 'Foto agregada'],
+      ['foto-anterior', 'Foto cambiada'],
+    ])('la foto (antes: %s) no se llama corrección', async (anterior, titulo) => {
+      const correccion = {
+        objetivo: 'equipo' as const,
+        eventoCorregidoId: null,
+        motivo: 'Motivo de la foto.',
+        versionAnterior: { ficha: { fotoAdjuntoId: anterior } },
+        versionNueva: { ficha: { fotoAdjuntoId: 'foto-nueva' } },
+        datosPersonales: [],
+      }
+      apiDeLaFicha({
+        [`GET /api/equipos/${ID_EQUIPO}/historial`]: () =>
+          json(pagina([...historialDePrueba.slice(0, 4), { ...historialDePrueba[3]!, id: 'foto', correccion }])),
+      })
+      await abrirFicha()
+      const evento = screen.getByRole('article', { name: titulo })
+      expect(within(evento).getByText('Motivo de la foto.')).toBeTruthy()
+      expect(within(evento).queryByText(/Corrige/)).toBeNull()
+      // Un error de verdad se sigue llamando corrección.
+      expect(screen.getAllByRole('article', { name: 'Corrección' })).toHaveLength(1)
     })
 
     it('si hay más de 100 eventos, trae los siguientes al pedirlos', async () => {

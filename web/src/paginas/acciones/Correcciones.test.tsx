@@ -40,6 +40,7 @@ describe('enlaces para corregir', () => {
     )
     // Del servicio en curso solo se corrigen las etapas ya registradas: Ingreso y Diagnóstico.
     const enCurso = screen.getByRole('list', { name: 'Etapas del servicio N.º 000002' })
+    await usuario.click(within(enCurso).getByRole('button', { name: /^Ingreso/ }))
     expect(within(enCurso).getAllByRole('link').map((a) => a.textContent)).toEqual(['Corregir Ingreso', 'Corregir Diagnóstico'])
     expect(screen.getByRole('link', { name: 'Corregir este cambio' }).getAttribute('href')).toBe(`${FICHA}/cambios/e3/corregir`)
 

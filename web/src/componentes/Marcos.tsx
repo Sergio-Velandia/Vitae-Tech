@@ -4,7 +4,6 @@ import { ErrorSinConexion } from '../api/errores.ts'
 import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.tsx'
 import { useSesion, useUsuario } from '../sesion/contexto.ts'
 import { BotonTema } from '../tema/BotonTema.tsx'
-import { Boton } from './Boton.tsx'
 
 /** Al cambiar de ruta, el foco va al título de la nueva página (no en la primera carga). */
 function useEnfoqueAlNavegar() {
@@ -71,9 +70,7 @@ export function MarcoPublico() {
         <BotonTema />
       </header>
       <Contenido className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-16">
-        <div className="max-w-md">
-          <Outlet />
-        </div>
+        <Outlet />
       </Contenido>
     </div>
   )
@@ -118,9 +115,13 @@ export function MarcoApp() {
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-sm text-secundario md:inline">{usuario.nombre}</span>
             <BotonTema />
-            <Boton variante="secundario" ocupado={saliendo} textoOcupado="Cerrando sesión…" onClick={() => void cerrar()}>
-              Cerrar sesión
-            </Boton>
+            <button
+              type="button"
+              onClick={() => void cerrar()}
+              className="inline-flex min-h-11 items-center px-2 text-sm text-secundario underline-offset-4 hover:text-texto hover:underline"
+            >
+              {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
+            </button>
           </div>
         </div>
       </header>

@@ -1,4 +1,4 @@
-import { ChevronLeft, Download } from 'lucide-react'
+import { ChevronDown, ChevronLeft, Download } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
@@ -10,23 +10,24 @@ import { Boton, EnlaceBoton } from '../componentes/Boton.tsx'
 import { ImagenProtegida } from '../componentes/ImagenProtegida.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { LineaDeVida } from '../componentes/LineaDeVida.tsx'
+import { EtiquetaEstado } from '../componentes/TarjetaEquipo.tsx'
 import { useUsuario } from '../sesion/contexto.ts'
 import {
+  anclaDeServicio,
   dia,
   fecha,
   NOMBRE_ALMACENAMIENTO,
-  NOMBRE_ESTADO,
   NOMBRE_ESTADO_FISICO,
   NOMBRE_ETAPA,
   NOMBRE_TIPO_EQUIPO,
   numeroOrden,
   SIGUIENTE_ETAPA,
   siNo,
+  textoUltimoServicio,
 } from '../utilidades/formato.ts'
 import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
 import { useArchivo } from '../utilidades/useArchivo.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
-import { useServicioAbierto } from '../utilidades/useServicioAbierto.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 
 /** /equipos/:codigo: la página que abre el QR de la etiqueta. */
@@ -50,6 +51,8 @@ function Ficha({ equipo }: { equipo: Equipo }) {
   useTitulo(`${equipo.codigoQr}, ${equipo.marca} ${equipo.modelo}`)
   const esAdmin = useUsuario().rol === 'admin'
   // Lo que se acaba de hacer en una página de acción ("Registraste el diagnóstico…").
+  // Por debajo de 1024 px los datos van plegados: lo que se busca con el celular es el servicio y la línea de vida.
+  const [conDatos, setConDatos] = useState(false)
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
 
   // Al llegar desde la lista el foco quedó en el contenido mientras cargaba: pasa al título cuando aparece.
@@ -72,11 +75,14 @@ function Ficha({ equipo }: { equipo: Equipo }) {
           <TituloPagina>
             {equipo.marca} {equipo.modelo}
           </TituloPagina>
-          <p className="mt-1 text-secundario">
-            {NOMBRE_TIPO_EQUIPO[equipo.tipo]} de {equipo.empresaNombre}. {NOMBRE_ESTADO[equipo.estado]}.
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-secundario">
+            <span>
+              {NOMBRE_TIPO_EQUIPO[equipo.tipo]} de {equipo.empresaNombre}
+            </span>
+            <EtiquetaEstado estado={equipo.estado} />
           </p>
         </div>
-        <BotonPdf equipo={equipo} />
+        <BotonPdf equipo={equipo} principal={!esAdmin} />
       </header>
 
       {aviso && (
@@ -84,9 +90,19 @@ function Ficha({ equipo }: { equipo: Equipo }) {
           <Aviso tipo="informacion">{aviso}</Aviso>
         </div>
       )}
-      {esAdmin && <AccionesDelTecnico equipo={equipo} />}
+      <LoQueSigue equipo={equipo} esAdmin={esAdmin} />
 
-      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+      <button
+        type="button"
+        aria-expanded={conDatos}
+        aria-controls="datos"
+        onClick={() => setConDatos((valor) => !valor)}
+        className="mt-6 flex min-h-12 w-full items-center justify-between gap-3 border-y border-borde/50 text-left font-semibold lg:hidden"
+      >
+        Ficha técnica, etiqueta y foto
+        <ChevronDown aria-hidden className={`size-5 text-secundario ${conDatos ? 'rotate-180' : ''}`} />
+      </button>
+      <div id="datos" className={`mt-8 gap-x-10 gap-y-8 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] ${conDatos ? 'grid' : 'hidden'}`}>
         <div className="flex flex-col gap-8">
           <EtiquetaActivo equipo={equipo} />
           <FotoEquipo equipo={equipo} esAdmin={esAdmin} />
@@ -143,10 +159,10 @@ function Ficha({ equipo }: { equipo: Equipo }) {
   )
 }
 
-/** Lo siguiente que hace el técnico con el equipo: revisarlo si está pendiente o seguir su servicio si está activo. */
-function AccionesDelTecnico({ equipo }: { equipo: Equipo }) {
+/** Lo primero de la ficha: el servicio en curso (para los dos roles) y, para el técnico, lo que sigue por hacer. */
+function LoQueSigue({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
   if (equipo.estado === 'pendiente') {
-    return (
+    return esAdmin ? (
       <Acciones titulo="Por revisar">
         <p className="text-secundario">Lo registró un cliente. Revisa sus datos antes de confirmarlo.</p>
         <div className="mt-3 flex flex-wrap gap-3">
@@ -159,10 +175,39 @@ function AccionesDelTecnico({ equipo }: { equipo: Equipo }) {
           </EnlaceBoton>
         </div>
       </Acciones>
+    ) : (
+      <Acciones titulo="En espera del técnico">
+        <p className="text-secundario">Cuando revise los datos y confirme el equipo, podrás ver aquí sus servicios.</p>
+      </Acciones>
     )
   }
   if (equipo.estado !== 'activo') return null
-  return <ServicioDelEquipo equipo={equipo} />
+
+  const servicio = equipo.ultimoServicio
+  if (!servicio || servicio.etapa === 'entrega') {
+    return esAdmin ? (
+      <Acciones titulo="Servicio">
+        <p className="text-secundario">{textoUltimoServicio(equipo)}</p>
+        <EnlaceBoton a={`${rutaFicha(equipo)}/servicio`} className="mt-3">
+          Abrir servicio
+        </EnlaceBoton>
+      </Acciones>
+    ) : null
+  }
+  const siguiente = SIGUIENTE_ETAPA[servicio.etapa]
+  return (
+    <Acciones titulo={`Servicio N.º ${numeroOrden(servicio.numeroOrden)} en curso`}>
+      <p className="text-secundario">
+        Va en la etapa {NOMBRE_ETAPA[servicio.etapa]}. Ingresó el {fecha(servicio.fecha)}.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        {esAdmin && siguiente && <EnlaceBoton a={`${rutaFicha(equipo)}/servicio/etapa`}>{siguiente.boton}</EnlaceBoton>}
+        <a href={`#${anclaDeServicio(servicio.numeroOrden)}`} className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
+          Ver el servicio
+        </a>
+      </div>
+    </Acciones>
+  )
 }
 
 function Acciones({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -176,51 +221,8 @@ function Acciones({ titulo, children }: { titulo: string; children: ReactNode })
   )
 }
 
-function ServicioDelEquipo({ equipo }: { equipo: Equipo }) {
-  const [estado, reintentar] = useServicioAbierto(equipo.id)
-
-  if (estado.estado === 'cargando') {
-    return (
-      <Acciones titulo="Servicio">
-        <p className="text-secundario">Buscando el servicio en curso…</p>
-      </Acciones>
-    )
-  }
-  if (estado.estado === 'error') {
-    return (
-      <Acciones titulo="Servicio">
-        <Aviso>No se pudo saber si el equipo tiene un servicio en curso. Revisa tu conexión y vuelve a intentarlo.</Aviso>
-        <Boton variante="secundario" className="mt-3" onClick={reintentar}>
-          Volver a intentarlo
-        </Boton>
-      </Acciones>
-    )
-  }
-  const servicio = estado.datos
-  if (!servicio) {
-    return (
-      <Acciones titulo="Servicio">
-        <p className="text-secundario">El equipo no tiene un servicio en curso.</p>
-        <EnlaceBoton a={`${rutaFicha(equipo)}/servicio`} className="mt-3">
-          Abrir servicio
-        </EnlaceBoton>
-      </Acciones>
-    )
-  }
-  const siguiente = SIGUIENTE_ETAPA[servicio.etapaActual]
-  return (
-    <Acciones titulo={`Servicio N.º ${numeroOrden(servicio.numeroOrden)} en curso`}>
-      <p className="text-secundario">Va en la etapa {NOMBRE_ETAPA[servicio.etapaActual]}.</p>
-      {siguiente && (
-        <EnlaceBoton a={`${rutaFicha(equipo)}/servicio/etapa`} className="mt-3">
-          {siguiente.boton}
-        </EnlaceBoton>
-      )}
-    </Acciones>
-  )
-}
-
-function BotonPdf({ equipo }: { equipo: Equipo }) {
+/** Principal para el cliente. Para el técnico, lo principal es la etapa que sigue. */
+function BotonPdf({ equipo, principal }: { equipo: Equipo; principal: boolean }) {
   const [descargando, setDescargando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -245,7 +247,7 @@ function BotonPdf({ equipo }: { equipo: Equipo }) {
 
   return (
     <div className="flex max-w-sm flex-col gap-2">
-      <Boton ocupado={descargando} textoOcupado="Preparando el PDF…" onClick={() => void descargar()}>
+      <Boton variante={principal ? 'principal' : 'secundario'} ocupado={descargando} textoOcupado="Preparando el PDF…" onClick={() => void descargar()}>
         <Download aria-hidden className="size-5" />
         Descargar historial en PDF
       </Boton>
