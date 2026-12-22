@@ -110,4 +110,6 @@ jobs:
         with:
           name: punta-a-punta
           path: web/node_modules/.e2e
+          # La carpeta empieza por punto: sin esto no se sube nada.
+          include-hidden-files: true
           retention-days: 7

@@ -8,9 +8,15 @@ test('recargar durante una renovación con la respuesta perdida no cierra la ses
   const galleta = async () => (await contexto.cookies()).find((c) => c.name === 'vitae_sesion').value
   const antes = await galleta()
 
-  // La petición llega a la API y rota el token, pero el navegador se queda esperando.
+  // La primera petición llega a la API y rota el token, pero el navegador se queda esperando. Las demás pasan. No se usa
+  // unroute: soltaría la petición retenida, y la página vieja alcanzaría a recibir la cookie nueva antes de recargar.
   let canjeadas = 0
+  const enviadas = []
   await pagina.route('**/api/auth/refresh', async (ruta) => {
+    if (canjeadas > 0) {
+      enviadas.push((await ruta.request().allHeaders()).cookie)
+      return ruta.continue()
+    }
     const respuesta = await contexto.request.fetch(ruta.request(), { headers: { cookie: `vitae_sesion=${antes}` } })
     expect(respuesta.status()).toBe(200)
     canjeadas++
@@ -22,9 +28,10 @@ test('recargar durante una renovación con la respuesta perdida no cierra la ses
   expect(value).not.toBe(antes)
   await contexto.addCookies([{ name, ...resto, value: antes }])
 
-  await pagina.unroute('**/api/auth/refresh')
   await pagina.reload()
   await expect(pagina.getByRole('heading', { level: 1, name: 'Equipos' })).toBeVisible()
+  // Presentó el token viejo y recibió la misma sesión, no otra.
+  expect(enviadas).toEqual([`vitae_sesion=${antes}`])
   expect(await galleta()).toBe(value)
 
   // Tampoco se cerró su otra sesión.
