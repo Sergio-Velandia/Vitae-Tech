@@ -11,7 +11,9 @@ celular y demasiado técnica para el cliente.
 **Qué se hizo después.** El mismo día se arreglaron los hallazgos 1 a 12, 14 a 20 y 22, y se quitó todo lo de "Qué quitaría".
 Del 11 y el 12 quedan el correo y la CSP para la Fase 6. El 13 se queda como está, y el 21, 23, 24 y 25 quedan pendientes. El
 detalle está en [decisiones.md](decisiones.md), en "arreglos del repaso de la Fase 4". Lo que sigue es el diagnóstico
-original, salvo la columna "Después" de la tabla de toques. Las tres propuestas visuales no se han construido.
+original, salvo la columna "Después" de la tabla de toques. El dueño
+aprobó después las tres propuestas visuales y también están construidas: en un celular, la ficha del equipo de ejemplo pasó de
+3.813 a 2.524 px de alto para el técnico y de 3.169 a 2.114 px para la clienta, con los mismos 25 toques por servicio.
 
 ## Lo que está bien y no se debe tocar
 
@@ -117,7 +119,8 @@ técnico. Veinte PDF pedidos a la vez tardaron medio segundo.
 
 ## Tres propuestas visuales
 
-Son bocetos con los colores y las letras actuales, no pantallas de la app.
+Son los bocetos que aprobó el dueño, no pantallas de la app. Lo construido tiene diferencias: la lista conserva el estado de cada
+equipo, por ejemplo.
 
 **1. El recorrido del servicio.** Las cuatro etapas como una barra, en el panel y en la ficha. Se lee de un vistazo y usa el
 vocabulario propio de la app. Base con las palabras de la capa A.

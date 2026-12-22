@@ -886,4 +886,23 @@ Pedidos por el dueño al leer [repaso-fase-4.md](repaso-fase-4.md). El número e
 - Cargar la administración y los formularios solo al abrirlos (24).
 - Un índice en este documento y una marca en las decisiones reemplazadas (25).
 
-Las tres propuestas visuales del repaso esperan el visto bueno del dueño.
+## 2026-12-21: los tres bocetos y el PDF del historial
+
+El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pidió mejorar el PDF del historial, todo para la
+`0.4.0`.
+
+- **Recorrido del servicio.** Reemplaza las cajas de etapas. Lo que se escribió en cada etapa sigue en la línea de vida, como
+  texto corrido y solo de las etapas registradas: las que faltan se ven en la barra. Cada tramo mide según el largo de su
+  palabra, porque con cuatro iguales "Diagnóstico" y "Tratamiento" se tocarían a 375 px. Una prueba en el navegador mide la
+  separación.
+- **"Lleva N días" solo para el técnico.** Son días del calendario de Colombia. Al cliente le sonaría a demora.
+- **Placa plateada en las listas.** La plata deja de ser exclusiva de la etiqueta de activo, pero solo en el código VT de las
+  tarjetas. Una prueba falla si aparece en otra parte o si responde al cursor. En el panel el código sigue en texto, como en
+  el boceto.
+- **Línea de vida.** El mes se escribe solo cuando cambia, con más espacio encima, y un año nuevo lleva además una línea. Los
+  lectores de pantalla reciben siempre la fecha completa, y al abrir el detalle también se ve. En el celular, el detalle usa
+  todo el ancho.
+- **Resaltado en el PDF.** Es la misma comparación de la app, con los mismos límites: si cambió casi todo, van los dos textos sin
+  marcas. El tachado sobresale a los lados: a la altura habitual coincide con el travesaño de un 4 y no se ve.
+- **QR del PDF.** La misma dirección de la etiqueta, en trazos y no como imagen. El enlace va debajo, en dos líneas si no cabe.
+- **Orden del PDF.** Sigue del más antiguo al más reciente, al revés de la app: un documento se lee desde el principio.

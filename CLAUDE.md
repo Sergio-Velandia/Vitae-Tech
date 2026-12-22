@@ -50,15 +50,15 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto, ResumenServicio (vista `servicio_resumen`) y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
-| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`) |
+| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`, con `LimitadorVentana`, que dice cuánto falta de verdad) |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
 | `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
-| `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas) y `TextosPdf` (fechas en hora de Colombia) |
+| `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`) |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
-| `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio, validados al arrancar |
+| `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio y el PDF del historial, validados al arrancar |
 | `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
 | `src/VitaeTech.Api/CabecerasDeSeguridad.cs` | — | `nosniff` en todas las respuestas y `no-store` en `/api` |
 | `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
@@ -67,7 +67,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
 | `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
-| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
@@ -140,14 +140,16 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 | **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
 | **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
 | **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
-| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
+| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial, y la placa plateada del código VT en las tarjetas de las listas. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 
 - A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
-  su único elemento visual es la etiqueta de activo.
+  su único elemento visual es la etiqueta de activo y su placa: el código VT en las tarjetas de las listas (`.placa`), que no
+  responde al cursor ni parece un botón. En ninguna otra pantalla.
 - **Dos niveles que no se mezclan.** La *línea de vida del equipo* lista todos sus eventos en el tiempo, como en el
   ER: alta (registro del equipo), servicios, cambios de componente, traslados, correcciones y baja. Las *etapas de un
   servicio* (Ingreso, Diagnóstico, Tratamiento, Entrega) viven dentro de cada evento de tipo servicio. En la ficha, la
-  línea de vida lista los eventos y solo el servicio en curso despliega sus etapas.
+  línea de vida lista los eventos, cada uno con su icono y un resumen, y solo el servicio en curso empieza abierto. En qué va
+  un servicio se ve en `RecorridoServicio`; "Lleva N días" solo lo ve el técnico.
 - La última etapa se llama **Entrega**, no "Alta": "alta" ya es el evento que registra el equipo. El botón que cierra
   un servicio dice "Registrar entrega".
 - Los sellos usan el mismo azul y se distinguen por texto y borde: **EN REVISIÓN** con borde simple (etapas Ingreso,
@@ -171,7 +173,7 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
 | Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
-| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo | Texto 7,91:1 en la zona más oscura |
+| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo y la placa de las listas | Texto 7,91:1 en la zona más oscura |
 
 - El rojo no se usa para errores ni alertas. Los errores de validación van con icono, texto y borde en los colores de
   la base, ligados al campo con `aria-describedby` y anunciados con `aria-live`; los del sistema, en el recuadro de C.
@@ -207,10 +209,9 @@ Fase 4 terminada en la rama `feat/fase-4-vistas-y-pdf`, versión `0.4.0`, con lo
 release esperan el OK del dueño.** `main` sigue en `v0.3.0`.
 
 El dueño leyó [docs/repaso-fase-4.md](docs/repaso-fase-4.md) y pidió los hallazgos 1 a 12, 14 a 20 y 22, y "Qué quitaría":
-**hecho el 2026-12-21**. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
+**hecho el 2026-12-21**. También los tres bocetos (recorrido, placa y línea de vida) y las mejoras del PDF del historial. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
 
-**Siguiente:** el OK del dueño para publicar `0.4.0`. Las tres propuestas visuales del repaso esperan su visto bueno: no se
-construyen antes. 
+**Siguiente:** el OK del dueño para publicar `0.4.0`.
 
 Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
 completo): `web/e2e/servicio-completo.e2e.js`.

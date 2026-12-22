@@ -92,7 +92,14 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
 - La ficha le explica al cliente en qué va su servicio con una frase por etapa: qué ya pasó y qué falta.
 - En la ficha, el servicio en curso va arriba para los dos roles, con un enlace a su lugar en la línea de vida. En el
   celular y la tableta, la ficha técnica, la etiqueta y la foto van plegadas.
-- Las etapas de un servicio son una lista compacta, con la actual desplegada.
+- El servicio en curso muestra su recorrido: las cuatro etapas en una barra, con la actual resaltada, en el panel y arriba en
+  la ficha. El técnico ve además cuántos días lleva. El cliente ve la frase que explica la etapa.
+- La línea de vida ocupa mucho menos: cada evento es una línea con su fecha, su icono, su título y un resumen, y el detalle se
+  abre al tocarla. El servicio en curso empieza abierto. En un celular, la ficha del equipo de ejemplo es un tercio más corta.
+- En las listas, el código VT va sobre una placa plateada, como la etiqueta pegada en el equipo.
+- PDF del historial: lo encabezan los datos del técnico (`App__Tecnico__*`), como en la orden, y Vitae Tech pasa al pie.
+  Empieza con un resumen de los servicios, trae el QR del equipo con su enlace y marca en las correcciones solo las palabras
+  que cambiaron: tachado lo que se quitó, en negrita y subrayado lo que se agregó.
 - Agregar o cambiar la foto se titula "Foto agregada" o "Foto cambiada" en la app y en el PDF; "Corrección" queda para
   los errores.
 - La línea de vida y el PDF dicen quién registró un evento solo si no fue el técnico.
@@ -105,6 +112,8 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
 
 ### Corregido
 
+- En el PDF del historial, una corrección con textos muy largos se salía de la hoja y perdía el final. Tampoco quedan ya
+  títulos ni líneas sueltas al pie de una página.
 - El aviso de demasiados intentos dice cuánto falta de verdad. Antes repetía siempre la espera completa.
 - El recuadro del sistema carga su letra (VT323) al abrir la app, también con la API caída, y no aparece con otra.
 - En los formularios por pasos, el segundo toque de un toque doble caía en el botón que aparecía en ese lugar: en el

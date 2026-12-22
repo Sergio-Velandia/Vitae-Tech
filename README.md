@@ -15,9 +15,9 @@ a ver solo sus propios equipos. Ese aislamiento entre empresas es la base de seg
 lugar, los filtros globales de la base de datos. Así, cualquier endpoint nuevo queda protegido sin hacer nada, y un
 equipo de otra empresa responde como si no existiera.
 
-![Ficha de un portátil ficticio en la app, en tema oscuro: el código VT-TREB0001, el estado Activo, el servicio en curso con los botones "Registrar tratamiento" y "Agregar evidencia", la etiqueta de activo plateada con su QR, la foto y los datos del equipo.](docs/img/app-ficha.png)
+![Ficha de un portátil ficticio en la app, en tema oscuro: el código VT-TREB0001, el estado Activo, el servicio en curso con su recorrido de cuatro etapas y los botones "Registrar tratamiento" y "Agregar evidencia", la etiqueta de activo plateada con su QR, la foto y los datos del equipo.](docs/img/app-ficha.png)
 
-![La app en un celular, en tres pantallas: la ficha del equipo con el servicio en curso arriba, el formulario del Tratamiento y, en tema claro, la línea de vida de una clienta, con el servicio en curso y sus etapas.](docs/img/app-celular.png)
+![La app en un celular, en tres pantallas: la ficha del equipo con el servicio en curso arriba, el formulario del Tratamiento y, en tema claro, la línea de vida de una clienta, con un icono por evento y el servicio en curso abierto.](docs/img/app-celular.png)
 
 Es un proyecto de grado construido en ocho fases; el banner de arriba muestra el avance real. El MVP que se sustenta
 como trabajo de grado son las fases 1 a 6; la 7 y la 8 son extensiones posteriores.
@@ -140,13 +140,15 @@ La aplicación web, pensada primero para el celular, y los documentos en PDF.
   con más de seis meses sin servicio.
 - **Lista de equipos** separada por empresa, con el estado y el último servicio de cada uno. El técnico busca por código,
   serial, marca, modelo, empresa o a quién está asignado; el cliente, por código.
-- **Ficha del equipo**, la página que abre el QR: el servicio en curso, los datos, la etiqueta, la foto y la línea de vida.
+- **Ficha del equipo**, la página que abre el QR: el servicio en curso con su recorrido, los datos, la etiqueta, la foto y la
+  línea de vida.
   Cada quien ve lo que su rol permite.
 - **Trabajo del técnico desde la ficha:** revisar un equipo, abrir un servicio, registrar sus etapas y cambios de
   componente, subir evidencias, guardar la parte interna, corregir con motivo y dar de baja.
 - **Administración:** empresas, clientes y enlaces de invitación.
-- **PDF** del historial para el cliente y de la orden de servicio para firmar, con copias para el cliente, el técnico y el
-  archivo.
+- **PDF del historial** para el cliente: los datos del técnico, un resumen de los servicios, el QR que abre la ficha y la línea
+  de vida completa, con lo corregido a la vista.
+- **PDF de la orden de servicio** para firmar, con copias para el cliente, el técnico y el archivo.
 - **Alta corta para el cliente:** qué equipo es y qué le pasa, en una página. El técnico completa la ficha al confirmar.
 - **Sin perder lo escrito.** Un formulario a medias se guarda en la pestaña hasta enviarlo o cerrar sesión.
 - **Accesibilidad AA** comprobada en la CI con la app real: contraste, teclado, foco, tamaño de los botones, movimiento
