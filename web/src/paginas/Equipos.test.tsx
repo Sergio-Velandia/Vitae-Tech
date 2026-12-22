@@ -30,6 +30,20 @@ describe('lista de equipos', () => {
     expect(within(enlace).queryByText(/Papelería de Prueba/)).toBeNull()
   })
 
+  // Las listas por atender casi siempre son cortas: solo llevan buscador si hay más de una página o ya se buscó algo.
+  it.each([
+    ['/equipos?atencion=en_curso', 2, false],
+    ['/revision', 2, false],
+    ['/equipos?atencion=en_curso', 21, true],
+    ['/revision?buscar=portatil', 1, true],
+    ['/equipos', 1, true],
+  ])('en %s con %i equipos, buscador: %s', async (ruta, total, conBuscador) => {
+    conSesion({ 'GET /api/auth/me': () => json(usuarioAdmin), 'GET /api/equipos': () => json(pagina([equipoDePrueba], total, 1, 20)) })
+    renderizarApp(ruta)
+    await screen.findByRole('link', { name: /VT-PRUE0001/ })
+    expect(screen.queryByLabelText('Buscar equipo') !== null).toBe(conBuscador)
+  })
+
   it.each([
     [null, 'Sin servicios todavía. Registrado el 20 de noviembre de 2026.'],
     [{ numeroOrden: 1, etapa: 'entrega' as const, fecha: '2026-12-03T02:00:00+00:00' }, 'Último servicio: entregado el 2 de diciembre de 2026.'],

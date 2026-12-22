@@ -132,7 +132,7 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
   return (
     <>
       <p className="text-secundario">
-        {primera.total === 1 ? '1 evento' : `${primera.total} eventos`}, del más reciente al más antiguo.
+        {primera.total === 1 ? '1 evento.' : `${primera.total} eventos, del más reciente al más antiguo.`}
       </p>
       <ol className="mt-6">
         {eventos.map((evento) => (

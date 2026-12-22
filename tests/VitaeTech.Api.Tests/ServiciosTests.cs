@@ -453,6 +453,12 @@ public class ServiciosTests(ApiFixture api)
 
         Assert.Equal(todos.Select(e => e.Id).Reverse(), recientes.Select(e => e.Id));
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.GetAsync($"/api/equipos/{equipo.Id}/historial?orden=otro")).StatusCode);
+
+        // Confirmar abre el servicio en el mismo instante: lo último que pasó, el servicio, va primero.
+        var pendiente = await api.Datos.CrearEquipoAsync(await api.Datos.CrearEmpresaAsync(), EstadoEquipo.Pendiente);
+        await admin.PostAsJsonAsync($"/api/equipos/{pendiente.Id}/confirmacion", new { loQueBuscaCliente = "No enciende.", ficha = Cuerpos.Ficha() }, Http.Json);
+        var simultaneos = await (await admin.GetAsync($"/api/equipos/{pendiente.Id}/historial?orden=reciente")).LeerAsync<ListaPaginada<EventoHistorialDto>>();
+        Assert.Equal([TipoEvento.Servicio, TipoEvento.Confirmacion, TipoEvento.Alta], simultaneos.Elementos.Select(e => e.Tipo));
     }
 
     [Fact]

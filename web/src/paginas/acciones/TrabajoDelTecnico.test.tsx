@@ -379,6 +379,8 @@ describe('acciones de un texto', () => {
     })
     const { usuario, direccion } = renderizarApp(`${FICHA}/baja`)
     await usuario.type(await screen.findByLabelText('Motivo'), 'Se reemplazó por uno nuevo.')
+    // Una acción delicada lleva su icono: no se confunde con las demás.
+    expect(screen.getByRole('button', { name: 'Dar de baja' }).querySelector('svg')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Dar de baja' }))
     await waitFor(() => expect(direccion()).toBe(FICHA))
     expect(enviado(api, `/api/equipos/${ID_EQUIPO}/baja`)).toEqual({ motivo: 'Se reemplazó por uno nuevo.' })

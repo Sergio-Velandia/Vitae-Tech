@@ -18,7 +18,7 @@ const VARIANTES = {
   principal: 'bg-acento text-sobre-acento hover:bg-texto hover:text-fondo',
   secundario: 'border border-borde text-texto hover:border-texto',
   // Rechazar, dar de baja, desactivar: lo que conviene pensar dos veces. Se distingue por el borde grueso y el icono, sin rojo.
-  delicada: 'border-3 border-texto bg-panel text-texto hover:bg-texto hover:text-fondo',
+  delicada: 'border-2 border-texto bg-panel text-texto hover:bg-texto hover:text-fondo',
 } as const
 
 export function Boton({ variante = 'principal', ocupado = false, textoOcupado, children, className = '', type = 'button', ...resto }: PropsBoton) {
