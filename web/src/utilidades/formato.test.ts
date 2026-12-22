@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cuantoLleva, dia, fecha, fechaHora, nombreCampo, numeroOrden, tamanoArchivo, valorCampo } from './formato.ts'
+import { cuantoLleva, dia, enSegundos, fecha, fechaHora, nombreCampo, numeroOrden, tamanoArchivo, valorCampo } from './formato.ts'
 
 describe('formatos (iguales a los del PDF)', () => {
   it('las fechas van en hora de Colombia (UTC−5), sin importar la zona del celular', () => {
@@ -17,6 +17,11 @@ describe('formatos (iguales a los del PDF)', () => {
     expect(cuantoLleva('2026-12-19T20:00:00Z', ahora)).toBe('Lleva 2 días')
     // El reloj del celular atrasado no da días negativos.
     expect(cuantoLleva('2026-12-23T20:00:00Z', ahora)).toBe('Ingresó hoy')
+  })
+
+  it('un segundo va en singular', () => {
+    expect(enSegundos(1)).toBe('1 segundo')
+    expect(enSegundos(37)).toBe('37 segundos')
   })
 
   it('el número de la orden lleva seis cifras', () => {

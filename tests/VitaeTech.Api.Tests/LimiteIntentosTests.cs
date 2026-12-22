@@ -197,7 +197,7 @@ public sealed class LimiteIntentosTests(ApiFixture api)
         Assert.StartsWith("application/problem+json", respuesta.TipoContenido, StringComparison.Ordinal);
         using var problema = JsonDocument.Parse(respuesta.Cuerpo);
         Assert.Equal("Demasiados intentos", problema.RootElement.GetProperty("title").GetString());
-        Assert.Contains($"Espera {segundos} segundos", problema.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Contains($"Espera {segundos} {(segundos == 1 ? "segundo" : "segundos")} y", problema.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     /// <summary>Los cupos por defecto de appsettings.json, escritos aquí para que la prueba diga qué espera.</summary>

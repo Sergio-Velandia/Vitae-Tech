@@ -9,6 +9,7 @@ import { TituloPagina } from '../componentes/Marcos.tsx'
 import { useSesion } from '../sesion/contexto.ts'
 import { codigoDeEquipo, destinoSeguro } from '../sesion/volver.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
+import { enSegundos } from '../utilidades/formato.ts'
 
 interface ErroresEntrar {
   correo?: string
@@ -29,7 +30,7 @@ function mensajeDeError(error: ErrorApi): string {
   if (error.status === 429) {
     const espera = error.reintentarEnSegundos
     return espera
-      ? `Demasiados intentos seguidos. Espera ${espera} segundos y vuelve a intentarlo.`
+      ? `Demasiados intentos seguidos. Espera ${enSegundos(espera)} y vuelve a intentarlo.`
       : 'Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.'
   }
   if (error.status === 401) return error.detalle ?? 'El correo o la contraseña no son correctos.'

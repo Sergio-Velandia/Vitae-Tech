@@ -59,6 +59,9 @@ export function cuantoLleva(desde: string, ahora = Date.now()): string {
   return dias === 1 ? 'Lleva 1 día' : `Lleva ${dias} días`
 }
 
+/** "1 segundo", "37 segundos" */
+export const enSegundos = (segundos: number) => (segundos === 1 ? '1 segundo' : `${segundos} segundos`)
+
 /** Un día sin hora ("2026-03-15"), como la fecha de compra. */
 export function dia(texto: string): string {
   const [anio, mes, diaDelMes] = texto.split('-').map(Number)

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { isRouteErrorResponse, useLocation, useRouteError } from 'react-router'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { BotonArranque, CursorArranque, EnlaceArranque, RecuadroArranque } from './RecuadroArranque.tsx'
+import { enSegundos } from '../utilidades/formato.ts'
 
 /** Las pantallas del sistema ocupan toda la vista, con el recuadro centrado y del alto de su contenido. */
 function PantallaSistema({ children }: { children: ReactNode }) {
@@ -56,7 +57,7 @@ export function PantallaSinConexion({ alReintentar }: { alReintentar: () => void
 export function TextoDeEspera({ segundos = 60 }: { segundos: number | undefined }) {
   return (
     <p>
-      Hubo demasiadas peticiones seguidas desde esta conexión. Vuelve a intentarlo en {segundos === 1 ? '1 segundo' : `${segundos} segundos`}.
+      Hubo demasiadas peticiones seguidas desde esta conexión. Vuelve a intentarlo en {enSegundos(segundos)}.
     </p>
   )
 }

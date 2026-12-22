@@ -88,7 +88,7 @@ public static class LimiteIntentos
             {
                 Status = StatusCodes.Status429TooManyRequests,
                 Title = titulo,
-                Detail = detalle?.Invoke(segundos) ?? $"Hiciste demasiados intentos seguidos. Espera {segundos} segundos y vuelve a intentarlo.",
+                Detail = detalle?.Invoke(segundos) ?? $"Hiciste demasiados intentos seguidos. Espera {segundos} {(segundos == 1 ? "segundo" : "segundos")} y vuelve a intentarlo.",
             },
         });
     }

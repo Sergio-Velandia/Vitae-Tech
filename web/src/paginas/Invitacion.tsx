@@ -8,6 +8,7 @@ import { CampoContrasena } from '../componentes/Campo.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { LONGITUD_MINIMA, tokenDelEnlace } from './invitacion.ts'
+import { enSegundos } from '../utilidades/formato.ts'
 
 
 function validar(contrasena: string): string | undefined {
@@ -111,7 +112,7 @@ function CrearContrasena({ token }: { token: string | null }) {
           setError(deContrasena)
           refContrasena.current?.focus()
         } else if (problema.status === 429) {
-          setError(`Demasiados intentos seguidos. Espera ${problema.reintentarEnSegundos ?? 60} segundos y vuelve a intentarlo.`)
+          setError(`Demasiados intentos seguidos. Espera ${enSegundos(problema.reintentarEnSegundos ?? 60)} y vuelve a intentarlo.`)
         } else {
           setError(problema.detalle ?? 'No se pudo guardar la contraseña. Vuelve a intentarlo.')
         }
