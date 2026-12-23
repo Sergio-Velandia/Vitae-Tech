@@ -928,4 +928,8 @@ El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pid
 - **VT323 en el nombre de la marca.** Cambia la regla que la dejaba solo para la voz del sistema. La fuente está dibujada en una
   cuadrícula de 40 × 80 milésimas, así que a 25 px cada píxel suyo cae en píxeles exactos de la pantalla.
 - **Pie con la versión.** Sale de `web/package.json`, para no escribirla en otro lugar. La barra gris es la del banner. Las
-  pantallas del sistema a página completa no lo llevan, como tampoco llevan encabezado (por confirmar).
+  pantallas del sistema a página completa no lo llevan, como tampoco llevan encabezado. Confirmado por el dueño el
+  2026-12-23.
+- **Pendiente para la Fase 5: el pie en el tema oscuro.** El gris claro (`#C0C0C0`) brilla demasiado sobre el fondo oscuro. Se
+  probará uno más oscuro que conserve el contraste AA. Con el texto en azul Vitae, el límite para 4,5:1 está cerca de `#9D9D9D`;
+  más oscuro pide un texto claro.

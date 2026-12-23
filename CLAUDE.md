@@ -232,7 +232,7 @@ dueño, en una rama nueva desde `main`. El pie de la app ya tiene lugar para el 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar
-  eventos.
+  eventos. En el tema oscuro, un gris menos brillante para el pie, con contraste AA.
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
