@@ -1,6 +1,7 @@
 // WCAG 2.1 AA de lo que se puede medir en un navegador, en los dos temas, a 375 y 1280 px. Son dos revisiones que se
 // complementan: las reglas A y AA de axe-core, y la propia, que mide lo que axe no: recorrido con teclado, foco visible,
 // áreas táctiles de 44 px, borde de los campos, desborde y movimiento reducido.
+import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import axe from 'axe-core'
 import { sesionDe } from './personas.js'
@@ -199,6 +200,11 @@ for (const quien of Object.keys(PAGINAS)) {
 
 test('en el celular, el panel dice en qué lista se está y sus botones ocupan todo el ancho', async ({ browser }) => {
   const { pagina } = await sesionDe(browser, 'tecnico', { viewport: { width: 375, height: 667 } })
+  // La lupa, en la fila del campo y con su nombre.
+  const campo = await pagina.getByLabel('Buscar equipo').boundingBox()
+  const lupa = await pagina.getByRole('button', { name: 'Buscar', exact: true }).boundingBox()
+  expect([lupa.y, lupa.height]).toEqual([campo.y, campo.height])
+
   const lista = pagina.getByRole('region', { name: /^Servicios en curso/ })
   const tarjeta = lista.getByRole('listitem').first()
   const boton = tarjeta.getByRole('link', { name: /^Registrar/ })
@@ -222,6 +228,24 @@ test('con la API caída, el recuadro del sistema cumple AA y tiene su letra', as
   await page.evaluate(() => document.fonts.ready)
   expect(await page.evaluate(() => document.fonts.check('24px VT323'))).toBe(true)
   expect(await revisarTodo(page)).toEqual([])
+})
+
+test('el pie está al final de la página, con la versión del proyecto, y la marca lleva la VT323', async ({ page }) => {
+  const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+  await page.setViewportSize({ width: 375, height: 1200 })
+  await page.goto('/entrar')
+  await esperarContenido(page)
+  const pie = page.getByRole('contentinfo')
+  await expect(pie).toHaveText(`Vitae Tech v${version}`)
+  const caja = await pie.boundingBox()
+  expect(caja.y + caja.height).toBe(1200)
+  for (const marca of [pie, page.getByRole('banner')]) {
+    const nombre = marca.getByText(/^Vitae Tech/).last()
+    await expect(nombre).toHaveCSS('font-family', /VT323/)
+    // A 25 px los píxeles de la letra caen en píxeles de la pantalla.
+    await expect(nombre).toHaveCSS('font-size', '25px')
+    expect((await nombre.boundingBox()).x % 1).toBe(0)
+  }
 })
 
 test('axe-core encuentra un error si lo hay', async ({ page }) => {

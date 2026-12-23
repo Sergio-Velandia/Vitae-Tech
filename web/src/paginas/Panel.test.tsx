@@ -39,6 +39,19 @@ describe('panel del técnico', () => {
     expect(api.contar('GET /api/equipos')).toBe(3)
   })
 
+  it('el relleno es de la acción de cada tarjeta: "Registrar equipo" va con borde, y en la lista de equipos es el principal', async () => {
+    comoAdmin()
+    const { usuario } = renderizarApp('/panel')
+    for (const accion of [/^Revisar registro/, /^Registrar tratamiento/]) {
+      expect((await screen.findByRole('link', { name: accion })).className).toContain('bg-acento')
+    }
+    expect(screen.getByRole('link', { name: 'Registrar equipo' }).className).not.toContain('bg-acento')
+
+    await usuario.click(screen.getByRole('link', { name: 'Equipos' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Equipos' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Registrar equipo' }).className).toContain('bg-acento')
+  })
+
   it('una lista que falla no se lleva a las otras', async () => {
     comoAdmin((p) => (p.parametros.get('atencion') === 'en_curso' ? json({ title: 'Error' }, 500) : listas(p)))
     renderizarApp('/panel')

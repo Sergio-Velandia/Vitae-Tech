@@ -25,7 +25,8 @@ export function PaginaPanel() {
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <TituloPagina>Panel</TituloPagina>
-        <EnlaceBoton a="/equipos/nuevo">
+        {/* Con borde: aquí el relleno es de la acción de cada tarjeta. En la lista de equipos sigue siendo el principal. */}
+        <EnlaceBoton a="/equipos/nuevo" variante="secundario">
           <Plus aria-hidden className="size-5" />
           Registrar equipo
         </EnlaceBoton>
@@ -88,7 +89,7 @@ interface PropsLista {
   vacia: string
   detalle: (equipo: Equipo) => ReactNode
   accion?: (equipo: Equipo) => { a: string; texto: string } | null
-  /** Espera una decisión del técnico: si tiene equipos, va en el color de acento. */
+  /** Espera una decisión del técnico: si tiene equipos, se destaca con el acento. */
   urgente?: boolean
 }
 
@@ -102,13 +103,13 @@ function ListaDelPanel({ titulo, icono: Icono, ruta, completa, vacia, detalle, a
     <section aria-labelledby={id} className="min-w-0">
       {/* En una sola columna el título se queda arriba mientras se recorre su lista: siempre se sabe en cuál se está. */}
       <div
-        className={`flex min-h-12 items-center gap-2.5 rounded-md px-3 py-2 max-lg:sticky max-lg:top-2 max-lg:z-10 ${resaltada ? 'bg-acento text-sobre-acento' : 'border border-borde bg-fondo'}`}
+        className={`flex min-h-12 items-center gap-2.5 bg-fondo py-2 pl-3 max-lg:sticky max-lg:top-0 max-lg:z-10 ${resaltada ? 'border-l-6 border-acento' : 'border-l-2 border-borde'}`}
       >
-        <Icono aria-hidden className="size-5 shrink-0" />
-        <h2 id={id} className="flex flex-1 items-center justify-between gap-2 leading-tight font-semibold sm:text-lg">
+        <Icono aria-hidden className={`shrink-0 ${resaltada ? 'size-6 text-acento' : 'size-5 text-secundario'}`} />
+        <h2 id={id} className={`flex flex-1 items-center justify-between gap-2 leading-tight font-semibold ${resaltada ? 'text-xl' : 'sm:text-lg'}`}>
           {titulo}{' '}
           {total > 0 && (
-            <span className={`min-w-7 rounded-md px-1.5 py-0.5 text-center text-base ${resaltada ? 'bg-sobre-acento text-acento' : 'bg-texto text-fondo'}`}>{total}</span>
+            <span className={`min-w-7 rounded-md px-1.5 py-0.5 text-center text-base ${resaltada ? 'bg-acento text-sobre-acento' : 'border border-borde'}`}>{total}</span>
           )}
         </h2>
       </div>
@@ -120,7 +121,7 @@ function ListaDelPanel({ titulo, icono: Icono, ruta, completa, vacia, detalle, a
           <>
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
               {consulta.datos.elementos.map((equipo) => (
-                <TarjetaDelPanel key={equipo.id} equipo={equipo} detalle={detalle(equipo)} accion={accion?.(equipo) ?? null} principal={urgente} />
+                <TarjetaDelPanel key={equipo.id} equipo={equipo} detalle={detalle(equipo)} accion={accion?.(equipo) ?? null} />
               ))}
             </ul>
             {total > consulta.datos.elementos.length && (
@@ -140,11 +141,10 @@ interface PropsTarjeta {
   equipo: Equipo
   detalle: ReactNode
   accion: { a: string; texto: string } | null
-  principal: boolean
 }
 
 /** El nombre abre la ficha desde cualquier punto de la tarjeta; el botón, encima, lleva a lo que sigue. */
-function TarjetaDelPanel({ equipo, detalle, accion, principal }: PropsTarjeta) {
+function TarjetaDelPanel({ equipo, detalle, accion }: PropsTarjeta) {
   return (
     <li className={`relative flex flex-col items-start p-4 hover:border-texto ${TARJETA}`}>
       <Placa>{equipo.codigoQr}</Placa>
@@ -159,7 +159,7 @@ function TarjetaDelPanel({ equipo, detalle, accion, principal }: PropsTarjeta) {
       <p className="text-sm text-secundario">{equipo.empresaNombre}</p>
       <div className="mt-1 w-full text-sm">{detalle}</div>
       {accion && (
-        <EnlaceBoton variante={principal ? 'principal' : 'secundario'} a={accion.a} className="relative mt-3 w-full scroll-mt-20 sm:w-auto">
+        <EnlaceBoton a={accion.a} className="relative mt-3 w-full scroll-mt-20 sm:w-auto">
           <span>
             {accion.texto} <span className="sr-only">de {equipo.codigoQr}</span>
           </span>

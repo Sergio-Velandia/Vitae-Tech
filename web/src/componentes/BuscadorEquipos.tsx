@@ -19,8 +19,8 @@ export function BuscadorEquipos({ inicial = '', alBuscar }: { inicial?: string; 
 
   return (
     <search className="mt-6 block max-w-xl">
-      <form onSubmit={buscar} className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1 basis-60">
+      <form onSubmit={buscar} className="flex items-end gap-2 sm:gap-3">
+        <div className="min-w-0 flex-1">
           <Campo
             id="buscar"
             etiqueta={esAdmin ? 'Buscar equipo' : 'Buscar por código'}
@@ -38,9 +38,10 @@ export function BuscadorEquipos({ inicial = '', alBuscar }: { inicial?: string; 
             placeholder={esAdmin ? undefined : 'VT-TREB0001'}
           />
         </div>
-        <Boton type="submit" variante="secundario">
-          <Search aria-hidden className="size-5" />
-          Buscar
+        {/* En el celular queda solo la lupa; el texto sigue siendo su nombre para los lectores de pantalla. */}
+        <Boton type="submit" variante="secundario" className="shrink-0 max-sm:w-12 max-sm:px-0">
+          <Search aria-hidden className="size-5 shrink-0" />
+          <span className="max-sm:sr-only">Buscar</span>
         </Boton>
       </form>
     </search>
