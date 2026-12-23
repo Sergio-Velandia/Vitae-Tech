@@ -255,6 +255,7 @@ Playwright con axe-core, y lint con oxlint. Fuentes autoalojadas: Instrument San
 ## Documentación
 
 - [Decisiones del proyecto](docs/decisiones.md): qué se decidió, cuándo y por qué.
+- [Guía de estudio](docs/guia-de-estudio.md): cómo funciona por dentro, tema por tema, con preguntas de entrevista.
 - [Trazabilidad](docs/trazabilidad.md): dónde se cumple cada requisito y qué prueba lo demuestra.
 - [Repaso de la Fase 4](docs/repaso-fase-4.md): qué funciona, qué falla y qué se propone.
 - [Si el técnico olvida su contraseña](docs/recuperar-el-acceso-del-tecnico.md): cómo generar su enlace desde la base.

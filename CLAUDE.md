@@ -74,6 +74,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
 | `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
+| `docs/guia-de-estudio.md` | — | Guía para explicar el proyecto (entrevista y sustentación): si cambia algo que describe, se actualiza |
 | `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
@@ -211,7 +212,7 @@ release esperan el OK del dueño.** `main` sigue en `v0.3.0`.
 El dueño leyó [docs/repaso-fase-4.md](docs/repaso-fase-4.md) y pidió los hallazgos 1 a 12, 14 a 20 y 22, y "Qué quitaría":
 **hecho el 2026-12-21**. También los tres bocetos (recorrido, placa y línea de vida) y las mejoras del PDF del historial. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
 
-**Siguiente:** el OK del dueño para publicar `0.4.0`.
+**Siguiente:** la prueba del dueño desde su celular y, después, su OK para publicar `0.4.0`.
 
 Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
 completo): `web/e2e/servicio-completo.e2e.js`.

@@ -80,6 +80,9 @@ Sirve `https://IP:5173` en todas las interfaces de red del computador y reenvía
 `http://localhost:8080`. Así el celular habla con un solo origen y la cookie de la sesión viaja por https. Si falta
 el certificado, Vite se detiene y dice cómo crearlo.
 
+En Windows, si PowerShell responde que la ejecución de scripts está deshabilitada, usa `npm.cmd` en lugar de `npm`
+(`npm.cmd run dev:red`): evita el script que la directiva bloquea, sin cambiar la configuración del equipo.
+
 ## 4. Dejar pasar las conexiones en el firewall
 
 En Windows, la red Wi-Fi debe estar como **privada** (Configuración, Red e Internet, Wi-Fi, la red, Tipo de perfil de
@@ -147,8 +150,8 @@ Con `APP_URL_FRONTEND` en la IP de la red, el QR de cada etiqueta lleva a `https
    (en el seed, el admin o la clienta con dos empresas). La etiqueta de activo aparece en la ficha.
 2. Cierra la sesión en el celular si la tenías abierta y escanea el QR de la pantalla con la cámara.
 3. El celular abre la ficha y pide iniciar sesión con el texto "Inicia sesión para ver el equipo VT-TREB0001".
-4. Al entrar vuelves a la ficha: etiqueta, datos, foto si tiene y la línea de vida. Solo el servicio en curso muestra
-   sus etapas.
+4. Al entrar vuelves a la ficha: etiqueta, datos, foto si tiene y la línea de vida. Solo el servicio en curso empieza
+   abierto, con sus etapas.
 5. Pulsa "Descargar historial en PDF": se descarga `historial-VT-TREB0001.pdf`, sin la parte interna (notas, precio
    ni minutos) ni "asignado a".
 6. Con un usuario que no ve ese equipo (en el seed, el cliente de una sola empresa) la ficha dice "Equipo no

@@ -65,6 +65,7 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
 - `docs/trazabilidad.md`: dónde se cumple cada requisito y qué prueba lo demuestra.
 - `docs/recuperar-el-acceso-del-tecnico.md`: cómo recupera su acceso el técnico mientras la app no envía correos.
 - Datos de ejemplo con la foto del equipo y dos evidencias, dibujadas al sembrar la base.
+- Guía de estudio (`docs/guia-de-estudio.md`): diez temas del proyecto, con sus archivos y preguntas de entrevista.
 
 ### Cambiado
 
