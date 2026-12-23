@@ -2,6 +2,7 @@
 // tachado y subrayado se ven en los dos temas, y los lectores de pantalla oyen "quitado" y "agregado".
 import { Fragment } from 'react'
 import { comparar, type Tramo } from '../utilidades/diferencias.ts'
+import { TARJETA } from './tarjeta.ts'
 
 function Tramos({ tramos }: { tramos: Tramo[] }) {
   return tramos.map((tramo, i) => {
@@ -32,7 +33,7 @@ function Tramos({ tramos }: { tramos: Tramo[] }) {
 /** Un campo corregido dentro de un <dl>: su nombre, lo que había y lo que quedó. */
 export function CampoComparado({ nombre, antes, ahora }: { nombre: string; antes: string; ahora: string }) {
   return (
-    <div className="rounded-md border border-borde/50 p-3">
+    <div className={`p-3 ${TARJETA}`}>
       <dt className="font-semibold">{nombre}</dt>
       <TextoComparado antes={antes} ahora={ahora} />
     </div>

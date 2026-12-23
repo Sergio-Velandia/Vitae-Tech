@@ -25,15 +25,15 @@ describe('panel del técnico', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Panel' })).toBeTruthy()
     expect(direccion()).toBe('/panel')
 
-    const revisar = within(await screen.findByRole('region', { name: 'Por revisar (1)' }))
-    expect(revisar.getByRole('link', { name: /VT-PEND0001/ }).getAttribute('href')).toBe('/equipos/VT-PEND0001')
-    const curso = within(await screen.findByRole('region', { name: 'Servicios en curso (1)' }))
+    const revisar = within(await screen.findByRole('region', { name: 'Por revisar 1' }))
+    expect(revisar.getByRole('link', { name: 'Revisar registro de VT-PEND0001' }).getAttribute('href')).toBe('/equipos/VT-PEND0001')
+    const curso = within(await screen.findByRole('region', { name: 'Servicios en curso 1' }))
     expect(curso.getByText('Etapa 2 de 4, Diagnóstico.')).toBeTruthy()
     expect(curso.getByText(/^(Lleva \d+ días?|Ingresó hoy)\.$/)).toBeTruthy()
     expect(curso.getByRole('link', { name: 'Registrar tratamiento de VT-CURS0001' }).getAttribute('href')).toBe(
       '/equipos/VT-CURS0001/servicio/etapa',
     )
-    const sinServicio = within(await screen.findByRole('region', { name: 'Más de seis meses sin servicio (8)' }))
+    const sinServicio = within(await screen.findByRole('region', { name: 'Más de seis meses sin servicio 8' }))
     expect(sinServicio.getByText('Último servicio: entregado el 2 de marzo de 2026.')).toBeTruthy()
     expect(sinServicio.getByRole('link', { name: /Ver los 8/ }).getAttribute('href')).toBe('/equipos?atencion=sin_servicio')
     expect(api.contar('GET /api/equipos')).toBe(3)
@@ -43,7 +43,7 @@ describe('panel del técnico', () => {
     comoAdmin((p) => (p.parametros.get('atencion') === 'en_curso' ? json({ title: 'Error' }, 500) : listas(p)))
     renderizarApp('/panel')
 
-    expect(await screen.findByRole('link', { name: /VT-PEND0001/ })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Revisar registro de VT-PEND0001' })).toBeTruthy()
     expect(await screen.findByRole('link', { name: /VT-OLVI0001/ })).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Servicios en curso' })).getByRole('button', { name: 'Volver a intentar' })).toBeTruthy()
   })

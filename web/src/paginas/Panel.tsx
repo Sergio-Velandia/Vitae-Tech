@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { CalendarClock, Clock, Plus, Wrench, type LucideIcon } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { rutaFicha, rutaLista } from '../api/equipos.ts'
@@ -7,7 +7,9 @@ import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import { BuscadorEquipos } from '../componentes/BuscadorEquipos.tsx'
 import { EnlaceBoton } from '../componentes/Boton.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
+import { Placa } from '../componentes/Placa.tsx'
 import { RecorridoServicio } from '../componentes/RecorridoServicio.tsx'
+import { TARJETA } from '../componentes/tarjeta.ts'
 import { cuantoLleva, fecha, SIGUIENTE_ETAPA, textoUltimoServicio } from '../utilidades/formato.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
@@ -31,16 +33,21 @@ export function PaginaPanel() {
       <BuscadorEquipos
         alBuscar={(texto) => navegar(texto ? `/equipos?${new URLSearchParams({ buscar: texto }).toString()}` : '/equipos')}
       />
-      <div className="mt-10 grid items-start gap-x-8 gap-y-12 lg:grid-cols-3">
+      <div className="mt-10 grid items-start gap-x-8 gap-y-10 lg:grid-cols-3">
         <ListaDelPanel
           titulo="Por revisar"
+          icono={Clock}
+          urgente
           ruta={rutaLista({ estado: 'pendiente', tamano: EN_PANEL })}
           completa="/revision"
           vacia="Ningún registro de cliente espera tu revisión."
           detalle={(equipo) => `Lo registraron el ${fecha(equipo.registradoEn)}.`}
+          // La ficha de un pendiente empieza por confirmarlo o rechazarlo.
+          accion={(equipo) => ({ a: rutaFicha(equipo), texto: 'Revisar registro' })}
         />
         <ListaDelPanel
           titulo="Servicios en curso"
+          icono={Wrench}
           ruta={rutaLista({ atencion: 'en_curso', tamano: EN_PANEL })}
           completa="/equipos?atencion=en_curso"
           vacia="No hay servicios abiertos."
@@ -52,6 +59,7 @@ export function PaginaPanel() {
         />
         <ListaDelPanel
           titulo="Más de seis meses sin servicio"
+          icono={CalendarClock}
           ruta={rutaLista({ atencion: 'sin_servicio', tamano: EN_PANEL })}
           completa="/equipos?atencion=sin_servicio"
           vacia="Todos los equipos activos tuvieron servicio o se registraron en los últimos seis meses."
@@ -74,58 +82,50 @@ function detalleEnCurso({ ultimoServicio }: Equipo) {
 
 interface PropsLista {
   titulo: string
+  icono: LucideIcon
   ruta: string
   completa: string
   vacia: string
   detalle: (equipo: Equipo) => ReactNode
   accion?: (equipo: Equipo) => { a: string; texto: string } | null
+  /** Espera una decisión del técnico: si tiene equipos, va en el color de acento. */
+  urgente?: boolean
 }
 
 /** Cada lista carga y falla por su cuenta: si una no responde, las otras dos siguen sirviendo. */
-function ListaDelPanel({ titulo, ruta, completa, vacia, detalle, accion }: PropsLista) {
+function ListaDelPanel({ titulo, icono: Icono, ruta, completa, vacia, detalle, accion, urgente = false }: PropsLista) {
   const id = useId()
   const [consulta, reintentar] = useConsulta<ListaPaginada<Equipo>>(ruta)
+  const total = consulta.estado === 'lista' ? consulta.datos.total : 0
+  const resaltada = urgente && total > 0
   return (
     <section aria-labelledby={id} className="min-w-0">
-      <h2 id={id} className="text-xl font-semibold">
-        {titulo}
-        {consulta.estado === 'lista' && consulta.datos.total > 0 && ` (${consulta.datos.total})`}
-      </h2>
+      {/* En una sola columna el título se queda arriba mientras se recorre su lista: siempre se sabe en cuál se está. */}
+      <div
+        className={`flex min-h-12 items-center gap-2.5 rounded-md px-3 py-2 max-lg:sticky max-lg:top-2 max-lg:z-10 ${resaltada ? 'bg-acento text-sobre-acento' : 'border border-borde bg-fondo'}`}
+      >
+        <Icono aria-hidden className="size-5 shrink-0" />
+        <h2 id={id} className="flex flex-1 items-center justify-between gap-2 leading-tight font-semibold sm:text-lg">
+          {titulo}{' '}
+          {total > 0 && (
+            <span className={`min-w-7 rounded-md px-1.5 py-0.5 text-center text-base ${resaltada ? 'bg-sobre-acento text-acento' : 'bg-texto text-fondo'}`}>{total}</span>
+          )}
+        </h2>
+      </div>
       <div className="mt-3">
         {consulta.estado === 'cargando' && <CargaEnPagina texto={titulo} />}
         {consulta.estado === 'error' && <ErrorEnPagina error={consulta.error} alReintentar={reintentar} />}
-        {consulta.estado === 'lista' && consulta.datos.total === 0 && <p className="text-secundario">{vacia}</p>}
-        {consulta.estado === 'lista' && consulta.datos.total > 0 && (
+        {consulta.estado === 'lista' && total === 0 && <p className="px-3 text-secundario">{vacia}</p>}
+        {consulta.estado === 'lista' && total > 0 && (
           <>
-            <ul className="border-t border-borde/50">
-              {consulta.datos.elementos.map((equipo) => {
-                const siguiente = accion?.(equipo)
-                return (
-                  <li key={equipo.id} className="border-b border-borde/50 py-3">
-                    <Link to={rutaFicha(equipo)} className="flex min-h-11 flex-wrap items-center gap-x-2 underline-offset-4 hover:underline">
-                      <span className="font-semibold break-words">
-                        {equipo.marca} {equipo.modelo}
-                      </span>
-                      <span className="font-mono text-sm whitespace-nowrap" translate="no">
-                        {equipo.codigoQr}
-                      </span>
-                    </Link>
-                    <p className="text-sm text-secundario">{equipo.empresaNombre}</p>
-                    <div className="text-sm">{detalle(equipo)}</div>
-                    {siguiente && (
-                      <EnlaceBoton variante="secundario" a={siguiente.a} className="mt-2">
-                        <span>
-                          {siguiente.texto} <span className="sr-only">de {equipo.codigoQr}</span>
-                        </span>
-                      </EnlaceBoton>
-                    )}
-                  </li>
-                )
-              })}
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+              {consulta.datos.elementos.map((equipo) => (
+                <TarjetaDelPanel key={equipo.id} equipo={equipo} detalle={detalle(equipo)} accion={accion?.(equipo) ?? null} principal={urgente} />
+              ))}
             </ul>
-            {consulta.datos.total > consulta.datos.elementos.length && (
-              <Link to={completa} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
-                Ver los {consulta.datos.total}
+            {total > consulta.datos.elementos.length && (
+              <Link to={completa} className="mt-2 inline-flex min-h-11 items-center px-3 font-semibold underline underline-offset-4">
+                Ver los {total}
                 <span className="sr-only">: {titulo}</span>
               </Link>
             )}
@@ -133,5 +133,38 @@ function ListaDelPanel({ titulo, ruta, completa, vacia, detalle, accion }: Props
         )}
       </div>
     </section>
+  )
+}
+
+interface PropsTarjeta {
+  equipo: Equipo
+  detalle: ReactNode
+  accion: { a: string; texto: string } | null
+  principal: boolean
+}
+
+/** El nombre abre la ficha desde cualquier punto de la tarjeta; el botón, encima, lleva a lo que sigue. */
+function TarjetaDelPanel({ equipo, detalle, accion, principal }: PropsTarjeta) {
+  return (
+    <li className={`relative flex flex-col items-start p-4 hover:border-texto ${TARJETA}`}>
+      <Placa>{equipo.codigoQr}</Placa>
+      <Link
+        to={rutaFicha(equipo)}
+        className="mt-1 flex min-h-11 w-full scroll-mt-20 items-center text-lg leading-tight font-semibold break-words after:absolute after:inset-0"
+      >
+        <span className="min-w-0">
+          {equipo.marca} {equipo.modelo} <span className="sr-only">, {equipo.codigoQr}</span>
+        </span>
+      </Link>
+      <p className="text-sm text-secundario">{equipo.empresaNombre}</p>
+      <div className="mt-1 w-full text-sm">{detalle}</div>
+      {accion && (
+        <EnlaceBoton variante={principal ? 'principal' : 'secundario'} a={accion.a} className="relative mt-3 w-full scroll-mt-20 sm:w-auto">
+          <span>
+            {accion.texto} <span className="sr-only">de {equipo.codigoQr}</span>
+          </span>
+        </EnlaceBoton>
+      )}
+    </li>
   )
 }

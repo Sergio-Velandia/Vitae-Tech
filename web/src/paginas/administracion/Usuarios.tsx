@@ -24,6 +24,7 @@ import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo, CLASES_INPUT } from '../../componentes/Campo.tsx'
 import { Seleccion } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
+import { TARJETA } from '../../componentes/tarjeta.ts'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { fechaHora } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
@@ -107,7 +108,7 @@ function ListaUsuarios({ lista, empresas }: { lista: ListaPaginada<UsuarioAdmini
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {lista.elementos.map((usuario) => (
           <li key={usuario.id}>
-            <Link to={rutaDe(usuario)} className="flex h-full flex-col gap-1 rounded-md border border-borde/50 bg-panel p-4 hover:border-texto">
+            <Link to={rutaDe(usuario)} className={`flex h-full flex-col gap-1 p-4 hover:border-texto ${TARJETA}`}>
               <span className="text-lg font-semibold">{usuario.nombre}</span>
               <span className="text-sm break-all text-secundario">{usuario.correo}</span>
               <span className="text-sm text-secundario">
@@ -158,7 +159,7 @@ function Casillas({ empresas, elegidas, alCambiar }: { empresas: Empresa[]; eleg
       ) : (
         <div className="mt-2 grid gap-2">
           {empresas.map((empresa) => (
-            <label key={empresa.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde/60 px-3 has-checked:border-acento">
+            <label key={empresa.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-panel px-3 has-checked:border-acento">
               <input
                 type="checkbox"
                 className="size-5 accent-acento"

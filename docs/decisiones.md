@@ -898,7 +898,7 @@ El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pid
 - **"Lleva N días" solo para el técnico.** Son días del calendario de Colombia. Al cliente le sonaría a demora.
 - **Placa plateada en las listas.** La plata deja de ser exclusiva de la etiqueta de activo, pero solo en el código VT de las
   tarjetas. Una prueba falla si aparece en otra parte o si responde al cursor. En el panel el código sigue en texto, como en
-  el boceto.
+  el boceto (reemplazado el 2026-12-23: también lleva la placa).
 - **Línea de vida.** El mes se escribe solo cuando cambia, con más espacio encima, y un año nuevo lleva además una línea. Los
   lectores de pantalla reciben siempre la fecha completa, y al abrir el detalle también se ve. En el celular, el detalle usa
   todo el ancho.
@@ -911,3 +911,12 @@ El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pid
 
 - **Criterio de salida 2 cumplido.** El dueño hizo en su celular un servicio completo con foto, revisó la vista de Laura, el
   PDF y el QR, y comprobó con Andrés que no se ven equipos de otra empresa. No encontró errores.
+- **Panel en tarjetas.** Se leía como un documento, sobre todo en claro. Cada equipo va en su tarjeta y con la placa del código,
+  lo que reemplaza la decisión del 2026-12-21 de dejarlo en texto en el panel. Las tres secciones empiezan con una franja con
+  su nombre y la cantidad, que en el celular se queda arriba al bajar.
+- **"Por revisar" en el acento.** Es la única sección que espera una decisión del técnico. Si no hay equipos, la franja es
+  como las otras dos. Cada tarjeta trae "Revisar registro", que abre la ficha: ahí se confirma o se rechaza viendo los datos.
+- **"Más de seis meses sin servicio" no lleva botón** (por confirmar). La tarjeta completa abre la ficha, y abrir un servicio
+  no es lo que siempre toca.
+- **Mismo arreglo en otras pantallas.** En la ficha: datos del equipo, ficha técnica, línea de vida y parte interna. En
+  administración: el detalle de empresas y usuarios. Las listas y los formularios ya contrastaban.

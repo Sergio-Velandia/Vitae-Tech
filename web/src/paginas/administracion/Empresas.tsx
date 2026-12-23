@@ -13,6 +13,7 @@ import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
 import { Opciones } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
+import { TARJETA } from '../../componentes/tarjeta.ts'
 import { NOMBRE_TIPO_EMPRESA } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
@@ -62,7 +63,7 @@ function ListaEmpresas({ lista }: { lista: ListaPaginada<Empresa> }) {
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {lista.elementos.map((empresa) => (
           <li key={empresa.id}>
-            <Link to={rutaDe(empresa)} className="flex h-full flex-col gap-1 rounded-md border border-borde/50 bg-panel p-4 hover:border-texto">
+            <Link to={rutaDe(empresa)} className={`flex h-full flex-col gap-1 p-4 hover:border-texto ${TARJETA}`}>
               <span className="text-lg font-semibold">{empresa.nombre}</span>
               <span className="text-sm text-secundario">
                 {NOMBRE_TIPO_EMPRESA[empresa.tipo]}. {empresa.activa ? 'Activa' : 'Inactiva: sus clientes no ven sus equipos'}.

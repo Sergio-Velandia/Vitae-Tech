@@ -120,7 +120,7 @@ export function Opciones(
         {opciones.map((opcion) => (
           <label
             key={opcion.valor}
-            className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border px-4 has-checked:border-acento has-checked:ring-1 has-checked:ring-acento has-checked:ring-inset ${error ? 'border-texto' : 'border-borde'}`}
+            className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-md border bg-panel px-4 has-checked:border-acento has-checked:ring-1 has-checked:ring-acento has-checked:ring-inset ${error ? 'border-texto' : 'border-borde'}`}
           >
             <input
               type="radio"

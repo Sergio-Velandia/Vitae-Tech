@@ -3,6 +3,8 @@ import { Archive, Ban, CircleCheck, Clock, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { rutaFicha } from '../api/equipos.ts'
 import type { Equipo, EstadoEquipo } from '../api/tipos.ts'
+import { Placa } from './Placa.tsx'
+import { TARJETA } from './tarjeta.ts'
 import { NOMBRE_ESTADO, NOMBRE_TIPO_EQUIPO, textoUltimoServicio } from '../utilidades/formato.ts'
 
 /** El borde distingue los estados además del icono y el texto: el color nunca es la única señal. */
@@ -27,13 +29,10 @@ export function TarjetaEquipo({ equipo, conEmpresa }: { equipo: Equipo; conEmpre
   return (
     <Link
       to={rutaFicha(equipo)}
-      className="flex h-full flex-col gap-1 rounded-md border border-borde/50 bg-panel p-4 hover:border-texto"
+      className={`flex h-full flex-col gap-1 p-4 hover:border-texto ${TARJETA}`}
     >
       <span className="flex flex-wrap items-center justify-between gap-2">
-        {/* La placa de la etiqueta pegada en el equipo. Solo en las listas: en la ficha ya está la etiqueta completa. */}
-        <span className="placa font-mono text-sm" translate="no">
-          {equipo.codigoQr}
-        </span>
+        <Placa>{equipo.codigoQr}</Placa>
         <EtiquetaEstado estado={equipo.estado} />
       </span>
       <span className="text-lg font-semibold break-words">

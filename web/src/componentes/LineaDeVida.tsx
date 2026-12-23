@@ -36,6 +36,7 @@ import {
 } from '../utilidades/formato.ts'
 import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
 import { useArchivo } from '../utilidades/useArchivo.ts'
+import { TARJETA } from './tarjeta.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useUsuario } from '../sesion/contexto.ts'
 import { AccionesDeServicio } from './AccionesDeServicio.tsx'
@@ -136,7 +137,7 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
       <p className="text-secundario">
         {primera.total === 1 ? '1 evento.' : `${primera.total} eventos, del más reciente al más antiguo.`}
       </p>
-      <ol className="mt-6 max-w-3xl">
+      <ol className={`mt-4 max-w-3xl px-2.5 pt-4 sm:px-5 sm:pt-5 ${TARJETA}`}>
         {eventos.map((evento, i) => (
           <ElementoLinea key={evento.id} evento={evento} anterior={eventos[i - 1]} ultimo={i === eventos.length - 1} porId={porId} />
         ))}
@@ -265,7 +266,7 @@ function ElementoLinea({ evento, anterior, ultimo, porId }: PropsElemento) {
         >
           <Icono className="size-5" />
         </span>
-        <div className="relative min-h-11 pr-8">
+        <div className="relative min-h-11 pr-6 sm:pr-8">
           <h3 id={`evento-${evento.id}`} className="leading-tight font-semibold">
             {/* El botón ocupa toda la línea, con el resumen incluido. */}
             <button

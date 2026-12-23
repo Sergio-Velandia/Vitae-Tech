@@ -30,6 +30,7 @@ import {
 } from '../utilidades/formato.ts'
 import { guardarArchivo } from '../utilidades/guardarArchivo.ts'
 import { useArchivo } from '../utilidades/useArchivo.ts'
+import { TARJETA } from '../componentes/tarjeta.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { BAJA_CON_SERVICIO } from './acciones/AccionesDeUnTexto.tsx'
@@ -121,7 +122,7 @@ function Ficha({ equipo }: { equipo: Equipo }) {
               </EnlaceBoton>
             </div>
           )}
-          <Seccion titulo="Datos del equipo">
+          <Seccion titulo="Datos del equipo" enTarjeta>
             <Datos>
               <Dato nombre="Tipo">{NOMBRE_TIPO_EQUIPO[equipo.tipo]}</Dato>
               <Dato nombre="Marca">{equipo.marca}</Dato>
@@ -136,7 +137,7 @@ function Ficha({ equipo }: { equipo: Equipo }) {
               <Dato nombre="Registrado el">{fecha(equipo.registradoEn)}</Dato>
             </Datos>
           </Seccion>
-          <Seccion titulo="Ficha técnica">
+          <Seccion titulo="Ficha técnica" enTarjeta>
             {equipo.ficha ? (
               <DatosFicha ficha={equipo.ficha} />
             ) : (
@@ -273,7 +274,7 @@ function QueLePasa({ equipo }: { equipo: Equipo }) {
 
 function Acciones({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-labelledby="acciones" className="mt-6 max-w-2xl rounded-md border border-borde/50 bg-panel p-4">
+    <section aria-labelledby="acciones" className={`mt-6 max-w-2xl p-4 ${TARJETA}`}>
       <h2 id="acciones" className="text-lg font-semibold">
         {titulo}
       </h2>
@@ -317,9 +318,10 @@ function BotonPdf({ equipo, principal }: { equipo: Equipo; principal: boolean })
   )
 }
 
-function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+/** La etiqueta y la foto ya tienen su propia superficie; los datos van en una tarjeta. */
+function Seccion({ titulo, enTarjeta = false, children }: { titulo: string; enTarjeta?: boolean; children: ReactNode }) {
   return (
-    <section aria-label={titulo}>
+    <section aria-label={titulo} className={enTarjeta ? `p-4 sm:p-5 ${TARJETA}` : undefined}>
       <h2 className="text-xl font-semibold">{titulo}</h2>
       <div className="mt-3">{children}</div>
     </section>

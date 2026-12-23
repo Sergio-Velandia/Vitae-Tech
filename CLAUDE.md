@@ -141,10 +141,10 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 | **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
 | **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
 | **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
-| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial, y la placa plateada del código VT en las tarjetas de las listas. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
+| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial, y la placa plateada del código VT en las tarjetas de equipos. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 
 - A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
-  su único elemento visual es la etiqueta de activo y su placa: el código VT en las tarjetas de las listas (`.placa`), que no
+  su único elemento visual es la etiqueta de activo y su placa: el código VT en las tarjetas de equipos, en las listas y en el panel (`Placa.tsx`), que no
   responde al cursor ni parece un botón. En ninguna otra pantalla.
 - **Dos niveles que no se mezclan.** La *línea de vida del equipo* lista todos sus eventos en el tiempo, como en el
   ER: alta (registro del equipo), servicios, cambios de componente, traslados, correcciones y baja. Las *etapas de un
@@ -174,7 +174,7 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
 | Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
-| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo y la placa de las listas | Texto 7,91:1 en la zona más oscura |
+| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo y la placa de las tarjetas de equipos | Texto 7,91:1 en la zona más oscura |
 
 - El rojo no se usa para errores ni alertas. Los errores de validación van con icono, texto y borde en los colores de
   la base, ligados al campo con `aria-describedby` y anunciados con `aria-live`; los del sistema, en el recuadro de C.
@@ -194,6 +194,11 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ### Reglas generales
 
+- **Tarjetas:** cada bloque de contenido va en una tarjeta con fondo de panel sobre la página, siempre con `TARJETA`
+  (`web/src/componentes/tarjeta.ts`). Un recuadro solo con borde se lee como un documento, sobre todo en el tema claro.
+- **Panel:** cada sección empieza con una franja (icono, nombre y cuántos hay) que en el celular se queda arriba al bajar. Solo
+  "Por revisar", que pide una acción, va rellena con el acento, y solo si tiene equipos. En el celular, el botón de cada
+  tarjeta ocupa todo el ancho.
 - **Paleta y temas:** tema oscuro por defecto, tema claro disponible; ambos verificados.
 - **Animaciones:** solo `transform` y `opacity`, nunca `transition: all`, un único momento protagonista por pantalla,
   `prefers-reduced-motion` respetado animación por animación.

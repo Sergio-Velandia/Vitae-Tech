@@ -197,6 +197,20 @@ for (const quien of Object.keys(PAGINAS)) {
   })
 }
 
+test('en el celular, el panel dice en qué lista se está y sus botones ocupan todo el ancho', async ({ browser }) => {
+  const { pagina } = await sesionDe(browser, 'tecnico', { viewport: { width: 375, height: 667 } })
+  const lista = pagina.getByRole('region', { name: /^Servicios en curso/ })
+  const tarjeta = lista.getByRole('listitem').first()
+  const boton = tarjeta.getByRole('link', { name: /^Registrar/ })
+  const [ancho, disponible] = [(await boton.boundingBox()).width, (await tarjeta.boundingBox()).width]
+  // Lo que falta son los 16 px de margen y el borde de la tarjeta a cada lado.
+  expect(disponible - ancho).toBeLessThanOrEqual(34)
+
+  // Con el botón al final de la pantalla, el título de la lista sigue a la vista.
+  await boton.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - 200))
+  await expect(lista.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 })
+})
+
 test('iniciar sesión, la invitación y la página que no existe cumplen AA', async ({ page }) => {
   expect(await revisarPaginas(page, ['/entrar', '/invitacion', '/no-existe'])).toEqual([])
 })

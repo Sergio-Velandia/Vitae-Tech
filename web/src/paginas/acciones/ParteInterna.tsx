@@ -7,6 +7,7 @@ import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
 import { AreaTexto } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
+import { TARJETA } from '../../componentes/tarjeta.ts'
 import { duracion, fechaHora, leerPesos, pesos } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
@@ -130,7 +131,7 @@ function Versiones({ versiones }: { versiones: ParteInterna[] }) {
       </h2>
       <ol className="mt-3 grid gap-3">
         {[...versiones].reverse().map((version) => (
-          <li key={version.id} className="rounded-md border border-borde/50 p-4">
+          <li key={version.id} className={`p-4 ${TARJETA}`}>
             <p className="text-sm text-secundario">
               Versión {version.version}, del <time dateTime={version.fecha}>{fechaHora(version.fecha)}</time>.
             </p>

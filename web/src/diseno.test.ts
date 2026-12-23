@@ -33,10 +33,17 @@ describe('reglas de diseño', () => {
     expect(buscar(/\b(?:font-arranque|bg-bios|text-bios|border-bios|outline-bios)/, fueraDeArranque)).toEqual([])
   })
 
-  it('la placa plateada (capa A) solo va en las tarjetas de las listas', () => {
-    expect(buscar(/className=[^>]*\bplaca\b/, (ruta) => ruta !== './componentes/TarjetaEquipo.tsx')).toEqual([])
-    expect(buscar(/className="placa /)).toHaveLength(1)
+  it('la placa plateada (capa A) solo va en las tarjetas de equipos', () => {
+    expect(buscar(/className=.*\bplaca\b/).map((donde) => donde.split(':')[0])).toEqual(['./componentes/Placa.tsx'])
+    expect(buscar(/<Placa\b/).map((donde) => donde.split(':')[0]).sort()).toEqual([
+      './componentes/TarjetaEquipo.tsx',
+      './paginas/Panel.tsx',
+    ])
     expect(estilos).not.toMatch(/\.placa:(?:hover|focus|active)/)
+  })
+
+  it('las tarjetas salen de TARJETA: el mismo fondo y el mismo borde en toda la aplicación', () => {
+    expect(buscar(/\bborder border-borde\/\d+ bg-panel/)).toEqual([expect.stringContaining('./componentes/tarjeta.ts')])
   })
 
   it('el rojo del consecutivo es solo del papel: la aplicación no lo tiene', () => {

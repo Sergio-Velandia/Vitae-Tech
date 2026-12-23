@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { PaginaSoloDelTecnico } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { TituloPagina } from '../../componentes/Marcos.tsx'
+import { TARJETA } from '../../componentes/tarjeta.ts'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { useTitulo } from '../../utilidades/useTitulo.ts'
 
@@ -73,7 +74,7 @@ export function AvisoDeNavegacion() {
 /** Una sección de una página de detalle, con su título. */
 export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className="mt-10 max-w-2xl border-t border-borde/40 pt-6">
+    <section aria-label={titulo} className={`mt-6 max-w-2xl p-4 sm:p-6 ${TARJETA}`}>
       <h2 className="text-xl font-semibold">{titulo}</h2>
       <div className="mt-3">{children}</div>
     </section>

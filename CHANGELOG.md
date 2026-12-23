@@ -97,7 +97,10 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
   la ficha. El técnico ve además cuántos días lleva. El cliente ve la frase que explica la etapa.
 - La línea de vida ocupa mucho menos: cada evento es una línea con su fecha, su icono, su título y un resumen, y el detalle se
   abre al tocarla. El servicio en curso empieza abierto. En un celular, la ficha del equipo de ejemplo es un tercio más corta.
-- En las listas, el código VT va sobre una placa plateada, como la etiqueta pegada en el equipo.
+- En las listas y en el panel, el código VT va sobre una placa plateada, como la etiqueta pegada en el equipo.
+- El panel muestra cada equipo en su tarjeta. Sus tres secciones empiezan con una franja con el nombre y la cantidad, que en el
+  celular se queda arriba al bajar, y "Por revisar" va resaltada. En el celular, los botones ocupan todo el ancho.
+- La ficha y la administración usan las mismas tarjetas, que contrastan con la página en el tema claro.
 - PDF del historial: lo encabezan los datos del técnico (`App__Tecnico__*`), como en la orden, y Vitae Tech pasa al pie.
   Empieza con un resumen de los servicios, trae el QR del equipo con su enlace y marca en las correcciones solo las palabras
   que cambiaron: tachado lo que se quitó, en negrita y subrayado lo que se agregó.

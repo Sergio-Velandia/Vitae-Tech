@@ -11,6 +11,7 @@ import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
 import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
+import { TARJETA } from '../../componentes/tarjeta.ts'
 import { conServicioAbierto, NOMBRE_ALMACENAMIENTO, NOMBRE_ETAPA, nombreCampo, numeroOrden, SIGUIENTE_ETAPA } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { idDeCampo, useFormulario, type Errores } from '../../utilidades/useFormulario.ts'
@@ -369,7 +370,7 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
   if (!abierto && MAS_DATOS.some((campo) => error(campo))) setAbierto(true)
   const equipos = otros.map((e) => ({ valor: e.id, texto: `${e.codigoQr}, ${e.marca} ${e.modelo}` }))
   return (
-    <section aria-label={`Cambio ${numero + 1}`} className="space-y-4 rounded-md border border-borde/60 p-4">
+    <section aria-label={`Cambio ${numero + 1}`} className={`space-y-4 p-4 ${TARJETA}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">Cambio {numero + 1}</h3>
         <Boton variante="secundario" onClick={alQuitar} aria-label={`Quitar el cambio ${numero + 1}`}>
