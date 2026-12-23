@@ -154,7 +154,7 @@ La aplicación web, pensada primero para el celular, y los documentos en PDF.
 - **Accesibilidad AA** comprobada en la CI con la app real: contraste, teclado, foco, tamaño de los botones, movimiento
   reducido y las reglas A y AA de axe-core, en tema oscuro y claro.
 
-![Panel del técnico con tres listas de equipos ficticios: por revisar, servicios en curso y más de seis meses sin servicio, y un buscador arriba.](docs/img/app-panel.png)
+![Panel del técnico, con el encabezado azul de la marca y un buscador. Debajo, tres listas de tarjetas de equipos ficticios, cada una con su cantidad: "Por revisar", destacada con el color de acento, "Servicios en curso", con el recorrido de cuatro etapas, y "Más de seis meses sin servicio".](docs/img/app-panel.png)
 
 <img src="docs/img/orden-de-servicio.png" width="460" alt="Primera página de una orden de servicio en PDF con datos ficticios: datos del técnico, número de orden en rojo, sello ENTREGADO con borde doble, cliente y equipo, y lo registrado en Ingreso, Diagnóstico, Tratamiento y Entrega.">
 

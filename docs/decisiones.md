@@ -912,11 +912,20 @@ El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pid
 - **Criterio de salida 2 cumplido.** El dueño hizo en su celular un servicio completo con foto, revisó la vista de Laura, el
   PDF y el QR, y comprobó con Andrés que no se ven equipos de otra empresa. No encontró errores.
 - **Panel en tarjetas.** Se leía como un documento, sobre todo en claro. Cada equipo va en su tarjeta y con la placa del código,
-  lo que reemplaza la decisión del 2026-12-21 de dejarlo en texto en el panel. Las tres secciones empiezan con una franja con
-  su nombre y la cantidad, que en el celular se queda arriba al bajar.
-- **"Por revisar" en el acento.** Es la única sección que espera una decisión del técnico. Si no hay equipos, la franja es
-  como las otras dos. Cada tarjeta trae "Revisar registro", que abre la ficha: ahí se confirma o se rechaza viendo los datos.
+  lo que reemplaza la decisión del 2026-12-21 de dejarlo en texto en el panel. Las tres secciones empiezan con su título y la
+  cantidad, que en el celular se quedan arriba al bajar.
+- **"Por revisar" en el acento.** Es la única sección que espera una decisión del técnico. La primera versión iba rellena y
+  parecía un botón: quedó con borde grueso, icono y contador en el acento. Si no hay equipos, es como las otras dos. Cada tarjeta trae "Revisar registro", que abre la ficha: ahí se confirma o se rechaza viendo los datos.
 - **"Más de seis meses sin servicio" no lleva botón** (por confirmar). La tarjeta completa abre la ficha, y abrir un servicio
   no es lo que siempre toca.
 - **Mismo arreglo en otras pantallas.** En la ficha: datos del equipo, ficha técnica, línea de vida y parte interna. En
   administración: el detalle de empresas y usuarios. Las listas y los formularios ya contrastaban.
+- **Un relleno, un significado.** En el panel, los botones rellenos son la acción de cada tarjeta. "Registrar equipo" pasa a
+  llevar borde ahí, y sigue siendo el principal en la página Equipos.
+- **Encabezado azul.** El dueño comparó dos variantes en capturas y eligió la barra azul con la placa "VT", más el punto de la
+  línea de vida de la otra para la sección activa. Comparte el azul con el recuadro del sistema, pero solo el recuadro lleva
+  doble borde y texto en VT323. En el celular mide 96 px; antes, 109.
+- **VT323 en el nombre de la marca.** Cambia la regla que la dejaba solo para la voz del sistema. La fuente está dibujada en una
+  cuadrícula de 40 × 80 milésimas, así que a 25 px cada píxel suyo cae en píxeles exactos de la pantalla.
+- **Pie con la versión.** Sale de `web/package.json`, para no escribirla en otro lugar. La barra gris es la del banner. Las
+  pantallas del sistema a página completa no lo llevan, como tampoco llevan encabezado (por confirmar).

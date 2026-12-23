@@ -434,7 +434,7 @@ esa ejecución, aplica las migraciones y lo elimina al terminar.
 Un **sabotaje** es romper una regla a propósito para confirmar que alguna prueba se da cuenta. Si rompo el código y todo
 sigue en verde, esa prueba no protegía lo que yo creía. Después se deja el código como estaba.
 
-En la versión 0.4.0 hay 301 pruebas del backend, 243 del frontend (con la API simulada) y 11 de punta a punta, que abren
+En la versión 0.4.0 hay 301 pruebas del backend, 245 del frontend (con la API simulada) y 13 de punta a punta, que abren
 un navegador contra la API y la base reales.
 
 ### Por qué lo usamos

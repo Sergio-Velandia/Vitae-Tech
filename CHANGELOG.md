@@ -6,7 +6,7 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
-## [0.4.0] - 2026-12-21
+## [0.4.0] - 2026-12-23
 
 Fase 4 de 8: vistas y PDF. Reúne lo de `0.4.0-beta.1` y lo que faltaba: las correcciones y la administración en la app, el
 panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, que en Development se aplican al arrancar.
@@ -98,8 +98,12 @@ panel del técnico y las pruebas de punta a punta. Trae dos migraciones nuevas, 
 - La línea de vida ocupa mucho menos: cada evento es una línea con su fecha, su icono, su título y un resumen, y el detalle se
   abre al tocarla. El servicio en curso empieza abierto. En un celular, la ficha del equipo de ejemplo es un tercio más corta.
 - En las listas y en el panel, el código VT va sobre una placa plateada, como la etiqueta pegada en el equipo.
-- El panel muestra cada equipo en su tarjeta. Sus tres secciones empiezan con una franja con el nombre y la cantidad, que en el
-  celular se queda arriba al bajar, y "Por revisar" va resaltada. En el celular, los botones ocupan todo el ancho.
+- El panel muestra cada equipo en su tarjeta. Sus tres secciones empiezan con su título y la cantidad, que en el celular
+  se quedan arriba al bajar, y "Por revisar" se destaca con el color de acento. En el celular, los botones ocupan todo el ancho.
+- Encabezado azul en toda la app y en el inicio de sesión, con la placa "VT" y el nombre en la letra del banner. La sección
+  activa lleva la línea con el punto de la línea de vida. En el celular ocupa menos que antes.
+- Un pie con la versión al final de cada página.
+- En el celular, el botón de buscar es una lupa en la misma fila del campo.
 - La ficha y la administración usan las mismas tarjetas, que contrastan con la página en el tema claro.
 - PDF del historial: lo encabezan los datos del técnico (`App__Tecnico__*`), como en la orden, y Vitae Tech pasa al pie.
   Empieza con un resumen de los servicios, trae el QR del equipo con su enlace y marca en las correcciones solo las palabras

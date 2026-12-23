@@ -138,14 +138,14 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 
 | Capa | Es dueña de | Nunca aparece en |
 |---|---|---|
-| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
-| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
+| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul, encabezado azul con la marca y pie gris. | Sellos, papel con copias, VT323 (salvo el nombre de la marca), rojo, iconos médicos. |
+| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323 y doble borde. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
 | **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
 | **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial, y la placa plateada del código VT en las tarjetas de equipos. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 
 - A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
-  su único elemento visual es la etiqueta de activo y su placa: el código VT en las tarjetas de equipos, en las listas y en el panel (`Placa.tsx`), que no
-  responde al cursor ni parece un botón. En ninguna otra pantalla.
+  su único elemento visual es la etiqueta de activo y su placa (`Placa.tsx`): el código VT en las tarjetas de equipos, en las
+  listas y en el panel, y la "VT" de la marca en el encabezado. No responde al cursor ni parece un botón. En ningún otro lugar.
 - **Dos niveles que no se mezclan.** La *línea de vida del equipo* lista todos sus eventos en el tiempo, como en el
   ER: alta (registro del equipo), servicios, cambios de componente, traslados, correcciones y baja. Las *etapas de un
   servicio* (Ingreso, Diagnóstico, Tratamiento, Entrega) viven dentro de cada evento de tipo servicio. En la ficha, la
@@ -170,11 +170,11 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | `--azul-vitae` | `#0018A8` | Fondo BIOS, tinta de sello, acento del tema claro | Blanco encima 12,38:1; `#C0C0C0` encima 6,81:1; sobre `#F6F6F4` 11,44:1; sobre copia rosada 9,51:1 |
 | `--azul-vitae-oscuro` | `#8596FF` | Acento del tema oscuro (el azul base no pasa: 1,35:1) | Sobre `#1B1E22` 6,22:1; `#141619` encima 6,74:1 |
 | `--rojo-consecutivo` | `#B3261E` | Solo el N.º de la orden, solo en papel | Sobre copia rosada 5,02:1 (peor caso) |
-| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS | `#FFFF55` con el azul 11,61:1 |
+| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS; el gris es también el fondo del pie | `#FFFF55` con el azul 11,61:1; azul sobre el gris 6,81:1 |
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
 | Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
-| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo y la placa de las tarjetas de equipos | Texto 7,91:1 en la zona más oscura |
+| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | La etiqueta de activo y la placa; `#C9D0D8` es además el texto secundario del encabezado | Texto 7,91:1 en la zona más oscura; `#C9D0D8` sobre el azul 7,96:1 |
 
 - El rojo no se usa para errores ni alertas. Los errores de validación van con icono, texto y borde en los colores de
   la base, ligados al campo con `aria-describedby` y anunciados con `aria-live`; los del sistema, en el recuadro de C.
@@ -187,7 +187,9 @@ Máximo tres familias, todas con licencia OFL y **autoalojadas** (woff2 dentro d
 
 - **Instrument Sans:** toda la interfaz y los textos impresos de la orden. Base de 16 px, líneas de menos de ~80
   caracteres.
-- **VT323:** solo en los momentos de C. Nunca en textos largos ni formularios.
+- **VT323:** es para la voz del sistema (los momentos de C) y para el nombre de la marca, nada más. El nombre va en el
+  encabezado y, con la versión, en el pie, siempre con `NombreMarca.tsx` y a 25 px: a ese tamaño cada píxel de la fuente mide
+  1 × 2 px exactos. Sin negrita ni espaciado, que lo desenfocan. Nunca en textos largos, menús, botones, títulos ni formularios.
 - **IBM Plex Mono:** seriales, QR, códigos VT y campos llenos de la boleta.
 
 La guía maestra pide una o dos familias; tres es una decisión explícita del dueño (ver `docs/decisiones.md`).
@@ -196,9 +198,17 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 - **Tarjetas:** cada bloque de contenido va en una tarjeta con fondo de panel sobre la página, siempre con `TARJETA`
   (`web/src/componentes/tarjeta.ts`). Un recuadro solo con borde se lee como un documento, sobre todo en el tema claro.
-- **Panel:** cada sección empieza con una franja (icono, nombre y cuántos hay) que en el celular se queda arriba al bajar. Solo
-  "Por revisar", que pide una acción, va rellena con el acento, y solo si tiene equipos. En el celular, el botón de cada
-  tarjeta ocupa todo el ancho.
+- **Encabezado:** barra en azul Vitae en los dos temas, con la placa "VT", el nombre de la marca y la navegación en Instrument
+  Sans. La sección activa va en negrita y con la línea y el punto de la línea de vida, en blanco. Sin doble borde, que es de C.
+  Es la misma barra en el inicio de sesión.
+- **Pie:** barra gris delgada al final de cada página, no fija, con "Vitae Tech v" y la versión de `package.json`. A la derecha
+  irá el enlace de privacidad (Fase 5), en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
+  ni pie.
+- **Panel:** cada sección empieza con su título (borde a la izquierda, icono, nombre y cuántos hay), que en el celular se queda
+  arriba al bajar. Un título no se rellena, porque parecería un botón. "Por revisar", que pide una acción, se destaca con borde
+  grueso, icono y contador en el acento, solo si tiene equipos. El relleno de los botones es para la acción de cada tarjeta:
+  "Registrar equipo" va con borde en el panel y es el principal en la página Equipos. En el celular, el botón de cada tarjeta
+  ocupa todo el ancho.
 - **Paleta y temas:** tema oscuro por defecto, tema claro disponible; ambos verificados.
 - **Animaciones:** solo `transform` y `opacity`, nunca `transition: all`, un único momento protagonista por pantalla,
   `prefers-reduced-motion` respetado animación por animación.
@@ -211,16 +221,13 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 4 terminada en la rama `feat/fase-4-vistas-y-pdf`, versión `0.4.0`, con los arreglos del repaso. **El merge, el tag y el
-release esperan el OK del dueño.** `main` sigue en `v0.3.0`.
+Fase 4 publicada el 2026-12-23: `v0.4.0` en `main`, con tag y release. No hay trabajo a medias.
 
-El dueño leyó [docs/repaso-fase-4.md](docs/repaso-fase-4.md) y pidió los hallazgos 1 a 12, 14 a 20 y 22, y "Qué quitaría":
-**hecho el 2026-12-21**. También los tres bocetos (recorrido, placa y línea de vida) y las mejoras del PDF del historial. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
+Sus dos criterios de salida los cumplió el dueño desde su celular: escanear el QR (2026-12-20) y un servicio completo con foto,
+la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está automatizado en `web/e2e/servicio-completo.e2e.js`.
 
-**Siguiente:** el dueño elige el encabezado entre dos variantes y, después, su OK para publicar `0.4.0`.
-
-Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
-completo): cumplido por el dueño desde su celular el 2026-12-23, y automatizado en `web/e2e/servicio-completo.e2e.js`.
+**Siguiente:** Fase 5, legal y pulido (Ley 1581) y traslado de equipos entre empresas. Empieza por un plan que aprueba el
+dueño, en una rama nueva desde `main`. El pie de la app ya tiene lugar para el enlace de privacidad.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
