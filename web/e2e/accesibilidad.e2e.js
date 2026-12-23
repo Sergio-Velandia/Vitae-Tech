@@ -200,6 +200,13 @@ for (const quien of Object.keys(PAGINAS)) {
 
 test('en el celular, el panel dice en qué lista se está y sus botones ocupan todo el ancho', async ({ browser }) => {
   const { pagina } = await sesionDe(browser, 'tecnico', { viewport: { width: 375, height: 667 } })
+  // El encabezado: dos filas en el celular y una sola desde 640 px.
+  for (const [ancho, alto] of [[320, 96], [375, 96], [640, 56], [768, 56], [1024, 56]]) {
+    await pagina.setViewportSize({ width: ancho, height: 667 })
+    expect((await pagina.getByRole('banner').boundingBox()).height, `a ${ancho} px`).toBe(alto)
+  }
+  await pagina.setViewportSize({ width: 375, height: 667 })
+
   // La lupa, en la fila del campo y con su nombre.
   const campo = await pagina.getByLabel('Buscar equipo').boundingBox()
   const lupa = await pagina.getByRole('button', { name: 'Buscar', exact: true }).boundingBox()

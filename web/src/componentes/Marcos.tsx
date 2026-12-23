@@ -131,9 +131,9 @@ export function MarcoApp() {
   return (
     <div className="flex min-h-dvh flex-col">
       <Encabezado>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 px-4 max-[359px]:px-3 max-sm:pt-1 sm:gap-x-8 sm:min-h-14 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 px-4 max-[359px]:px-3 max-sm:pt-1 sm:gap-x-3 md:gap-x-8 sm:min-h-14 sm:px-6">
           <Marca />
-          <nav aria-label="Principal" className="order-last flex w-full gap-6 self-stretch sm:order-none sm:w-auto">
+          <nav aria-label="Principal" className="order-last flex w-full gap-6 self-stretch sm:order-none sm:w-auto sm:gap-4 md:gap-6">
             {usuario.rol === 'admin' && <EnlaceMenu a="/panel">Panel</EnlaceMenu>}
             {/* La cola "Por revisar" también es una lista de equipos. */}
             <EnlaceMenu a="/equipos" tambien="/revision">
@@ -142,7 +142,7 @@ export function MarcoApp() {
             {usuario.rol === 'admin' && <EnlaceMenu a="/administracion">Administración</EnlaceMenu>}
           </nav>
           <div className="ml-auto flex items-center gap-2 max-[359px]:gap-0">
-            <span className="hidden text-sm text-secundario md:inline">{usuario.nombre}</span>
+            <span className="hidden text-sm text-secundario lg:inline">{usuario.nombre}</span>
             <BotonTema />
             <button
               type="button"
