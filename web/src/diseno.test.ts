@@ -28,14 +28,18 @@ describe('reglas de diseño', () => {
     expect(buscar(/\b(?:bg|text|border|ring|outline|fill|stroke|decoration)-\[(?:#|rgb|hsl|oklch|color)/)).toEqual([])
   })
 
-  it('la voz del sistema (capa C: recuadro azul y VT323) solo vive en src/arranque', () => {
+  it('la voz del sistema (capa C: recuadro azul y VT323) solo vive en src/arranque, salvo el nombre de la marca', () => {
     const fueraDeArranque = (ruta: string) => !ruta.startsWith('./arranque/')
-    expect(buscar(/\b(?:font-arranque|bg-bios|text-bios|border-bios|outline-bios)/, fueraDeArranque)).toEqual([])
+    expect(buscar(/\b(?:bg-bios|text-bios|border-bios|outline-bios)/, fueraDeArranque)).toEqual([])
+    // La letra tiene una sola excepción: el nombre de la marca, en el encabezado y en el pie.
+    expect(buscar(/\bfont-arranque\b/, fueraDeArranque).map((donde) => donde.split(':')[0])).toEqual(['./componentes/NombreMarca.tsx'])
+    expect(buscar(/<NombreMarca\b/).map((donde) => donde.split(':')[0]).sort()).toEqual(['./componentes/Marcos.tsx', './componentes/Pie.tsx'])
   })
 
-  it('la placa plateada (capa A) solo va en las tarjetas de equipos', () => {
+  it('la placa plateada (capa A) solo va en las tarjetas de equipos y en la marca del encabezado', () => {
     expect(buscar(/className=.*\bplaca\b/).map((donde) => donde.split(':')[0])).toEqual(['./componentes/Placa.tsx'])
     expect(buscar(/<Placa\b/).map((donde) => donde.split(':')[0]).sort()).toEqual([
+      './componentes/Marcos.tsx',
       './componentes/TarjetaEquipo.tsx',
       './paginas/Panel.tsx',
     ])

@@ -20,7 +20,7 @@
   src: url("/fuentes/VT323-Latin.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
-  /* Sin swap: el recuadro espera su letra en vez de aparecer con otra y cambiar. */
+  /* Sin swap: el recuadro y la marca esperan su letra en vez de aparecer con otra y cambiar. */
   font-display: block;
   unicode-range: U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
     U+201C-201E, U+2020-2022, U+2026, U+2030, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
@@ -43,7 +43,7 @@
   --bios-texto: #c0c0c0;
   --bios-resaltado: #ffff55;
 
-  /* Plata: la etiqueta de activo y la placa del código en las listas. */
+  /* Plata: la etiqueta de activo, la placa del código y la "VT" del encabezado. */
   --plata-clara: #e8ecf0;
   --plata-media: #d9dee4;
   --plata-oscura: #c9d0d8;
@@ -152,8 +152,25 @@
   }
 }
 
-/* El código VT de un equipo en una lista, como la placa que lleva pegada: plateada, de esquinas rectas y con un remache a
-   cada lado. No responde al cursor ni parece un botón: el enlace es la tarjeta completa. */
+/* Las dos barras de la aplicación, iguales en los dos temas: el encabezado azul y el pie gris, como los del banner. Cambian el
+   valor de los tokens y lo de adentro se adapta solo. */
+.barra-azul {
+  --panel: var(--azul-vitae);
+  --texto: var(--claro-panel);
+  --secundario: var(--plata-oscura);
+  --borde: var(--plata-borde);
+  --acento: var(--claro-panel);
+  --sobre-acento: var(--azul-vitae);
+}
+
+.barra-gris {
+  --panel: var(--bios-texto);
+  --texto: var(--azul-vitae);
+  --acento: var(--azul-vitae);
+}
+
+/* El código VT de un equipo en su tarjeta, como la placa que lleva pegada, y la "VT" de la marca: plateada, de esquinas
+   rectas y con un remache a cada lado. No responde al cursor ni parece un botón: el enlace es la tarjeta completa. */
 .placa {
   padding: 0.125rem 0.875rem;
   border: 1px solid var(--plata-borde);

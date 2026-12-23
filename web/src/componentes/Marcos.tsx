@@ -4,6 +4,9 @@ import { ErrorSinConexion } from '../api/errores.ts'
 import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.tsx'
 import { useSesion, useUsuario } from '../sesion/contexto.ts'
 import { BotonTema } from '../tema/BotonTema.tsx'
+import { NombreMarca } from './NombreMarca.tsx'
+import { Pie } from './Pie.tsx'
+import { Placa } from './Placa.tsx'
 
 /** Al cambiar de ruta, el foco va al título de la nueva página (no en la primera carga). */
 function useEnfoqueAlNavegar() {
@@ -20,10 +23,30 @@ function useEnfoqueAlNavegar() {
   return contenido
 }
 
+/** La línea con el punto, como en la línea de vida: marca en qué sección se está. */
+function Punto() {
+  return (
+    <span aria-hidden className="absolute inset-x-0 bottom-1.5 h-1 bg-acento">
+      <span className="absolute -top-1 left-1/2 size-3 -translate-x-1/2 rounded-[3px] bg-acento" />
+    </span>
+  )
+}
+
+/** La barra de arriba, la misma con sesión y sin ella. */
+function Encabezado({ children }: { children: ReactNode }) {
+  return (
+    <header className="barra-azul bg-panel text-texto">
+      <SaltarAlContenido />
+      {children}
+    </header>
+  )
+}
+
 function Marca() {
   return (
-    <Link to="/" className="inline-flex min-h-11 items-center text-lg font-semibold tracking-tight" translate="no">
-      Vitae Tech
+    <Link to="/" className="inline-flex min-h-11 items-center gap-2.5 max-[359px]:gap-2">
+      <Placa grande>VT</Placa>
+      <NombreMarca />
     </Link>
   )
 }
@@ -56,9 +79,10 @@ function EnlaceMenu({ a, tambien, children }: { a: string; tambien?: string; chi
     <Link
       to={a}
       aria-current={actual ? 'page' : undefined}
-      className="inline-flex min-h-11 min-w-11 items-center border-b-2 border-transparent hover:border-borde aria-[current=page]:border-acento aria-[current=page]:font-semibold"
+      className="relative inline-flex min-h-12 min-w-11 items-center pb-2 text-secundario hover:text-texto aria-[current=page]:font-semibold aria-[current=page]:text-texto sm:pb-0"
     >
       {children}
+      {actual && <Punto />}
     </Link>
   )
 }
@@ -66,15 +90,19 @@ function EnlaceMenu({ a, tambien, children }: { a: string; tambien?: string; chi
 /** Páginas sin sesión: iniciar sesión y definir la contraseña de una invitación. */
 export function MarcoPublico() {
   return (
-    <div className="min-h-dvh">
-      <SaltarAlContenido />
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-3 sm:px-6">
-        <Marca />
-        <BotonTema />
-      </header>
-      <Contenido className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 sm:pt-16">
+    <div className="flex min-h-dvh flex-col">
+      <Encabezado>
+        <div className="mx-auto flex min-h-12 max-w-6xl items-stretch justify-between px-4 sm:min-h-14 sm:px-6">
+          <Marca />
+          <span className="flex items-center">
+            <BotonTema />
+          </span>
+        </div>
+      </Encabezado>
+      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-16">
         <Outlet />
       </Contenido>
+      <Pie />
     </div>
   )
 }
@@ -101,12 +129,11 @@ export function MarcoApp() {
   }
 
   return (
-    <div className="min-h-dvh">
-      <SaltarAlContenido />
-      <header className="border-b border-borde/40 bg-panel">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-1 px-4 py-2 sm:px-6">
+    <div className="flex min-h-dvh flex-col">
+      <Encabezado>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 px-4 max-[359px]:px-3 max-sm:pt-1 sm:gap-x-8 sm:min-h-14 sm:px-6">
           <Marca />
-          <nav aria-label="Principal" className="order-last flex w-full gap-6 sm:order-none sm:w-auto">
+          <nav aria-label="Principal" className="order-last flex w-full gap-6 self-stretch sm:order-none sm:w-auto">
             {usuario.rol === 'admin' && <EnlaceMenu a="/panel">Panel</EnlaceMenu>}
             {/* La cola "Por revisar" también es una lista de equipos. */}
             <EnlaceMenu a="/equipos" tambien="/revision">
@@ -114,21 +141,21 @@ export function MarcoApp() {
             </EnlaceMenu>
             {usuario.rol === 'admin' && <EnlaceMenu a="/administracion">Administración</EnlaceMenu>}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2 max-[359px]:gap-0">
             <span className="hidden text-sm text-secundario md:inline">{usuario.nombre}</span>
             <BotonTema />
             <button
               type="button"
               onClick={() => void cerrar()}
-              className="inline-flex min-h-11 items-center px-2 text-sm text-secundario underline-offset-4 hover:text-texto hover:underline"
+              className="inline-flex min-h-11 items-center px-2 text-sm text-secundario max-[359px]:px-0 underline-offset-4 hover:text-texto hover:underline"
             >
               {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
             </button>
           </div>
         </div>
-      </header>
+      </Encabezado>
       {falloAlSalir && (
-        <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6">
+        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
           <RecuadroArranque
             nivel={2}
             rol="alert"
@@ -143,9 +170,10 @@ export function MarcoApp() {
           </RecuadroArranque>
         </div>
       )}
-      <Contenido className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6">
+      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">
         <Outlet />
       </Contenido>
+      <Pie />
     </div>
   )
 }
