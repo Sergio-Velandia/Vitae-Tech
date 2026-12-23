@@ -212,10 +212,10 @@ release esperan el OK del dueño.** `main` sigue en `v0.3.0`.
 El dueño leyó [docs/repaso-fase-4.md](docs/repaso-fase-4.md) y pidió los hallazgos 1 a 12, 14 a 20 y 22, y "Qué quitaría":
 **hecho el 2026-12-21**. También los tres bocetos (recorrido, placa y línea de vida) y las mejoras del PDF del historial. Un servicio completo en el celular pasó de 26 a 25 toques y de 6,4 a 3,3 pantallas de desplazamiento.
 
-**Siguiente:** la prueba del dueño desde su celular y, después, su OK para publicar `0.4.0`.
+**Siguiente:** el dueño elige el encabezado entre dos variantes y, después, su OK para publicar `0.4.0`.
 
 Criterio de salida 1 (escanear el QR con un celular real): cumplido por el dueño el 2026-12-20. Criterio 2 (servicio
-completo): `web/e2e/servicio-completo.e2e.js`.
+completo): cumplido por el dueño desde su celular el 2026-12-23, y automatizado en `web/e2e/servicio-completo.e2e.js`.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 

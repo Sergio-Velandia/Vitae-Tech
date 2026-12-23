@@ -906,3 +906,8 @@ El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pid
   marcas. El tachado sobresale a los lados: a la altura habitual coincide con el travesaño de un 4 y no se ve.
 - **QR del PDF.** La misma dirección de la etiqueta, en trazos y no como imagen. El enlace va debajo, en dos líneas si no cabe.
 - **Orden del PDF.** Sigue del más antiguo al más reciente, al revés de la app: un documento se lee desde el principio.
+
+## 2026-12-23: prueba en el celular y último ajuste visual
+
+- **Criterio de salida 2 cumplido.** El dueño hizo en su celular un servicio completo con foto, revisó la vista de Laura, el
+  PDF y el QR, y comprobó con Andrés que no se ven equipos de otra empresa. No encontró errores.
