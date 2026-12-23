@@ -1,0 +1,241 @@
+// Contratos de la API que usa el frontend. Los nombres siguen el JSON de la API (camelCase; enums en snake_case).
+
+export type Rol = 'admin' | 'cliente'
+
+export type TipoEmpresa = 'empresa' | 'persona_natural'
+
+export interface EmpresaDelUsuario {
+  id: string
+  nombre: string
+  tipo: TipoEmpresa
+}
+
+/** GET /api/auth/me */
+export interface Usuario {
+  id: string
+  nombre: string
+  correo: string
+  rol: Rol
+  empresas: EmpresaDelUsuario[]
+}
+
+/** Cuerpo de login y de refresh. El refresh token no viene aquí: queda en la cookie HttpOnly vitae_sesion. */
+export interface RespuestaTokens {
+  tokenAcceso: string
+  expiraEn: string
+  refreshExpiraEn: string
+  tipoToken: 'Bearer'
+}
+
+/** Cuerpo de error de la API (RFC 9457). Los errores de validación traen `errors` por campo. */
+export interface DetalleProblema {
+  title?: string
+  detail?: string
+  status?: number
+  errors?: Record<string, string[]>
+}
+
+/** Listados por páginas: ?pagina (desde 1) y ?tamano (1 a 100). */
+export interface ListaPaginada<T> {
+  elementos: T[]
+  pagina: number
+  tamano: number
+  total: number
+}
+
+export type EstadoEquipo = 'pendiente' | 'activo' | 'de_baja' | 'rechazado'
+export type TipoEquipo = 'escritorio' | 'portatil' | 'todo_en_uno' | 'servidor'
+export type TipoAlmacenamiento = 'hdd' | 'ssd' | 'nvme' | 'emmc' | 'otro'
+export type EstadoFisico = 'bueno' | 'regular' | 'malo'
+
+export interface FichaTecnica {
+  procesador: string
+  ramGb: number
+  almacenamientoTipo: TipoAlmacenamiento
+  almacenamientoGb: number
+  sistemaOperativo: string
+  versionSo: string
+  usoPrincipal: string
+  /** Dato personal (Ley 1581): se ve en la app, nunca en los documentos impresos. */
+  asignadoA: string
+  fechaCompra: string | null
+  garantiaHasta: string | null
+  placaBase: string | null
+  grafica: string | null
+  fuente: string | null
+  red: string | null
+  perifericos: string | null
+  estadoFisico: EstadoFisico | null
+  softwarePrincipal: string | null
+  antivirus: string | null
+  licenciasAlDia: boolean | null
+  ubicacion: string | null
+  horarioUso: string | null
+}
+
+/** GET /api/equipos, /api/equipos/{id} y /api/equipos/codigo/{codigo}. */
+export interface Equipo {
+  id: string
+  empresaId: string
+  empresaNombre: string
+  codigoQr: string
+  tipo: TipoEquipo
+  marca: string
+  modelo: string
+  serial: string | null
+  codigoInterno: string | null
+  estado: EstadoEquipo
+  registradoEn: string
+  /** null mientras el técnico no confirme un equipo que registró un cliente. */
+  ficha: FichaTecnica | null
+  tieneFoto: boolean
+  /** Lo que contó el cliente al registrarlo; null si lo registró el técnico. */
+  queLePasa: string | null
+  motivoRechazo: string | null
+  /** El servicio en curso o, si no hay, el último entregado. null si nunca tuvo uno. */
+  ultimoServicio: UltimoServicio | null
+}
+
+export interface UltimoServicio {
+  id: string
+  numeroOrden: number
+  etapa: Etapa
+  /** La de la entrega si ya se entregó; si sigue en curso, la del ingreso. */
+  fecha: string
+}
+
+/** Los equipos por atender: con un servicio abierto, o activos sin servicio en más de seis meses. */
+export type Atencion = 'en_curso' | 'sin_servicio'
+
+export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion'
+export type Etapa = 'ingreso' | 'diagnostico' | 'tratamiento' | 'entrega'
+export type TipoEvidencia = 'resultado_herramienta' | 'foto' | 'captura'
+
+export interface EtapaServicio {
+  etapa: Etapa
+  fecha: string
+  diagnostico: string | null
+  solucionPropuesta: string | null
+  loQueSeHizo: string | null
+  motivo: string | null
+  observacion: string | null
+  corregida: boolean
+}
+
+export interface Evidencia {
+  id: string
+  tipo: TipoEvidencia
+  descripcion: string | null
+  tipoContenido: string
+  tamano: number
+  fecha: string
+}
+
+export interface Servicio {
+  id: string
+  numeroOrden: number
+  fecha: string
+  loQueBuscaCliente: string
+  etapaActual: Etapa
+  entregado: boolean
+  etapas: EtapaServicio[]
+  evidencias: Evidencia[]
+}
+
+export interface CambioComponente {
+  id: string
+  /** El equipo en el que se hizo: si movió una pieza, el cambio sale también en la línea de vida del otro. */
+  equipoCodigo: string
+  numeroOrden: number
+  clase: 'hardware' | 'software'
+  componente: string
+  antes: string | null
+  despues: string | null
+  /** Campo de la ficha que actualizó, en snake_case ("ram_gb"). */
+  campoFicha: string | null
+  equipoOrigenCodigo: string | null
+  equipoDestinoCodigo: string | null
+  corregido: boolean
+}
+
+export interface Correccion {
+  objetivo: 'evento' | 'equipo'
+  eventoCorregidoId: string | null
+  motivo: string
+  /** Cómo estaba y cómo quedó. Las del equipo traen las secciones "identificacion" y "ficha". */
+  versionAnterior: unknown
+  versionNueva: unknown
+  datosPersonales: { campo: string; valorAnterior: string | null; valorNuevo: string | null }[]
+}
+
+/** GET /api/equipos/{id}/historial. La misma respuesta para los dos roles: no trae nada interno. */
+export interface EventoHistorial {
+  id: string
+  tipo: TipoEvento
+  fecha: string
+  rolAutor: Rol
+  motivo: string | null
+  /** En el alta de un cliente: lo que contó que le pasa al equipo. */
+  queLePasa: string | null
+  versionAnterior: unknown
+  servicio: Servicio | null
+  cambio: CambioComponente | null
+  correccion: Correccion | null
+}
+
+/** GET /api/empresas (solo admin). */
+export interface Empresa {
+  id: string
+  nombre: string
+  tipo: TipoEmpresa
+  /** Correo o teléfono de contacto. */
+  contacto: string
+  activa: boolean
+}
+
+/** Una versión de la parte interna de un evento. Solo admin: el cliente nunca la pide ni la ve. */
+export interface ParteInterna {
+  id: string
+  eventoId: string
+  version: number
+  notas: string | null
+  precio: number | null
+  minutosInvertidos: number | null
+  motivoCambio: string | null
+  fecha: string
+}
+
+/** Campos de la ficha que un cambio de componente puede actualizar (snake_case, como los envía la API). */
+export type CampoFicha =
+  | 'procesador'
+  | 'ram_gb'
+  | 'almacenamiento_tipo'
+  | 'almacenamiento_gb'
+  | 'sistema_operativo'
+  | 'version_so'
+  | 'placa_base'
+  | 'grafica'
+  | 'fuente'
+  | 'red'
+  | 'perifericos'
+  | 'software_principal'
+  | 'antivirus'
+
+/** GET /api/usuarios (solo admin). */
+export interface UsuarioAdministrado {
+  id: string
+  nombre: string
+  correo: string
+  rol: Rol
+  activo: boolean
+  datosBorradosEn: string | null
+  empresaIds: string[]
+  /** false: todavía no definió su contraseña (le falta el enlace de invitación). */
+  tieneContrasena: boolean
+}
+
+/** POST /api/usuarios/{id}/invitacion: el enlace de un solo uso. Se muestra una vez y nunca se guarda. */
+export interface Invitacion {
+  enlace: string
+  expiraEn: string
+}

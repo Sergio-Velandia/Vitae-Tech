@@ -166,7 +166,7 @@ public sealed class InvitacionesTests(ApiFixture api)
         var token = Token(await (await admin.PostAsync($"/api/usuarios/{cliente.Id}/invitacion", null)).LeerAsync<InvitacionDto>());
         Assert.Equal(HttpStatusCode.NoContent, (await AceptarAsync(token, ContrasenaNueva)).StatusCode);
 
-        var renovar = await api.ClienteAnonimo().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = sesion.RefreshToken }, Http.Json);
+        var renovar = await api.RenovarAsync(sesion.RefreshToken);
         Assert.Equal(HttpStatusCode.Unauthorized, renovar.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.LoginAsync(cliente.Correo, DatosDePrueba.Contrasena)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await api.LoginAsync(cliente.Correo, ContrasenaNueva)).StatusCode);

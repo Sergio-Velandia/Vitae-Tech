@@ -39,6 +39,12 @@ internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
     }
 }
 
+internal sealed class EventoAltaConfiguracion : IEntityTypeConfiguration<EventoAlta>
+{
+    public void Configure(EntityTypeBuilder<EventoAlta> builder) =>
+        builder.Property(e => e.QueLePasa).HasMaxLength(LimitesHistorial.Largo);
+}
+
 internal sealed class EventoConfirmacionConfiguracion : IEntityTypeConfiguration<EventoConfirmacion>
 {
     public void Configure(EntityTypeBuilder<EventoConfirmacion> builder) =>

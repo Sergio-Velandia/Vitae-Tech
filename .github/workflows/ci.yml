@@ -20,9 +20,9 @@ jobs:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -38,3 +38,78 @@ jobs:
       # Testcontainers levanta PostgreSQL real con el Docker del runner.
       - name: Pruebas
         run: dotnet test --solution VitaeTech.slnx --no-build -c Release
+
+  frontend:
+    name: Frontend (lint, pruebas y build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Pruebas
+        run: npm test
+
+      # Incluye el typecheck (tsc).
+      - name: Build
+        run: npm run build
+
+  punta-a-punta:
+    name: Punta a punta y accesibilidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      # Claves de un solo uso: la base y la API viven lo que dura este trabajo.
+      - name: Levantar la API y PostgreSQL con los datos ficticios
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_CLAVE=$(openssl rand -base64 48)"
+          } > .env
+          docker compose up --build -d
+          timeout 90 bash -c 'until curl -sf -o /dev/null http://localhost:8080/swagger/index.html; do sleep 1; done'
+
+      - name: Instalar dependencias
+        run: npm ci
+        working-directory: web
+
+      # Con el Chrome que ya trae el runner.
+      - name: Pruebas en el navegador
+        run: npm run e2e
+        working-directory: web
+
+      - name: Registro de la API si algo falla
+        if: failure()
+        run: docker compose logs api
+
+      - name: Guardar capturas y trazas si algo falla
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: punta-a-punta
+          path: web/node_modules/.e2e
+          # La carpeta empieza por punto: sin esto no se sube nada.
+          include-hidden-files: true
+          retention-days: 7

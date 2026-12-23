@@ -20,6 +20,7 @@ namespace VitaeTech.Api.Datos.Migraciones
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.HasSequence("servicio_numero_orden_seq");
@@ -420,7 +421,7 @@ namespace VitaeTech.Api.Datos.Migraciones
                         {
                             t.HasCheckConstraint("ck_equipo_estado", "estado IN ('pendiente', 'activo', 'de_baja', 'rechazado')");
 
-                            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "serial IS NOT NULL OR codigo_interno IS NOT NULL");
+                            t.HasCheckConstraint("ck_equipo_serial_o_codigo_interno", "estado <> 'activo' OR serial IS NOT NULL OR codigo_interno IS NOT NULL");
 
                             t.HasCheckConstraint("ck_equipo_tipo", "tipo IN ('escritorio', 'portatil', 'todo_en_uno', 'servidor')");
                         });
@@ -825,6 +826,44 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.ToTable("membresia", (string)null);
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.ResumenServicio", b =>
+                {
+                    b.Property<Guid>("ServicioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("servicio_id");
+
+                    b.Property<DateTimeOffset?>("Entrega")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("entrega");
+
+                    b.Property<Guid>("EquipoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipo_id");
+
+                    b.Property<string>("Etapa")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("etapa");
+
+                    b.Property<DateTimeOffset>("Ingreso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ingreso");
+
+                    b.Property<long>("NumeroOrden")
+                        .HasColumnType("bigint")
+                        .HasColumnName("numero_orden");
+
+                    b.HasKey("ServicioId");
+
+                    b.HasIndex("EquipoId")
+                        .HasDatabaseName("ix_resumenes_servicio_equipo_id");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("servicio_resumen", (string)null);
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.Servicio", b =>
                 {
                     b.Property<Guid>("EventoId")
@@ -967,6 +1006,11 @@ namespace VitaeTech.Api.Datos.Migraciones
             modelBuilder.Entity("VitaeTech.Api.Dominio.EventoAlta", b =>
                 {
                     b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.Property<string>("QueLePasa")
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("que_le_pasa");
 
                     b.ToTable("evento", null, t =>
                         {
@@ -1327,6 +1371,18 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.Navigation("Empresa");
 
                     b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.ResumenServicio", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Equipo", "Equipo")
+                        .WithMany()
+                        .HasForeignKey("EquipoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_resumenes_servicio_equipos_equipo_id");
+
+                    b.Navigation("Equipo");
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.Servicio", b =>

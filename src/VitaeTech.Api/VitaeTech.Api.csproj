@@ -26,6 +26,8 @@
   <ItemGroup>
     <!-- IBM Plex Mono 500 (OFL), el mismo archivo de Swagger: se incrusta en la etiqueta de activo. -->
     <EmbeddedResource Include="wwwroot/swagger-ui/fuentes/ibm-plex-mono-500.woff2" LogicalName="VitaeTech.Api.ibm-plex-mono-500.woff2" />
+    <!-- Instrument Sans e IBM Plex Mono en TTF estático (OFL), para los informes en PDF. -->
+    <EmbeddedResource Include="Informes/Fuentes/*.ttf" LogicalName="VitaeTech.Api.Fuentes.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

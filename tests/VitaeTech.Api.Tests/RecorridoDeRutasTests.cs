@@ -14,8 +14,8 @@ namespace VitaeTech.Api.Tests;
 /// <para>
 /// Los equipos del cliente tienen partes internas con valores centinela en cada evento. La prueba lista todas las rutas
 /// que la API registra, llama a cada una como ese cliente (con sus propios ids, también los POST que sí puede hacer) y
-/// busca los centinelas en el cuerpo y en las cabeceras. Si alguien agrega una ruta sin decirle aquí cómo llamarla, la
-/// prueba falla: ninguna ruta nueva se salta la revisión.
+/// busca los centinelas en el cuerpo (en un PDF, en su texto extraído con PdfPig) y en las cabeceras. Si alguien agrega
+/// una ruta sin decirle aquí cómo llamarla, la prueba falla: ninguna ruta nueva se salta la revisión.
 /// </para>
 /// </summary>
 [Collection(ColeccionApi.Nombre)]
@@ -24,7 +24,8 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
     internal const long PrecioCentinela = 987_654_321;
     internal const int MinutosCentinela = 4321;
 
-    private sealed record Llamada(HttpMethod Metodo, string Ruta, HttpStatusCode Esperado, object? Cuerpo = null, bool Anonima = false);
+    private sealed record Llamada(HttpMethod Metodo, string Ruta, HttpStatusCode Esperado, object? Cuerpo = null, bool Anonima = false,
+        string? Cookie = null);
 
     [Fact]
     public async Task Ninguna_ruta_entrega_la_parte_interna_a_un_cliente()
@@ -69,8 +70,10 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             // Autenticación (login y refresh sin sesión).
             ["POST api/auth/login"] = new(HttpMethod.Post, "/api/auth/login", HttpStatusCode.OK,
                 new { correo = cliente.Correo, contrasena = DatosDePrueba.Contrasena }, Anonima: true),
-            ["POST api/auth/refresh"] = new(HttpMethod.Post, "/api/auth/refresh", HttpStatusCode.OK,
-                new { refreshToken = tokens.RefreshToken }, Anonima: true),
+            ["POST api/auth/refresh"] = new(HttpMethod.Post, "/api/auth/refresh", HttpStatusCode.OK, Anonima: true,
+                Cookie: (await api.IniciarSesionAsync(cliente)).RefreshToken),
+            ["POST api/auth/logout"] = new(HttpMethod.Post, "/api/auth/logout", HttpStatusCode.NoContent, Anonima: true,
+                Cookie: (await api.IniciarSesionAsync(cliente)).RefreshToken),
             ["GET api/auth/me"] = new(HttpMethod.Get, "/api/auth/me", HttpStatusCode.OK),
             ["POST api/invitaciones/aceptar"] = new(HttpMethod.Post, "/api/invitaciones/aceptar", HttpStatusCode.BadRequest,
                 new { token = "enlace-que-no-existe", contrasena = "contrasena-larga-de-prueba" }, Anonima: true),
@@ -80,7 +83,7 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["GET api/equipos/{id:guid}"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}", HttpStatusCode.OK),
             ["GET api/equipos/codigo/{codigo}"] = new(HttpMethod.Get, $"/api/equipos/codigo/{equipo.CodigoQr}", HttpStatusCode.OK),
             ["GET api/equipos/{id:guid}/etiqueta"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/etiqueta", HttpStatusCode.OK),
-            ["POST api/equipos"] = new(HttpMethod.Post, "/api/equipos", HttpStatusCode.Created, Cuerpos.Equipo(empresa.Id)),
+            ["POST api/equipos"] = new(HttpMethod.Post, "/api/equipos", HttpStatusCode.Created, Cuerpos.EquipoDeCliente(empresa.Id)),
             ["POST api/equipos/{id:guid}/confirmacion"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/confirmacion",
                 HttpStatusCode.Forbidden, Cuerpos.Confirmacion()),
             ["POST api/equipos/{id:guid}/rechazo"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/rechazo",
@@ -92,6 +95,11 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["GET api/equipos/{equipoId:guid}/historial"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/historial?tamano=100",
                 HttpStatusCode.OK),
             ["GET api/servicios/{id:guid}"] = new(HttpMethod.Get, $"/api/servicios/{historial.Servicio.Id}", HttpStatusCode.OK),
+
+            // Informes en PDF: el cliente los descarga; su texto se extrae con PdfPig antes de buscar centinelas.
+            ["GET api/equipos/{id:guid}/historial.pdf"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/historial.pdf", HttpStatusCode.OK),
+            ["GET api/servicios/{id:guid}/orden.pdf"] = new(HttpMethod.Get, $"/api/servicios/{historial.Servicio.Id}/orden.pdf?copias=todas",
+                HttpStatusCode.OK),
             ["POST api/equipos/{equipoId:guid}/servicios"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/servicios",
                 HttpStatusCode.Forbidden, new { loQueBuscaCliente = "Lo que busca el cliente (prueba)" }),
             ["POST api/equipos/{equipoId:guid}/correcciones"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/correcciones",
@@ -153,6 +161,10 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
                 HttpContent contenido => contenido,
                 var cuerpo => JsonContent.Create(cuerpo, options: Http.Json),
             };
+            if (llamada.Cookie is not null)
+            {
+                peticion.Headers.Add("Cookie", $"{VitaeTech.Api.Autenticacion.CookieSesion.Nombre}={llamada.Cookie}");
+            }
 
             using var respuesta = await (llamada.Anonima ? anonimo : http).SendAsync(peticion);
             if (respuesta.StatusCode != llamada.Esperado)
@@ -166,7 +178,7 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
                 cabeceras.Append(nombre).Append(": ").AppendJoin(", ", valores).Append('\n');
             }
 
-            foreach (var fuga in Fugas(cabeceras.ToString()).Concat(Fugas(await respuesta.Content.ReadAsStringAsync())))
+            foreach (var fuga in Fugas(cabeceras.ToString()).Concat(Fugas(await Pdf.TextoDeRespuestaAsync(respuesta))))
             {
                 problemas.Add($"{ruta}: {fuga}");
             }

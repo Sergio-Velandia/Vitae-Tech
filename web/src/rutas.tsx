@@ -1,0 +1,100 @@
+import { Navigate, type RouteObject } from 'react-router'
+import { ErrorDeRuta, PantallaNoEncontrada } from './arranque/Pantallas.tsx'
+import { MarcoApp, MarcoPublico } from './componentes/Marcos.tsx'
+import { PaginaEntrar } from './paginas/Entrar.tsx'
+import { PaginaEquipos } from './paginas/Equipos.tsx'
+import { PaginaFichaEquipo } from './paginas/FichaEquipo.tsx'
+import { PaginaInvitacion } from './paginas/Invitacion.tsx'
+import { PaginaPanel } from './paginas/Panel.tsx'
+import {
+  PaginaAbrirServicio,
+  PaginaConfirmarEquipo,
+  PaginaDarDeBaja,
+  PaginaRechazarEquipo,
+} from './paginas/acciones/AccionesDeUnTexto.tsx'
+import {
+  PaginaAjustarYConfirmar,
+  PaginaCorregirCambio,
+  PaginaCorregirEquipo,
+  PaginaCorregirEtapa,
+} from './paginas/acciones/Correcciones.tsx'
+import { PaginaParteInterna } from './paginas/acciones/ParteInterna.tsx'
+import { SoloAdministrador } from './paginas/administracion/comun.tsx'
+import { PaginaDesactivarEmpresa, PaginaEmpresa, PaginaEmpresas, PaginaNuevaEmpresa } from './paginas/administracion/Empresas.tsx'
+import { PaginaDesactivarUsuario, PaginaNuevoUsuario, PaginaUsuario, PaginaUsuarios } from './paginas/administracion/Usuarios.tsx'
+import { PaginaRegistrarEquipo } from './paginas/acciones/RegistrarEquipo.tsx'
+import { PaginaRegistrarEtapa } from './paginas/acciones/RegistrarEtapa.tsx'
+import { PaginaSubirEvidencia, PaginaSubirFoto } from './paginas/acciones/SubirArchivos.tsx'
+import { IrAlInicio } from './sesion/IrAlInicio.tsx'
+import { RutaProtegida } from './sesion/RutaProtegida.tsx'
+import { SoloSinSesion } from './sesion/SoloSinSesion.tsx'
+
+export const rutas: RouteObject[] = [
+  {
+    errorElement: <ErrorDeRuta />,
+    children: [
+      {
+        element: <SoloSinSesion />,
+        children: [{ element: <MarcoPublico />, children: [{ path: 'entrar', element: <PaginaEntrar /> }] }],
+      },
+      {
+        // La invitación no espera a comprobar la sesión: no la necesita.
+        element: <MarcoPublico />,
+        children: [{ path: 'invitacion', element: <div className="max-w-md"><PaginaInvitacion /></div> }],
+      },
+      {
+        element: <RutaProtegida />,
+        children: [
+          {
+            element: <MarcoApp />,
+            children: [
+              { index: true, element: <IrAlInicio /> },
+              { path: 'equipos', element: <PaginaEquipos /> },
+              {
+                // El inicio del técnico y su cola: los equipos que registró un cliente y esperan su revisión.
+                element: <SoloAdministrador />,
+                children: [
+                  { path: 'panel', element: <PaginaPanel /> },
+                  { path: 'revision', element: <PaginaEquipos porRevisar /> },
+                ],
+              },
+              { path: 'equipos/nuevo', element: <PaginaRegistrarEquipo /> },
+              // La ruta que abre el QR de la etiqueta de activo: {App:UrlFrontend}/equipos/{código}.
+              { path: 'equipos/:codigo', element: <PaginaFichaEquipo /> },
+              // Acciones sobre un equipo: cada una en su página, para que funcionen igual en el celular.
+              { path: 'equipos/:codigo/confirmar', element: <PaginaConfirmarEquipo /> },
+              { path: 'equipos/:codigo/confirmar/ajustar', element: <PaginaAjustarYConfirmar /> },
+              { path: 'equipos/:codigo/corregir', element: <PaginaCorregirEquipo /> },
+              { path: 'equipos/:codigo/servicios/:servicioId/etapas/:etapa/corregir', element: <PaginaCorregirEtapa /> },
+              { path: 'equipos/:codigo/cambios/:cambioId/corregir', element: <PaginaCorregirCambio /> },
+              { path: 'equipos/:codigo/rechazar', element: <PaginaRechazarEquipo /> },
+              { path: 'equipos/:codigo/baja', element: <PaginaDarDeBaja /> },
+              { path: 'equipos/:codigo/foto', element: <PaginaSubirFoto /> },
+              { path: 'equipos/:codigo/servicio', element: <PaginaAbrirServicio /> },
+              { path: 'equipos/:codigo/servicio/etapa', element: <PaginaRegistrarEtapa /> },
+              { path: 'equipos/:codigo/servicios/:servicioId/evidencia', element: <PaginaSubirEvidencia /> },
+              { path: 'equipos/:codigo/eventos/:eventoId/interno', element: <PaginaParteInterna /> },
+              {
+                // Solo el técnico: para el cliente estas páginas no existen y no piden nada a la API.
+                path: 'administracion',
+                element: <SoloAdministrador />,
+                children: [
+                  { index: true, element: <Navigate to="empresas" replace /> },
+                  { path: 'empresas', element: <PaginaEmpresas /> },
+                  { path: 'empresas/nueva', element: <PaginaNuevaEmpresa /> },
+                  { path: 'empresas/:empresaId', element: <PaginaEmpresa /> },
+                  { path: 'empresas/:empresaId/desactivar', element: <PaginaDesactivarEmpresa /> },
+                  { path: 'usuarios', element: <PaginaUsuarios /> },
+                  { path: 'usuarios/nuevo', element: <PaginaNuevoUsuario /> },
+                  { path: 'usuarios/:usuarioId', element: <PaginaUsuario /> },
+                  { path: 'usuarios/:usuarioId/desactivar', element: <PaginaDesactivarUsuario /> },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      { path: '*', element: <PantallaNoEncontrada /> },
+    ],
+  },
+]

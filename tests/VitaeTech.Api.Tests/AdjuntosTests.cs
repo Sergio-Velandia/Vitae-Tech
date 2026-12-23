@@ -209,6 +209,14 @@ public class AdjuntosTests(ApiFixture api)
         Assert.Equal(fotoAnterior, correcciones[0].Correccion!.VersionNueva.GetProperty("ficha").GetProperty("fotoAdjuntoId").GetGuid());
 
         Assert.True((await (await http.GetAsync($"/api/equipos/{equipoId}")).LeerAsync<EquipoDto>()).TieneFoto);
+        // En el PDF, poner la foto no se llama corrección: no arregla ningún error.
+        var pdf = Pdf.Texto(await http.GetByteArrayAsync($"/api/equipos/{equipoId}/historial.pdf"));
+        Assert.Contains("Foto agregada", pdf, StringComparison.Ordinal);
+        Assert.Contains("Foto cambiada", pdf, StringComparison.Ordinal);
+        Assert.Contains("La primera no mostraba la etiqueta.", pdf, StringComparison.Ordinal);
+        Assert.DoesNotContain("Corrige los datos del equipo", pdf, StringComparison.Ordinal);
+        Assert.DoesNotContain("Lo registró el técnico", pdf, StringComparison.Ordinal);
+
         var descarga = await http.GetAsync($"/api/equipos/{equipoId}/foto");
         Assert.Equal(HttpStatusCode.OK, descarga.StatusCode);
         Assert.Equal("image/jpeg", descarga.Content.Headers.ContentType?.MediaType);

@@ -40,7 +40,34 @@ public sealed class ConfiguracionTests
         Assert.NotNull(fabrica.Server);
     }
 
-    /// <summary>En Development, localhost es lo esperado: viene en appsettings.Development.json.</summary>
+    [Theory]
+    [InlineData("NombreComercial", "", "Falta App:Tecnico:NombreComercial")]
+    [InlineData("Telefono", "", "Falta App:Tecnico:Telefono")]
+    [InlineData("Correo", "", "Falta App:Tecnico:Correo")]
+    [InlineData("NombreComercial", "X", "entre 2 y 100 caracteres")]
+    [InlineData("Telefono", "llamar al 3000", "solo admite números")]
+    [InlineData("Correo", "contacto-sin-arroba", "no es un correo válido")]
+    [InlineData("Nit", "900 123 456", "App__Tecnico__Nit")]
+    public void No_arranca_sin_los_datos_del_tecnico_que_encabezan_la_orden(string campo, string valor, string mensaje)
+    {
+        using var fabrica = Fabrica("Production", "https://app.vitae.test", (campo, valor));
+
+        var error = Assert.ThrowsAny<Exception>(() => fabrica.Server);
+
+        var validacion = Assert.Single(Cadena(error).OfType<OptionsValidationException>().Distinct());
+        Assert.Contains(mensaje, validacion.Message, StringComparison.Ordinal);
+        Assert.Contains($"App__Tecnico__{campo}", validacion.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void El_nit_del_tecnico_es_opcional()
+    {
+        using var fabrica = Fabrica("Production", "https://app.vitae.test", ("Nit", ""));
+
+        Assert.NotNull(fabrica.Server);
+    }
+
+    /// <summary>En Development, localhost es lo esperado: viene en appsettings.Development.json, con datos de técnico ficticios.</summary>
     [Fact]
     public void En_development_arranca_con_localhost_sin_configurar_nada()
     {
@@ -49,9 +76,33 @@ public sealed class ConfiguracionTests
         Assert.NotNull(fabrica.Server);
     }
 
-    private static WebApplicationFactory<Program> Fabrica(string entorno, string? urlApp) =>
+    /// <summary>
+    /// Una API en el entorno dado. Development trae sus propios datos de técnico, ficticios; los demás entornos llevan
+    /// los de las pruebas, con <paramref name="cambio"/> aplicado.
+    /// </summary>
+    private static WebApplicationFactory<Program> Fabrica(string entorno, string? urlApp, (string Campo, string Valor)? cambio = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
+            if (entorno != "Development")
+            {
+                var datos = new Dictionary<string, string?>
+                {
+                    ["NombreComercial"] = ApiFixture.Tecnico.NombreComercial,
+                    ["Telefono"] = ApiFixture.Tecnico.Telefono,
+                    ["Correo"] = ApiFixture.Tecnico.Correo,
+                    ["Nit"] = ApiFixture.Tecnico.Nit,
+                };
+                if (cambio is { } c)
+                {
+                    datos[c.Campo] = c.Valor;
+                }
+
+                foreach (var (campo, valor) in datos)
+                {
+                    web.UseSetting($"App:Tecnico:{campo}", valor);
+                }
+            }
+
             web.UseEnvironment(entorno);
             web.UseSetting("Jwt:Clave", ApiFixture.ClaveJwtPruebas);
             web.UseSetting("ConnectionStrings:Postgres", "Host=no-se-usa;Database=no-se-usa");

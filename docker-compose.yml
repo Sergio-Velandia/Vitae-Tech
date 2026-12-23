@@ -28,6 +28,13 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=${POSTGRES_DB:-vitae};Username=${POSTGRES_USER:-vitae};Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
       Jwt__Clave: ${JWT_CLAVE:?Define JWT_CLAVE en .env (mínimo 32 caracteres)}
+      # Datos del técnico que encabezan la orden de servicio. Los reales van solo en .env; sin ellos, los ficticios.
+      App__Tecnico__NombreComercial: ${App__Tecnico__NombreComercial:-Vitae Tech Servicio Técnico (ficticio)}
+      App__Tecnico__Telefono: ${App__Tecnico__Telefono:-300 000 0000}
+      App__Tecnico__Correo: ${App__Tecnico__Correo:-contacto@vitaetech.test}
+      App__Tecnico__Nit: ${App__Tecnico__Nit:-900000000-0}
+      # Equipos que un cliente puede registrar por hora. El técnico no tiene límite.
+      LimiteIntentos__AltasPorHora: ${LimiteIntentos__AltasPorHora:-20}
     ports:
       - "127.0.0.1:${API_PUERTO:-8080}:8080"
     depends_on:

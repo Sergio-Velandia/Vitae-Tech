@@ -16,7 +16,11 @@ public static class Cuerpos
         ["asignadoA"] = "Área de contabilidad",
     };
 
-    /// <summary>Alta de equipo válida para <paramref name="empresaId"/>, con serial único y su ficha.</summary>
+    /// <summary>Alta válida de un cliente: sin ficha, con lo que le pasa al equipo.</summary>
+    public static Dictionary<string, object?> EquipoDeCliente(Guid empresaId) =>
+        Equipo(empresaId).Con("ficha", null).Con("queLePasa", "Se apaga solo al rato de encenderlo (prueba).");
+
+    /// <summary>Alta válida del admin para <paramref name="empresaId"/>, con serial único y su ficha.</summary>
     public static Dictionary<string, object?> Equipo(Guid empresaId) => new()
     {
         ["empresaId"] = empresaId,

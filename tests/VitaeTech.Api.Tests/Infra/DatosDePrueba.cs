@@ -70,10 +70,10 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
 
     /// <summary>
     /// Un equipo con su evento de alta. Con <paramref name="conFicha"/> en false simula un equipo migrado de antes de
-    /// la ficha técnica.
+    /// la ficha técnica. <paramref name="ajustar"/> cambia sus datos antes de guardarlo.
     /// </summary>
     public async Task<Equipo> CrearEquipoAsync(Empresa empresa, EstadoEquipo estado = EstadoEquipo.Activo, Usuario? registradoPor = null,
-        bool conFicha = true)
+        bool conFicha = true, Action<Equipo>? ajustar = null)
     {
         var autor = registradoPor ?? Admin;
         var equipo = new Equipo
@@ -99,6 +99,7 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
                 AsignadoA = "Área de pruebas",
             },
         };
+        ajustar?.Invoke(equipo);
         equipo.Eventos.Add(new EventoAlta { Fecha = equipo.RegistradoEn, AutorId = autor.Id, RolAutor = autor.Rol });
         await using var db = crearContexto();
         db.Equipos.Add(equipo);

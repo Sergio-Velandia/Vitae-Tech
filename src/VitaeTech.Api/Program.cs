@@ -9,6 +9,7 @@ using VitaeTech.Api.Datos;
 using VitaeTech.Api.Documentacion;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Usuarios;
+using VitaeTech.Api.Validacion;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -29,18 +30,28 @@ builder.Services.AddOptions<OpcionesApp>()
     .Bind(builder.Configuration.GetSection(OpcionesApp.Seccion))
     .ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<OpcionesApp>, ValidacionOpcionesApp>();
+builder.Services.AddOptions<OpcionesTecnico>()
+    .Bind(builder.Configuration.GetSection(OpcionesTecnico.Seccion))
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<OpcionesTecnico>, ValidacionOpcionesTecnico>();
 builder.Services.AddOptions<OpcionesInvitacion>()
     .Bind(builder.Configuration.GetSection(OpcionesInvitacion.Seccion))
     .ValidateDataAnnotations()
     .ValidateOnStart();
-builder.Services.AddProblemDetails();
+builder.Services.AddCorsVitae();
+builder.Services.AddProblemDetails(o => o.CustomizeProblemDetails = MensajesEnEspanol.TraducirTitulo);
 builder.Services.AddSwaggerVitae();
-builder.Services.AddControllers().AddJsonOptions(o =>
+builder.Services.AddControllers(o =>
+{
+    MensajesEnEspanol.Configurar(o);
+    o.ModelBinderProviders.Insert(0, new ProveedorEnlaceEnum());
+}).AddJsonOptions(o =>
     // Enums en JSON igual que en la base: "persona_natural", "de_baja"…
     o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower, allowIntegerValues: false)));
 
 var app = builder.Build();
 
+app.UseCabecerasDeSeguridad();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -49,6 +60,8 @@ if (app.Configuration.GetValue("Swagger:Habilitado", false))
     app.UseSwaggerVitae();
 }
 
+// Antes del límite de intentos y la autenticación: una petición de comprobación (OPTIONS) se responde aquí.
+app.UseCors(PoliticaCors.Nombre);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

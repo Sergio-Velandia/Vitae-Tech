@@ -19,7 +19,7 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 | 1 | Base y acceso: autenticación, roles y aislamiento entre empresas (solo backend) | hecha, `v0.1.0` |
 | 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
 | 3 | Historial: servicios por etapas, cambios de componente, correcciones, evidencias, foto y parte interna | hecha, `v0.3.0` |
-| 4 | Vistas y PDF | pendiente |
+| 4 | Vistas y PDF: app para los dos roles, panel, correcciones, administración, PDF del historial y orden de servicio | hecha, `v0.4.0` |
 | 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas | pendiente |
 | 6 | Publicación | pendiente |
 | 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
@@ -29,6 +29,11 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 .NET 10 (LTS) · ASP.NET Core Web API con controladores · EF Core 10 + Npgsql · PostgreSQL 17 ·
 JWT con refresh token rotativo · Swashbuckle · xUnit v3 + WebApplicationFactory + Testcontainers ·
 Docker Compose · GitHub Actions.
+
+Frontend en `web/`: React 19 + TypeScript 7 · Vite 8 · Tailwind CSS 4 · React Router 8 · lucide-react · Vitest +
+Testing Library + jsdom · oxlint · Playwright (capturas y punta a punta) · axe-core (solo desarrollo). Versiones fijadas sin `^` en
+`web/package.json`, cuya `version` sigue a la del proyecto. Node 24 LTS fijado en `web/.nvmrc` y `engines`
+(`^24.15.0`), con `engine-strict` en `web/.npmrc`.
 
 Versiones de paquetes centralizadas en `Directory.Packages.props`. La versión del proyecto vive en
 `Directory.Build.props` (`<Version>`) y se sincroniza con `CHANGELOG.md`, el tag y el banner del README. El banner es la fuente de verdad del progreso: al
@@ -42,19 +47,36 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 
 | Carpeta | Componente C4 | Qué hay |
 |---|---|---|
-| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto y enums |
+| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto, ResumenServicio (vista `servicio_resumen`) y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
-| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo, /me, emisión y validación de JWT, límite de intentos |
+| `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`, con `LimitadorVentana`, que dice cuánto falta de verdad) |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
 | `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
-| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres |
+| `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
+| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`) |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
+| `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio y el PDF del historial, validados al arrancar |
+| `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
+| `src/VitaeTech.Api/CabecerasDeSeguridad.cs` | — | `nosniff` en todas las respuestas y `no-store` en `/api` |
 | `src/VitaeTech.Api/Documentacion` | — | Configuración de Swagger |
 | `tests/VitaeTech.Api.Tests` | — | Pruebas de integración con PostgreSQL real |
+| `scripts/certificado-local.mjs`, `docker-compose.red-local.yml` | — | https en la red local para probar desde un celular (`docs/probar-desde-el-celular.md`) |
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
+| `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
+| `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
+| `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
+| `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
+| `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
+| `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
+| `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
+| `docs/guia-de-estudio.md` | — | Guía para explicar el proyecto (entrevista y sustentación): si cambia algo que describe, se actualiza |
+| `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
+| `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
 
 ## Reglas técnicas que no se rompen
 
@@ -73,7 +95,14 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   corrección con motivo, que guarda la versión anterior y la nueva. "Asignado a" nunca va en las versiones (Ley 1581).
 - Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
   llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
-- Advertencias = errores; `dotnet format --verify-no-changes` debe pasar.
+- Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
+  advertencias y `npm run build` incluye el typecheck.
+- **Frontend: el token de acceso solo en memoria y nunca dos renovaciones a la vez.** La API revoca todas las sesiones
+  si recibe un refresh usado hace más de 10 segundos (`ServicioAutenticacion.MargenReintento`): toda petición con sesión pasa por `pedir` o `renovarSesion` de
+  `web/src/api/cliente.ts`, que comparten la renovación en curso y se turnan entre pestañas con Web Locks.
+- **Frontend: los archivos protegidos (foto, evidencias, etiqueta, PDF) nunca se abren con su URL.** Se piden con
+  `pedirArchivo` y se muestran con URL `blob:`. La ficha nunca llama a rutas `/interno` ni pinta campos que no conoce
+  (prueba con centinelas en `FichaEquipo.test.tsx`).
 
 ## Comandos
 
@@ -83,6 +112,13 @@ dotnet test --solution VitaeTech.slnx          # requiere Docker corriendo (Test
 dotnet format VitaeTech.slnx --verify-no-changes
 dotnet ef migrations add <Nombre> -p src/VitaeTech.Api -o Datos/Migraciones
 docker compose up --build                       # requiere .env (copiar .env.example)
+node scripts/certificado-local.mjs              # certificado https para probar desde el celular
+docker compose -f docker-compose.yml -f docker-compose.red-local.yml up --build -d
+cd web && npm ci                                # frontend (Node 24 LTS)
+npm run dev                                     # http://localhost:5173, reenvía /api a localhost:8080
+npm run dev:red                                 # https en la red local con el certificado de .certs/
+npm test && npm run lint && npm run build       # pruebas (API simulada), lint y build con typecheck
+npm run e2e                                     # punta a punta y AA: API corriendo (API_DESTINO) y Chrome
 ```
 
 ## Diseño
@@ -102,17 +138,19 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 
 | Capa | Es dueña de | Nunca aparece en |
 |---|---|---|
-| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul. | Sellos, papel con copias, VT323, rojo, iconos médicos. |
-| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, estados vacíos, errores del sistema (500, sin conexión). Recuadro azul BIOS con VT323. | Fichas, formularios, tablas, errores de validación, documentos impresos. |
-| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Papel con copias (blanca, amarilla, rosada). | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
-| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
+| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul, encabezado azul con la marca y pie gris. | Sellos, papel con copias, VT323 (salvo el nombre de la marca), rojo, iconos médicos. |
+| **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323 y doble borde. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
+| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
+| **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial, y la placa plateada del código VT en las tarjetas de equipos. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 
 - A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
-  su único elemento visual es la etiqueta de activo.
+  su único elemento visual es la etiqueta de activo y su placa (`Placa.tsx`): el código VT en las tarjetas de equipos, en las
+  listas y en el panel, y la "VT" de la marca en el encabezado. No responde al cursor ni parece un botón. En ningún otro lugar.
 - **Dos niveles que no se mezclan.** La *línea de vida del equipo* lista todos sus eventos en el tiempo, como en el
   ER: alta (registro del equipo), servicios, cambios de componente, traslados, correcciones y baja. Las *etapas de un
   servicio* (Ingreso, Diagnóstico, Tratamiento, Entrega) viven dentro de cada evento de tipo servicio. En la ficha, la
-  línea de vida lista los eventos y solo el servicio en curso despliega sus etapas.
+  línea de vida lista los eventos, cada uno con su icono y un resumen, y solo el servicio en curso empieza abierto. En qué va
+  un servicio se ve en `RecorridoServicio`; "Lleva N días" solo lo ve el técnico.
 - La última etapa se llama **Entrega**, no "Alta": "alta" ya es el evento que registra el equipo. El botón que cierra
   un servicio dice "Registrar entrega".
 - Los sellos usan el mismo azul y se distinguen por texto y borde: **EN REVISIÓN** con borde simple (etapas Ingreso,
@@ -132,11 +170,11 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | `--azul-vitae` | `#0018A8` | Fondo BIOS, tinta de sello, acento del tema claro | Blanco encima 12,38:1; `#C0C0C0` encima 6,81:1; sobre `#F6F6F4` 11,44:1; sobre copia rosada 9,51:1 |
 | `--azul-vitae-oscuro` | `#8596FF` | Acento del tema oscuro (el azul base no pasa: 1,35:1) | Sobre `#1B1E22` 6,22:1; `#141619` encima 6,74:1 |
 | `--rojo-consecutivo` | `#B3261E` | Solo el N.º de la orden, solo en papel | Sobre copia rosada 5,02:1 (peor caso) |
-| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS | `#FFFF55` con el azul 11,61:1 |
+| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS; el gris es también el fondo del pie | `#FFFF55` con el azul 11,61:1; azul sobre el gris 6,81:1 |
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
-| Papel | `#FFFFFF`, `#FFF4C2`, `#FBD9E3`; tinta `#1A1C1F`, secundaria `#4A4F57` | Solo documentos de B | Tinta 13,12:1 y secundaria 6,33:1 en la copia rosada |
-| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | Solo la etiqueta de activo | Texto 7,91:1 en la zona más oscura |
+| Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
+| Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | La etiqueta de activo y la placa; `#C9D0D8` es además el texto secundario del encabezado | Texto 7,91:1 en la zona más oscura; `#C9D0D8` sobre el azul 7,96:1 |
 
 - El rojo no se usa para errores ni alertas. Los errores de validación van con icono, texto y borde en los colores de
   la base, ligados al campo con `aria-describedby` y anunciados con `aria-live`; los del sistema, en el recuadro de C.
@@ -149,13 +187,28 @@ Máximo tres familias, todas con licencia OFL y **autoalojadas** (woff2 dentro d
 
 - **Instrument Sans:** toda la interfaz y los textos impresos de la orden. Base de 16 px, líneas de menos de ~80
   caracteres.
-- **VT323:** solo en los momentos de C. Nunca en textos largos ni formularios.
+- **VT323:** es para la voz del sistema (los momentos de C) y para el nombre de la marca, nada más. El nombre va en el
+  encabezado y, con la versión, en el pie, siempre con `NombreMarca.tsx` y a 25 px: a ese tamaño cada píxel de la fuente mide
+  1 × 2 px exactos. Sin negrita ni espaciado, que lo desenfocan. Nunca en textos largos, menús, botones, títulos ni formularios.
 - **IBM Plex Mono:** seriales, QR, códigos VT y campos llenos de la boleta.
 
 La guía maestra pide una o dos familias; tres es una decisión explícita del dueño (ver `docs/decisiones.md`).
 
 ### Reglas generales
 
+- **Tarjetas:** cada bloque de contenido va en una tarjeta con fondo de panel sobre la página, siempre con `TARJETA`
+  (`web/src/componentes/tarjeta.ts`). Un recuadro solo con borde se lee como un documento, sobre todo en el tema claro.
+- **Encabezado:** barra en azul Vitae en los dos temas, con la placa "VT", el nombre de la marca y la navegación en Instrument
+  Sans. La sección activa va en negrita y con la línea y el punto de la línea de vida, en blanco. Sin doble borde, que es de C.
+  Es la misma barra en el inicio de sesión.
+- **Pie:** barra gris delgada al final de cada página, no fija, con "Vitae Tech v" y la versión de `package.json`. A la derecha
+  irá el enlace de privacidad (Fase 5), en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
+  ni pie.
+- **Panel:** cada sección empieza con su título (borde a la izquierda, icono, nombre y cuántos hay), que en el celular se queda
+  arriba al bajar. Un título no se rellena, porque parecería un botón. "Por revisar", que pide una acción, se destaca con borde
+  grueso, icono y contador en el acento, solo si tiene equipos. El relleno de los botones es para la acción de cada tarjeta:
+  "Registrar equipo" va con borde en el panel y es el principal en la página Equipos. En el celular, el botón de cada tarjeta
+  ocupa todo el ancho.
 - **Paleta y temas:** tema oscuro por defecto, tema claro disponible; ambos verificados.
 - **Animaciones:** solo `transform` y `opacity`, nunca `transition: all`, un único momento protagonista por pantalla,
   `prefers-reduced-motion` respetado animación por animación.
@@ -168,12 +221,19 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 3 (Historial) cerrada como `v0.3.0` en la rama `feat/fase-3-historial`, con 215 pruebas en verde (incluida la
-del criterio de salida de punta a punta). Faltan, con el OK del dueño: las capturas nuevas de Swagger (las toma él),
-merge a `main`, tag `v0.3.0`, push y release en GitHub. Lo siguiente es planear la Fase 4 (Vistas y PDF). Los
-pendientes que ya están anotados en [docs/decisiones.md](docs/decisiones.md):
+Fase 4 publicada el 2026-12-23: `v0.4.0` en `main`, con tag y release. No hay trabajo a medias.
+
+Sus dos criterios de salida los cumplió el dueño desde su celular: escanear el QR (2026-12-20) y un servicio completo con foto,
+la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está automatizado en `web/e2e/servicio-completo.e2e.js`.
+
+**Siguiente:** Fase 5, legal y pulido (Ley 1581) y traslado de equipos entre empresas. Empieza por un plan que aprueba el
+dueño, en una rama nueva desde `main`. El pie de la app ya tiene lugar para el enlace de privacidad.
+
+Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar
   eventos.
-- Fase 6: `ForwardedHeaders` detrás de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger
-  en producción (`swagger.json` nombra los campos internos).
+- Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
+  de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
+  los campos internos).
+- Sin fecha: hallazgos 21, 23, 24 y 25 del repaso.

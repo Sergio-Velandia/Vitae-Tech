@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
@@ -16,23 +17,44 @@ namespace VitaeTech.Api.Historial;
 /// </summary>
 public sealed class LectorHistorial(VitaeDbContext db)
 {
-    /// <summary>Una página de la línea de vida, del evento más antiguo al más reciente.</summary>
-    public async Task<ListaPaginada<EventoHistorialDto>> HistorialAsync(Guid equipoId, Paginacion paginacion, CancellationToken ct)
+    /// <summary>Una página de la línea de vida, en el orden pedido.</summary>
+    public async Task<ListaPaginada<EventoHistorialDto>> HistorialAsync(Guid equipoId, OrdenHistorial orden, Paginacion paginacion,
+        CancellationToken ct)
     {
-        var consulta = db.Eventos.AsNoTracking()
-            .Where(e => e.EquipoId == equipoId)
-            // Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en
-            // el mismo instante) manda el orden lógico.
-            .OrderBy(e => VitaeDbContext.FechaVigente(e.Id))
-            .ThenBy(e => e.Tipo == TipoEvento.Alta ? 0
-                : e.Tipo == TipoEvento.Confirmacion || e.Tipo == TipoEvento.Rechazo ? 1
-                : e.Tipo == TipoEvento.Servicio ? 2
-                : e.Tipo == TipoEvento.CambioComponente ? 3
-                : e.Tipo == TipoEvento.Correccion ? 4
-                : 5)
-            .ThenBy(e => e.Id);
-        var pagina = await Filas(consulta).PaginarAsync(paginacion, ct);
+        var pagina = await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct), orden)).PaginarAsync(paginacion, ct);
         return new ListaPaginada<EventoHistorialDto>(await DetallarAsync(pagina.Elementos, ct), pagina.Pagina, pagina.Tamano, pagina.Total);
+    }
+
+    /// <summary>La línea de vida completa, sin páginas y del más antiguo al más reciente, para el PDF del historial.</summary>
+    public async Task<List<EventoHistorialDto>> LineaDeVidaAsync(Guid equipoId, CancellationToken ct) =>
+        await DetallarAsync(await Filas(Ordenados(equipoId, await PiezasMovidasAsync(equipoId, ct), OrdenHistorial.Cronologico)).ToListAsync(ct), ct);
+
+    /// <summary>
+    /// Los cambios hechos en otros equipos que movieron una pieza desde este o hacia este: quedan en los dos historiales.
+    /// Van en una consulta aparte para que la línea de vida siga usando el índice de sus eventos.
+    /// </summary>
+    private Task<List<Guid>> PiezasMovidasAsync(Guid equipoId, CancellationToken ct) =>
+        db.CambiosComponente.AsNoTracking()
+            .Where(c => c.EquipoOrigenId == equipoId || c.EquipoDestinoId == equipoId)
+            .Select(c => c.EventoId)
+            .ToListAsync(ct);
+
+    /// <summary>
+    /// Por la fecha vigente (puede estar corregida). A la misma hora (el alta o la confirmación abren un servicio en el mismo
+    /// instante) manda el orden lógico. Un orden es exactamente el otro al revés.
+    /// </summary>
+    private IQueryable<Evento> Ordenados(Guid equipoId, List<Guid> piezasMovidas, OrdenHistorial orden)
+    {
+        Expression<Func<Evento, int>> lugar = e => e.Tipo == TipoEvento.Alta ? 0
+            : e.Tipo == TipoEvento.Confirmacion || e.Tipo == TipoEvento.Rechazo ? 1
+            : e.Tipo == TipoEvento.Servicio ? 2
+            : e.Tipo == TipoEvento.CambioComponente ? 3
+            : e.Tipo == TipoEvento.Correccion ? 4
+            : 5;
+        var eventos = db.Eventos.AsNoTracking().Where(e => e.EquipoId == equipoId || piezasMovidas.Contains(e.Id));
+        return orden == OrdenHistorial.Reciente
+            ? eventos.OrderByDescending(e => VitaeDbContext.FechaVigente(e.Id)).ThenByDescending(lugar).ThenByDescending(e => e.Id)
+            : eventos.OrderBy(e => VitaeDbContext.FechaVigente(e.Id)).ThenBy(lugar).ThenBy(e => e.Id);
     }
 
     /// <summary>Un evento con su detalle, o null si no existe o no es visible.</summary>
@@ -61,6 +83,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
             RolAutor = e.RolAutor,
             Motivo = e is EventoBaja ? ((EventoBaja)e).Motivo : e is EventoRechazo ? ((EventoRechazo)e).Motivo : null,
             VersionAnterior = e is EventoConfirmacion ? ((EventoConfirmacion)e).VersionAnterior : null,
+            QueLePasa = e is EventoAlta ? ((EventoAlta)e).QueLePasa : null,
         });
 
     /// <summary>El detalle de los eventos dados, con una consulta por tipo.</summary>
@@ -91,7 +114,8 @@ public sealed class LectorHistorial(VitaeDbContext db)
             correcciones.TryGetValue(e.Id, out var c)
                 ? new CorreccionDto(c.Objetivo, c.EventoCorregidoId, c.Motivo, Json(c.VersionAnterior)!.Value,
                     Json(c.VersionNueva)!.Value, c.DatosPersonales)
-                : null)).ToList();
+                : null)
+        { QueLePasa = e.QueLePasa }).ToList();
     }
 
     private async Task<Dictionary<Guid, ServicioDto>> ServiciosAsync(IQueryable<Servicio> consulta, CancellationToken ct)
@@ -147,7 +171,7 @@ public sealed class LectorHistorial(VitaeDbContext db)
         var cambios = await consulta.AsNoTracking()
             .OrderBy(c => c.Evento.Fecha).ThenBy(c => c.EventoId)
             .Select(c => new CambioDto(
-                c.EventoId, c.ServicioId, c.Servicio.NumeroOrden, c.Clase, c.Componente, c.Antes, c.Despues, c.CampoFicha,
+                c.EventoId, c.Evento.Equipo.CodigoQr, c.ServicioId, c.Servicio.NumeroOrden, c.Clase, c.Componente, c.Antes, c.Despues, c.CampoFicha,
                 c.EquipoOrigenId, db.Equipos.Where(e => e.Id == c.EquipoOrigenId).Select(e => e.CodigoQr).FirstOrDefault(),
                 c.EquipoDestinoId, db.Equipos.Where(e => e.Id == c.EquipoDestinoId).Select(e => e.CodigoQr).FirstOrDefault(),
                 false))
@@ -186,5 +210,6 @@ public sealed class LectorHistorial(VitaeDbContext db)
         public Rol RolAutor { get; init; }
         public string? Motivo { get; init; }
         public string? VersionAnterior { get; init; }
+        public string? QueLePasa { get; init; }
     }
 }

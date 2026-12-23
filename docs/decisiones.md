@@ -216,7 +216,7 @@ tampoco arranca si apunta a localhost o a una IP de loopback: los enlaces no abr
 
 Hoy, si alguien olvida su contraseña, el admin genera un enlace de invitación nuevo y se lo comparte (Vitae Tech no
 envía correos). Es una solución temporal: la recuperación por correo, en la que el usuario la pide sin pasar por el
-técnico, llega con las automatizaciones de n8n (Fase 8).
+técnico, llega en la Fase 6. *Cambiado el 2026-12-21: antes iba en la Fase 8, que queda fuera de lo que se sustenta.*
 
 ## 2026-12-16: límite de intentos por IP, con el limitador de ASP.NET Core
 
@@ -358,10 +358,7 @@ HTML, ejecutables, ZIP y Office. No hay antivirus: lo mitigan la lista blanca y 
 Librería de imágenes: **SkiaSharp 4.159.0** con **SkiaSharp.NativeAssets.Linux.NoDependencies 4.159.0**, ambas MIT.
 Se descarta SixLabors.ImageSharp 4.1.4: su licencia (Six Labors Split License) es Apache 2.0 solo bajo condiciones
 (software open source o ingresos menores a 1 millón de dólares al año) y la licencia del repo sigue por decidir.
-Verificado el 2026-12-19 y el 2026-12-20: las pruebas del normalizador pasan en un contenedor `sdk:10.0` (Ubuntu
-24.04); la imagen de la API (`aspnet:10.0`, también Ubuntu 24.04) trae `libSkiaSharp.so` y recibe, reduce y entrega
-fotos por HTTP; y la CI (`ubuntu-latest`, que ya es Ubuntu 26.04) pasa las 214 pruebas. La CI lo vuelve a comprobar en
-cada push.
+Funciona en la imagen de la API (`aspnet:10.0`, Ubuntu 24.04), que ya trae `libSkiaSharp.so`.
 
 Cómo quedó (bloque 5):
 
@@ -440,3 +437,495 @@ componente, o la identificación y la ficha del equipo.
   el cliente antes de activar el equipo.
 - PostgreSQL guarda las versiones como `jsonb`, que ordena las claves a su manera: se comparan por contenido, no como
   texto.
+
+## 2026-12-20: plan de la Fase 4 (vistas y PDF)
+
+Aprobado por el dueño el 2026-12-20:
+
+- **El frontend vive en el mismo repositorio**, en `web/`, con su propio trabajo en la CI (lint, pruebas y build).
+- **Dependencias del frontend:** React, React Router, Vite, TypeScript, Tailwind 4 con `@tailwindcss/vite`,
+  lucide-react, Vitest, Testing Library (react y user-event), jsdom y oxlint; `@playwright/test` como dependencia de
+  desarrollo para las capturas y la prueba de punta a punta. Sin librería de animación: el movimiento va en CSS. El
+  dueño pidió confirmar en npm que cada versión fuera estable y tuviera al menos dos semanas publicada; quedaron
+  fijadas (sin `^`): react y react-dom 19.3.1, react-router 8.5.3, vite 8.4.1, @vitejs/plugin-react 6.3.1,
+  typescript 7.0.2, tailwindcss y @tailwindcss/vite 4.3.5, lucide-react 1.88.0, vitest 5.1.2,
+  @testing-library/react 16.3.3, @testing-library/user-event 14.6.14, jsdom 31.0.1, oxlint 1.96.0,
+  @playwright/test 1.65.2, @types/react 19.3.3 y @types/react-dom 19.3.0. Todas MIT, salvo TypeScript y Playwright
+  (Apache-2.0) y lucide (ISC).
+- **PDF con SkiaSharp** (`SKDocument.CreatePdf`), que ya es dependencia y es MIT. Se descartaron PDFsharp y MigraDoc,
+  que desde la 6.5 son AGPL-3.0, y QuestPDF, cuya licencia comunitaria depende de los ingresos de quien la usa. Las
+  fuentes van en el repositorio como TTF con licencia OFL: Instrument Sans e IBM Plex Mono.
+- **PdfPig** (Apache-2.0) solo en el proyecto de pruebas, para extraer el texto de los PDF y comprobar que no lleven
+  nada de la parte interna.
+- **Orden de servicio:** tres copias en papel blanco para no gastar tinta, distinguidas por una franja delgada de color
+  y el texto "Copia: cliente", "Copia: técnico" y "Copia: archivo". Se puede imprimir solo la copia del cliente o las
+  tres. N.º en rojo, sello EN REVISIÓN (borde simple) o ENTREGADO (borde doble), dos espacios de firma y sin precio.
+  La descargan el admin y el cliente.
+- **En desarrollo, Vite reenvía `/api`** a la API, así el navegador ve un solo origen. Aun así la API trae una
+  política CORS limitada a `App:UrlFrontend`, lista para la Fase 6.
+- **Versiones:** si la fase se alarga, no se salta a 0.5.0. Se publica `v0.4.0-beta.1` con los bloques 1 a 4 y
+  `v0.4.0` al cerrar, para que la versión siga coincidiendo con la fase.
+
+## 2026-12-20: el refresh token va en una cookie HttpOnly (cambio incompatible)
+
+Con un frontend en el navegador, guardar el refresh en `localStorage` lo deja al alcance de cualquier script que se
+cuele en la página. Ahora:
+
+- **El token de acceso vive solo en memoria** del frontend (dura 15 minutos y se pierde al recargar).
+- **El refresh va en la cookie `vitae_sesion`:** HttpOnly (el JavaScript no la lee), Secure (solo por https),
+  SameSite=Strict (no viaja en peticiones que nacen en otro sitio) y con ruta `/api/auth` (no viaja con el resto de
+  la API). Al recargar, el frontend pide `POST /api/auth/refresh` y recupera la sesión.
+- **Sin el prefijo `__Secure-`** en el nombre: los navegadores tratan `http://localhost` como seguro para las cookies
+  Secure, pero no hay garantía de que todos acepten el prefijo ahí. Los atributos son los mismos.
+- **CSRF:** SameSite=Strict impide que otro sitio dispare la renovación con la cookie; además, refresh y logout solo
+  devuelven un token en el cuerpo, que otro origen no puede leer por CORS.
+- **Cierre de sesión:** `POST /api/auth/logout` revoca ese refresh (motivo `cierre_de_sesion`) y borra la cookie.
+  Responde 204 siempre, para no revelar si la sesión existía. El token de acceso sigue valiendo hasta que vence; es el
+  costo de no consultar una lista negra en cada petición, y la consulta de vigencia del usuario ya corta a los
+  desactivados.
+- **Si un refresh cerrado se vuelve a presentar**, cuenta como reuso: se revocan todas las sesiones del usuario, como
+  con uno ya rotado.
+
+## 2026-12-20: https en la red local para probar desde un celular
+
+El criterio de salida de la Fase 4 pide escanear el QR con el celular. El celular no abre `localhost`, y una cookie
+Secure no se guarda por http en una IP de la red. Se resuelve solo en desarrollo:
+
+- **mkcert** (BSD-3-Clause, herramienta del computador, no dependencia del proyecto) crea una autoridad local y un
+  certificado para `localhost` y la IP de la red. Lo genera `scripts/certificado-local.mjs` en `.certs/`, que está en
+  `.gitignore`.
+- **`docker-compose.red-local.yml`** se suma al compose normal: la API escucha además por https en el puerto 8443,
+  publicado solo en esa IP, y `App__UrlFrontend` apunta a la dirección del frontend en la red, así el QR y los enlaces
+  de invitación abren en el celular. El compose normal sigue publicando solo en `127.0.0.1`.
+- El servidor de Vite usará el mismo certificado (bloque 3 de la fase).
+- La guía para instalar la autoridad en Android y en iPhone está en `docs/probar-desde-el-celular.md`. La llave de la
+  autoridad (`rootCA-key.pem`) nunca sale del computador.
+
+## 2026-12-20: informes en PDF con SkiaSharp
+
+`GET /api/equipos/{id}/historial.pdf` y `GET /api/servicios/{id}/orden.pdf`, en la carpeta `Informes` (el componente
+"Informes, servicio de PDF" del C4).
+
+- **Maquetación propia.** SkiaSharp dibuja el PDF pero no reparte texto en líneas ni en páginas. `MaquetaPdf` lo hace:
+  parte por palabras (y por caracteres una palabra más ancha que la hoja), pasa de página cuando algo no cabe, no deja
+  un título solo al pie y dibuja el encabezado y el pie al final, cuando ya sabe el total de páginas. Hoja carta, la
+  habitual en Colombia, con márgenes de 19 mm.
+- **Fuentes.** TTF estáticos de los repositorios oficiales: Instrument Sans Regular y SemiBold, e IBM Plex Mono Medium
+  (unos 350 KB dentro del ensamblado). SkiaSharp las incrusta enteras aunque las nombre como subconjunto, así que cada
+  PDF pesa unos 175 KB. Lo que las fuentes no tienen (emojis, otros alfabetos) sale como "?"; el español está completo.
+- **Fechas en hora de Colombia** con desfase fijo de UTC−5 (sin horario de verano desde 1993) y meses escritos a mano:
+  el resultado no depende de la base de zonas horarias ni de la cultura del contenedor.
+- **Qué no llevan.** La parte interna, nunca, tampoco cuando los descarga el admin: se arman solo con los DTO del
+  historial. Tampoco "asignado a" ni nombres de personas (dicen "el técnico" o "el cliente"), ni las imágenes de las
+  evidencias: el documento circula impreso o por correo (Ley 1581, circulación restringida). Todo eso está en la app y
+  el historial enlaza a la ficha.
+- **Sellos derechos.** Girados parecían más de sello, pero su texto se extraía letra por letra y al revés: así lo
+  recibirían un lector de pantalla y quien copie el texto.
+- **Accesibilidad.** El texto es real (se selecciona, se busca y se extrae con su mapa Unicode) y el orden de lectura
+  sigue el visual, pero el PDF no va etiquetado (PDF/UA): SkiaSharp 4.159 no expone el árbol de estructura. La misma
+  información está en HTML accesible en la app. Si algún cliente lo exige, se revisa.
+- **Copias de la orden.** Papel blanco con una franja dentro del área imprimible (a sangre se perdería en muchas
+  impresoras): azul Vitae para el cliente, y dos tokens nuevos para el técnico (`#8F6A00`, 4,97:1 sobre blanco) y el
+  archivo (`#A3346B`, 6,44:1). Reemplazan al papel amarillo y rosado, que gastaba tinta. La franja no es la única
+  señal: cada página dice "Copia: cliente", "técnico" o "archivo".
+- **Cambios de componente.** En el historial aparecen una sola vez, como eventos de la línea de vida (el Tratamiento
+  dice cuántos hubo); en la orden van dentro del Tratamiento. Una corrección muestra su motivo y, por campo, cómo estaba
+  y cómo quedó; los campos que no cambiaron no se listan.
+- **Cómo se prueba.** PdfPig extrae el texto en las pruebas; el recorrido de rutas busca los centinelas de la parte
+  interna también dentro de los PDF, y una prueba de control comprueba que el detector sí los ve dentro de uno.
+
+## 2026-12-20: la orden de servicio identifica a las dos partes
+
+Pedido del dueño: la orden la firman el técnico y el cliente, así que debe decir quiénes son.
+
+- **El técnico**, arriba: nombre comercial, teléfono, correo y NIT/RUT opcional, desde `App:Tecnico:*` (variables
+  `App__Tecnico__NombreComercial`, `__Telefono`, `__Correo` y `__Nit`). No van en el código ni en el repositorio: solo
+  `appsettings.Development.json` trae valores, ficticios. Fuera de Development los tres primeros son obligatorios y se
+  validan al arrancar, como `App:UrlFrontend`: sin ellos, la orden no diría quién presta el servicio.
+- **El cliente**: el nombre de la empresa, también si es persona natural. Es la otra parte del documento y lo firma.
+- **Las personas siguen fuera**: ni quién registró cada etapa ni "asignado a". El historial no cambia.
+- "Vitae Tech" pasa del encabezado al pie ("Generada con Vitae Tech"): el documento es del técnico.
+- Teléfono y correo van en una línea para que una orden completa siga cabiendo en una hoja por copia.
+
+## 2026-12-20: base del frontend
+
+Bloque 3 de la Fase 4, en `web/`. Lo que no se ve en el código a simple vista:
+
+- **Dependencias.** Las aprobadas, fijadas sin `^`. `@testing-library/dom` 10.4.2 entra sola como dependencia par de
+  Testing Library (no se lista aparte). Sin `@types/node`: por eso `vite.config.js` es JavaScript y no TypeScript.
+  `@playwright/test` se instala cuando se use, para las capturas y la prueba de punta a punta. Node 24 LTS en la CI;
+  react-router y jsdom piden `^22.22.2 || ^24.15.0 || >=26`.
+- **Sesión.** El token de acceso vive en una variable del cliente de la API y se recupera al recargar con
+  `POST /api/auth/refresh`. La API rota el refresh sin margen y trata un refresh repetido como robo (revoca todas las
+  sesiones). Por eso nunca hay dos renovaciones a la vez:
+  - en una pestaña, las peticiones comparten la que esté en curso (también las dos del modo estricto de React);
+  - entre pestañas, se turnan con un candado de Web Locks (`vitae-sesion`), así cada una manda la cookie que dejó la
+    anterior;
+  - el cierre de sesión usa el mismo candado, para no cerrar una cookie que otra pestaña acaba de rotar.
+- **Reloj.** El vencimiento del token se mide con la cabecera `Date` del servidor: un celular con la hora corrida no
+  renueva antes de cada petición ni usa un token vencido.
+- **Regreso después de iniciar sesión.** Una ruta que pide sesión manda a `/entrar?volver=…`, y al entrar se vuelve ahí.
+  `volver` solo acepta rutas de esta aplicación (nada de `//otro-sitio`, `https:` ni `javascript:`). Si el destino es
+  la ficha de un equipo, la página dice cuál ("Inicia sesión para ver el equipo VT-…"): es el camino del QR.
+- **Enlace de invitación.** El token se lee del fragmento (`#token=`), que nunca llega al servidor, y se quita de la
+  dirección apenas se lee: no queda en el historial del navegador ni en una captura.
+- **Tokens y temas.** La paleta de CLAUDE.md va en variables CSS, y encima, tokens semánticos por tema (`fondo`,
+  `panel`, `texto`, `secundario`, `borde`, `acento`, `sobre-acento`, `bios-*`). Se quitó la paleta por defecto de
+  Tailwind: no existe `bg-red-500` ni otro color fuera de los tokens. El oscuro es el tema de siempre; el claro queda
+  guardado en el navegador. `public/tema.js` lo aplica antes de pintar, como archivo y no como script en línea, para que
+  la política de contenido de la Fase 6 pueda prohibir los scripts en línea.
+- **Fuentes.** woff2 recortados al latín: Instrument Sans variable (400 a 700) y VT323, con fonttools desde sus TTF
+  oficiales; IBM Plex Mono Medium es el recorte que publica IBM, sin tocar, porque "Plex" es un nombre reservado de su
+  licencia OFL. Pesan 30, 18 y 18 KB. Solo se precarga Instrument Sans.
+- **Capa C.** El recuadro azul con VT323 aparece en la carga, sin conexión, error del sistema, página que no existe y
+  estados vacíos. Si falla el sistema mientras se envía un formulario (sin conexión al iniciar sesión, por ejemplo), el
+  recuadro aparece compacto encima del formulario, no dentro de sus campos, y lo escrito se conserva. Los errores de
+  validación y de credenciales van en la base: icono, texto y borde, ligados al campo y anunciados.
+- **Reglas de diseño con prueba.** `src/diseno.test.ts` falla si un componente usa un color suelto o una clase de
+  color arbitraria, si la capa C sale de `src/arranque`, si el rojo del consecutivo entra a la aplicación, si algo usa
+  `transition: all` o si una animación no tiene su versión con movimiento reducido.
+- **Movimiento.** Solo dos animaciones: el cursor de bloque de la pantalla de carga (el único movimiento que nadie
+  dispara, quieto con movimiento reducido) y el icono que gira en un botón que espera respuesta (también quieto; el
+  texto del botón cambia a "Iniciando sesión…"). La carga aparece después de 300 ms, para que no parpadee si la
+  respuesta llega antes.
+
+## 2026-12-20: ajustes del bloque 3 tras la revisión del dueño
+
+- **Al iniciar, cada falla con su pantalla.** El dueño vio "El sistema tuvo un error" al abrir la app. La causa: su
+  contenedor de la API era anterior al bloque 1 y respondía 415 a `POST /api/auth/refresh` sin cuerpo. Eso sigue
+  siendo un error del sistema (la API no responde lo esperado), pero de paso apareció un caso real mal clasificado:
+  con la API caída, el proxy de Vite responde 502 y la app mostraba el error genérico. Ahora 502, 503 y 504 (los
+  responde un intermediario cuando la API no contesta; la API nunca los usa) cuentan como "sin conexión", igual que
+  un fetch sin respuesta. Un 401 al renovar va directo a iniciar sesión, y un 500 sigue siendo error del sistema. Hay
+  prueba de cada caso al iniciar.
+- **El recuadro de arranque es un panel compacto y centrado,** del alto de su contenido. Antes el azul se estiraba hasta
+  el final de la pantalla (el contenedor flex no centraba en vertical) y parecía que no había cargado. Se comparó con
+  la pantalla completa en azul, con capturas: se eligió el panel porque es la misma pieza que aparece dentro de otras
+  páginas (estados vacíos, el error al enviar un formulario) y porque la carga a pantalla completa destellaría en azul
+  en cada arranque, sobre todo en el tema claro.
+- **Node 24 LTS fijado:** `web/.nvmrc` (24), `engines` en `^24.15.0` y `engine-strict=true` en `web/.npmrc`, así
+  npm se niega a instalar con otra versión.
+- **`@testing-library/dom` 10.4.2 fijada** en `package.json`, a pedido del dueño. **`@playwright/test` 1.65.2**
+  instalada (aprobada en el plan) para tomar las capturas a 375 px, con el Chrome del sistema (`channel: 'chrome'`),
+  sin descargar navegadores.
+- **Acciones de la CI alineadas:** `actions/checkout@v7` en los dos trabajos, `actions/setup-node@v7` y
+  `actions/setup-dotnet@v6` (la última versión mayor que existe; no hay v7). Todas corren sobre Node 24.
+
+## 2026-12-20: consulta en el frontend (bloque 4 de la Fase 4)
+
+- **Buscar por código en la API, no en el navegador.** La lista llega por páginas, así que filtrar en el frontend solo
+  buscaría en la página cargada. Se agregó `?buscar=` a `GET /api/equipos` (contiene, sin distinguir mayúsculas,
+  máximo 100 caracteres) en lugar de una ruta nueva. El aislamiento sigue solo en los filtros globales: hay prueba de
+  que un cliente no encuentra un equipo de otra empresa aunque escriba su código completo. Los comodines de LIKE (`%`, `_`) se buscan como texto.
+- **Los archivos protegidos nunca van por su URL.** Foto, evidencias, etiqueta y PDF piden token; un `<img src>` o
+  un enlace directo los pediría sin él. El frontend los descarga con `pedirArchivo` (la misma sesión y la misma
+  renovación única que el resto) y los muestra con una URL `blob:` que se libera al cambiar de página. Las
+  evidencias se traen solo cuando se pide verlas o descargarlas. El nombre del archivo sale de `Content-Disposition`,
+  sin carpetas.
+- **Etapas: solo el servicio en curso las despliega.** Los servicios entregados quedan plegados con un botón "Ver
+  etapas y evidencias" (`aria-expanded`), para que el cliente pueda revisar un servicio cerrado sin que la línea de
+  vida se vuelva una lista de etapas. La línea de vida va del más antiguo al más reciente, como el PDF, y pide hasta
+  100 eventos por página con un botón para traer más.
+- **La ficha dice lo mismo que el PDF.** Fechas en hora de Colombia (UTC−5 fijo, sin depender de la zona del
+  celular), N.º de orden con seis cifras, "Lo registró el técnico/el cliente" y los mismos nombres de campos.
+- **"Asignado a" sí aparece en la app.** Es un dato personal (Ley 1581): no va en las versiones ni en los PDF, pero la
+  API lo entrega a los usuarios de la empresa dueña del equipo, que es su finalidad. La corrección de ese dato también
+  se muestra en la app (el PDF remite a ella).
+- **La ficha nunca pide la parte interna.** Prueba con centinelas: aunque la respuesta trajera notas, precio o minutos,
+  la ficha solo pinta los campos que conoce y no llama a ninguna ruta `/interno`, ni para el cliente ni para el
+  admin. La vista interna del técnico llega en el bloque 5.
+- **Capa C dentro de las páginas.** Carga, sin conexión, error del sistema, equipo no encontrado y estados vacíos usan
+  el recuadro de arranque; los datos de la ficha y la línea de vida van en la base. Los sellos y el papel siguen solo
+  en los PDF.
+- **Aprobado por el dueño al revisar el bloque 4:** la búsqueda en la API, "asignado a" visible en la app para la
+  empresa dueña y el botón "Ver etapas y evidencias" en los servicios entregados. Los cinco ajustes visuales que pidió
+  quedan anotados en CLAUDE.md para la crítica del bloque 6.
+
+## 2026-12-20: plan del bloque 5 (trabajo del técnico) y bloque 5b
+
+Aprobado por el dueño:
+
+- **Bloque 5**, todo desde la app y sin cambios previstos en la API ni dependencias nuevas:
+  - cola de revisión: confirmar un equipo pendiente (abre su primer servicio) o rechazarlo con motivo;
+  - alta de un equipo con su ficha técnica, por el técnico (queda activo) y por el cliente (RF-07, queda pendiente);
+  - desde la ficha: abrir un servicio y registrar la etapa que sigue, cada una en su página (Diagnóstico,
+    Tratamiento con sus cambios de componente y "Registrar entrega");
+  - subir evidencias y la foto del equipo;
+  - parte interna (notas, precio y minutos) en la ficha, solo para el admin;
+  - imprimir la orden de servicio (copia del cliente o las tres) y dar de baja con motivo;
+  - borrador de cada formulario guardado en la pestaña (`sessionStorage`), para no perder lo escrito si el celular
+    recarga.
+- **Bloque 5b**, en esta misma fase y después del 5: correcciones con motivo y administración de empresas, usuarios
+  e invitaciones. No van a la Fase 5, que es legal y pulido.
+- **`v0.4.0-beta.1` al terminar el bloque 5**, en lugar de después del 4. El dueño dio el OK para el tag.
+- **Criterio de salida 1 cumplido:** el QR de la etiqueta abre la ficha en un celular real (ver "Dónde quedamos" en
+  CLAUDE.md).
+
+
+## 2026-12-20: trabajo del técnico en el frontend (bloque 5 de la Fase 4)
+
+- **Mensajes de validación de la API en español (no estaba en el plan).** Al probar los formularios contra la API
+  real, los errores de `[Required]`, `[StringLength]` y `[Range]` salían en inglés y llegaban tal cual a la persona.
+  Se tradujeron en un solo lugar (`Validacion/MensajesEnEspanol.cs`, un proveedor de metadatos de MVC) en vez de
+  escribir un mensaje en cada atributo; los mensajes propios de cada campo se respetan. Tres pruebas lo cubren.
+- **Cada acción en su página.** Confirmar, rechazar, dar de baja, abrir servicio, cada etapa, evidencia, foto y parte
+  interna tienen su ruta bajo `/equipos/:codigo/…`, sin ventanas emergentes: en el celular se navegan igual, el botón
+  atrás funciona y el foco va al título. Al terminar, la ficha muestra un aviso con lo que se hizo.
+- **Las páginas del técnico no existen para el cliente.** Responden "Esta página no existe" sin pedir nada a la API,
+  igual que un recurso de otra empresa responde 404 y no 403. La API sigue siendo la que protege; esto solo evita
+  mostrar formularios que fallarían.
+- **Parte interna en la ficha, con una sola petición.** El técnico pide `GET /api/equipos/{id}/interno` una vez y la
+  línea de vida la muestra en un recuadro con borde punteado "Parte interna. Solo la ves tú." en cada servicio (y en
+  otro evento solo si ya tiene una). Editar abre su página con las versiones anteriores y pide el motivo del cambio.
+  La prueba de centinelas cubre ahora los dos roles: el cliente nunca llama a `/interno` y el técnico ve lo interno
+  solo dentro del recuadro.
+- **El servicio en curso se busca desde el final del historial.** Es el último servicio, así que se pide la última
+  página (y la anterior). Lo usan el panel de acciones de la ficha y la página de la etapa.
+- **Imprimir la orden en una pestaña nueva.** La pestaña se abre dentro del clic (si no, el navegador la bloquea) y
+  recibe el PDF con URL `blob:` cuando llega. Sin visor de PDF (`navigator.pdfViewerEnabled` falso, como en Chrome
+  para Android) el PDF se descarga.
+- **Borrador por persona.** La clave lleva el id del usuario (`vitae-borrador:{usuario}:{formulario}`), solo se
+  recuperan los campos que el formulario conoce y todos se borran al cerrar sesión: en un computador compartido nadie
+  ve lo que escribió otro. Los archivos no se guardan en el borrador.
+- **Alta en tres pasos también en escritorio.** Identificación, ficha técnica y más datos (todo opcional). Un error
+  de la API lleva al paso que tiene el campo. Con una sola empresa, el cliente no tiene que elegirla. "Lo que busca el
+  cliente" solo aparece para el técnico, porque la API solo se lo acepta a él.
+- **Pendiente para el bloque 6:** al cerrar sesión desde una página que no es la lista, el inicio de sesión guarda
+  esa página para volver a ella (`?volver=`), igual que cuando la sesión vence. No es un riesgo (la otra persona
+  vería "no encontrado"), pero se revisará en la crítica.
+
+## 2026-12-20: plan del bloque 5b (correcciones y administración)
+
+Aprobado por el dueño, sin cambios previstos en la API ni dependencias nuevas:
+
+- **Correcciones, solo el técnico, cada una en su página y con motivo:** datos del equipo (identificación y ficha, con
+  los mismos pasos del alta), el texto y la fecha de una etapa registrada, y un cambio de componente (componente, lo
+  que había y lo que quedó). Antes de enviar, un paso "Revisa la corrección" muestra solo lo que cambia; si nada
+  cambia, no se envía.
+- **Resaltar lo que cambió**, palabra por palabra y sin librerías, en la línea de vida y en la revisión previa: lo
+  que sale tachado y lo que entra subrayado, con texto para lectores de pantalla y sin rojo. Si casi todo cambió, se
+  muestran los dos textos sin marcas.
+- **Administración** en un menú solo del técnico: empresas (crear, editar, desactivar y reactivar), usuarios (crear,
+  editar, desactivar y reactivar), membresías e invitaciones. El enlace de invitación se muestra una vez, con su
+  vencimiento y un botón para copiarlo, y nunca se guarda en el navegador.
+- **La app solo crea clientes** (un segundo técnico se crea por Swagger) y **las contraseñas siempre se definen con el
+  enlace de invitación**, que también sirve para quien olvidó la suya. La app no ofrece poner una contraseña.
+- **"Ajustar los datos antes de confirmar"** en la confirmación de un equipo pendiente: la API solo deja corregir un
+  pendiente al confirmarlo, y así el ajuste no aparece como una corrección en la línea de vida del cliente.
+
+Cómo quedó (2026-12-21):
+
+- **Comparación propia, sin dependencias.** `utilidades/diferencias.ts` compara por palabras con la subsecuencia
+  común más larga. No marca nada si los textos son iguales, si uno está vacío, si menos del 30 % de las palabras
+  coincide, o si la comparación pasaría de un millón de celdas (textos enormes): en esos casos se ven los dos textos
+  completos. Los espacios al final de una palabra quedan fuera de la marca.
+- **Las piezas del alta se comparten.** Los pasos (`FormularioPorPasos`, `usePasos`) y los campos del equipo
+  (`CamposDelEquipo`, `datosDelEquipo`) son los mismos en el alta, en la corrección de los datos y en "Ajustar y
+  confirmar". La corrección envía la identificación o la ficha completas solo si algo de ellas cambió; la otra va en
+  `null`.
+- **La fecha de una etapa se escribe en hora de Colombia** (`datetime-local`) y viaja en `null` si no se tocó, para
+  que la API la conserve.
+- **Dos motivos sin confusión.** En el Tratamiento, "Por qué se hizo" es un campo de la etapa y "Motivo de la
+  corrección" es el de la corrección; los errores de la API (`Etapa.Motivo` y `Motivo`) llegan cada uno a su campo.
+- **El enlace de invitación vive solo en la memoria de la página.** No pasa por el borrador ni por el almacenamiento
+  del navegador (hay prueba), y editar los datos de la cuenta no lo borra de la pantalla. Si el navegador no deja
+  copiar, el enlace queda seleccionado para copiarlo a mano.
+
+## 2026-12-21: bloque 5c, los requisitos que faltaban (RF-15, RF-16 y RF-18)
+
+El dueño pidió avanzar sin visto bueno entre pasos: lo reversible se decidió por lo más seguro y simple. Confirmó todo lo de
+esta sección el 2026-12-21.
+
+- **Último servicio (RF-15):** si hay un servicio abierto, se muestra ese con su fecha de ingreso; si no,
+  el último entregado con la fecha de entrega. Las fechas son las vigentes, con sus correcciones.
+- **Búsqueda del técnico (RF-16):** si escribe varias palabras, el equipo debe tenerlas todas, cada una
+  en cualquiera de sus datos ("lenovo trebol"). También busca por código interno, que hace de serial cuando no hay uno
+  visible. Usa la extensión `unaccent`, que viene con PostgreSQL.
+- **"Asignado a" solo lo busca el técnico.** Para el cliente la API busca solo por código, aunque escriba otra cosa.
+- **Equipos por atender (RF-18).** `atencion=sin_servicio` cuenta solo equipos activos sin servicio abierto, desde la
+  última entrega o desde el alta. El cliente también puede usar `atencion` en la API, sobre sus
+  propios equipos; no le muestra nada que no vea ya en su lista.
+- **Panel:** reemplaza a "Por revisar" en el menú, porque cuatro opciones no caben en un celular de
+  360 px. Cada lista muestra hasta cinco equipos y enlaza a la completa.
+- **Rendimiento, medido con 5.000 equipos, 25.000 servicios y 100.000 etapas.** La primera versión tardaba 2,9 s en la
+  lista y 7,9 s en "sin servicio": EF repetía los filtros por empresa dentro de cada subconsulta. Ahora la vista
+  `servicio_resumen` da una fila por servicio, con su propio filtro por empresa, y los últimos servicios de la página se
+  piden en una sola consulta aparte. Mediana: lista 39 ms, búsqueda 74 ms, en curso 190 ms, sin servicio 496 ms. Una
+  prueba comprueba que el número de consultas no cambia con más equipos. No se agregaron índices: ninguno de los que
+  ya existen hacía falta ampliar a esta escala.
+- **El paso 1 del alta que una vez no avanzó.** Se repitió el alta más de 150 veces, con red lenta, procesador lento,
+  clic lento, Enter y toques dobles. Con un solo toque nunca falló. Con un toque doble en el celular falló siempre: al
+  avanzar, "Paso anterior" aparecía en el lugar de "Siguiente" y el segundo toque devolvía al paso 1. Es una causa real
+  y quedó corregida con su prueba, pero no se puede asegurar que sea la de aquella vez.
+
+## 2026-12-21: ajustes visuales de la Fase 4
+
+Confirmados por el dueño el 2026-12-21.
+
+- **Ficha en el celular:** el servicio en curso va arriba, con un enlace "Ver el servicio"; la ficha
+  técnica, la etiqueta y la foto van plegadas en un solo bloque por debajo de 1024 px. La línea de vida seguía
+  del más antiguo al más reciente; el mismo día se invirtió en la app (ver "arreglos del repaso").
+- **El servicio en curso sale de `ultimoServicio`**, que ya viene con el equipo: la ficha dejó de recorrer el historial
+  para saber si hay uno abierto.
+- **"Descargar historial en PDF" es el botón principal solo para el cliente:** para el técnico, lo
+  principal es la etapa que sigue.
+- **Etiqueta de ejemplo en el inicio de sesión (capa A).** Es la misma que genera la API, con el equipo
+  ficticio VT-TREB0001 y un dominio reservado (`vitaetech.example`). Se oculta si aparece el recuadro del sistema, para
+  que las capas A y C no compartan pantalla.
+- **Imágenes del seed dibujadas con SkiaSharp**, que ya se usa para el PDF: no hay binarios en el repositorio ni fotos
+  de nadie, y pasan por el mismo normalizador que las subidas reales.
+
+## 2026-12-21: cierre de la Fase 4
+
+- **Las pruebas de punta a punta usan la API y la base reales**, con los usuarios del seed, en un trabajo aparte de la CI.
+  Playwright ya estaba en el proyecto: no se agregó ninguna dependencia.
+- **La revisión de accesibilidad es propia y se suma axe-core.** La propia mide contraste, nombres, tamaño de los controles,
+  encabezados, teclado, foco y movimiento reducido. El dueño aprobó axe-core el 2026-12-21, solo como dependencia de
+  desarrollo: versión 4.14.1, licencia MPL-2.0, fijada sin `^`. No llega a la app publicada. Corre en la CI sobre las mismas
+  páginas con las reglas A y AA de WCAG 2.0 y 2.1, y una prueba planta un error para comprobar que lo encuentra. Ninguna de
+  las dos reemplaza probar con un lector de pantalla.
+- **RF-02 queda parcial y la recuperación por correo pasa a la Fase 6** (decidido por el dueño el 2026-12-21): la Fase 8 queda
+  fuera de lo que se sustenta. Mientras tanto, el cliente le pide otro enlace al técnico, y el técnico sigue
+  [recuperar-el-acceso-del-tecnico.md](recuperar-el-acceso-del-tecnico.md).
+- **Un equipo sin confirmar no tiene PDF** (409). Es la regla de negocio del mapa: pendiente no aparece en el PDF. Se
+  aplica también a los rechazados, que nunca se confirmaron (confirmado el 2026-12-21). Uno de baja lo conserva.
+- **Una pieza que cambia de equipo queda en los dos historiales** con un solo evento, el del equipo donde se hizo el
+  servicio: no se duplica nada. En el otro equipo solo se nombra la pieza y el código, y la corrección se hace desde el
+  equipo del servicio (confirmado el 2026-12-21).
+- **La lista separa por empresa** las vistas "Todos" y "Por revisar". Las de servicio en curso y sin servicio siguen por
+  antigüedad, con el nombre de la empresa en cada equipo.
+
+## 2026-12-21: la renovación de la sesión es atómica y perdona unos segundos
+
+Pedido del dueño tras el repaso de la Fase 4 (hallazgos 1, 3 y 22). Reemplaza, en lo que cambia, "refresh token rotativo con
+detección de reuso" y "el refresh token va en una cookie HttpOnly".
+
+**Qué pasaba.** Ocho renovaciones a la vez con el mismo token daban ocho sesiones válidas. Y recargar la página durante una
+renovación, sin alcanzar a recibir la cookie nueva, se tomaba como robo y cerraba todas las sesiones de la persona.
+
+**Solución.**
+
+- **Canje atómico en PostgreSQL.** Las renovaciones, el cierre de sesión y las revocaciones de una misma persona hacen fila:
+  bloquean su fila de `usuario` (`SELECT … FOR NO KEY UPDATE`) dentro de una transacción. Solo la primera rota el token.
+- **Un token tiene un solo sucesor posible.** El token nuevo no es aleatorio: se calcula del anterior con HMAC-SHA512 y una
+  clave derivada de `Jwt__Clave`. Sin esa clave, el token viejo no permite calcular el nuevo. Así la API puede repetir una
+  respuesta perdida sin guardar ningún token en claro. El índice único del hash es la segunda barrera contra dos sucesores.
+- **Margen de 10 segundos.** Repetir un token recién rotado devuelve la misma sesión: el mismo sucesor o, si también se rotó,
+  el último de la cadena. No sirve si esa sesión se cerró o si la cuenta se desactivó.
+- **Pasado el margen, es un robo**, como antes: se revocan todas las sesiones de la persona.
+- **Gastado y revocado no son lo mismo** (pedido del dueño, 2026-12-21). *Gastado* es un token que ya se canjeó por otro
+  (`reemplazado_por_id`): si reaparece pasado el margen, alguien tiene una copia, y se cierra todo, también después de un cierre
+  anterior. *Revocado* es uno que murió al cerrarse su sesión, sin canjearse: lo presenta un dispositivo que no se ha enterado.
+  Solo recibe 401 y vuelve a iniciar sesión. Antes contaba como otro robo: tras uno de verdad, abrir el portátil sacaba a la
+  persona del celular donde acababa de entrar.
+  - Lo que se acepta: quien robó una cookie que nunca se canjeó y la usa después del cierre no dispara la alarma. Tampoco entra.
+- **La app repite una vez** la renovación que no responde en 5 segundos, para que el reintento caiga dentro del margen.
+
+**El riesgo que acepta el margen.** Quien robe la cookie y la use en los 10 segundos siguientes a una renovación legítima
+entra a esa misma sesión sin que salte la alarma en ese momento. No obtiene una sesión aparte: él y la persona quedan con el
+mismo token. En cuanto uno de los dos renueve (cada 15 minutos de uso) y el otro presente el token viejo pasado el margen, la
+API lo detecta y cierra todo. Se acepta porque la cookie es HttpOnly, Secure y SameSite=Strict, y porque la alternativa era
+sacar de su cuenta a gente con mala señal.
+
+**Lo que no cubre.** Si la respuesta se pierde y el navegador pasa más de 10 segundos sin lograr repetirla (por ejemplo, el
+celular quedó sin señal justo ahí), el siguiente intento cuenta como robo y hay que iniciar sesión de nuevo. Un margen más
+largo lo evitaría, a cambio de más tiempo para un ladrón.
+
+Pruebas: ocho renovaciones a la vez, respuesta perdida, reúso tardío, gastado y revocado en `AutenticacionTests`; la recarga en un navegador real
+en `web/e2e/sesion.e2e.js`.
+
+## 2026-12-21: arreglos del repaso de la Fase 4
+
+Pedidos por el dueño al leer [repaso-fase-4.md](repaso-fase-4.md). El número entre paréntesis es el del hallazgo.
+
+- **Baja con un servicio abierto (2).** El cliente no puede: 409 con un mensaje que lo remite al técnico. El técnico sí, y
+  termina ese servicio en el equipo ya de baja.
+- **Alta corta del cliente (4).** El cliente da tipo, marca, modelo, serial si lo encuentra y qué le pasa al equipo. No se le
+  acepta la ficha: un dato técnico adivinado es peor que uno pendiente. El técnico completa identificación y ficha al
+  confirmar.
+  - "Qué le pasa" se guarda en el evento de alta, con las palabras del cliente, y no cambia. El técnico lo recibe como
+    propuesta de "lo que busca el cliente" y lo puede ajustar.
+  - La base también lo exige: un equipo activo tiene serial o código interno (`CHECK`).
+- **Agregar evidencia arriba (5).** Va junto a la etapa que sigue. `ultimoServicio` trae el `id` del servicio, así que la app
+  ya no recorre el historial para encontrarlo.
+- **Cambio de componente corto (6).** A la vista quedan la clase, qué cambió, lo que había y lo que quedó. Lo demás va en "Más
+  datos", con un resumen siempre visible. El cambio empieza como hardware, que es lo más común. El dueño lo confirmó el
+  2026-12-21 y pidió dejar Hardware / Software a la vista: escondido, un cambio de software quedaría mal registrado sin que
+  nadie lo note, y el historial no se borra.
+- **Lo más reciente primero (7).** Solo en la app, con `?orden=reciente`. La API sin ese parámetro y el PDF siguen en orden
+  cronológico, que es lo que pide RF-14.
+- **Una frase por etapa (8)** para el cliente, junto al nombre de la etapa. El técnico no la ve: ya sabe qué sigue.
+- **Límite de altas (9):** 20 por hora y por cliente, configurable (`LimiteIntentos:AltasPorHora`). Confirmado por el dueño el
+  2026-12-21, con la condición de decir cuánto falta. El limitador de .NET responde siempre la ventana completa, así que se
+  reemplazó en todos los límites por `LimitadorVentana`, que dice el tiempo real. Alcanza para inventariar
+  una oficina pequeña y corta el abuso. Solo cuentan los registros válidos; el técnico no tiene límite. El conteo vive en la
+  memoria de la API: se reinicia con ella, igual que el del inicio de sesión.
+- **Registro rechazado (10).** Muestra el motivo arriba y "Registrarlo de nuevo" copia los datos en un equipo nuevo. El
+  rechazado no cambia.
+- **Contraseña olvidada (11).** Por ahora, el texto en el inicio de sesión y la guía para el técnico. El correo, en la Fase 6.
+- **Cabeceras (12).** `nosniff` en todas las respuestas y `no-store` en las de `/api`. La CSP de la app va en la Fase 6, porque
+  depende del servidor que la publique.
+- **Número de orden consecutivo para todos los clientes (13): se queda como está.** Comparando dos órdenes propias se deduce
+  cuántos servicios hubo en medio. Se acepta: es lo normal en una orden de papel.
+- **Demasiadas peticiones (14)** se muestran como espera, con los segundos que faltan, y no como un error del sistema.
+- **Enlace de invitación (15):** se vuelve a leer si cambia la dirección.
+- **Botones y menú (16, 17 y 18).** Los botones no repiten el nombre que ya está arriba, el menú marca "Equipos" en todo lo que
+  cuelga de ahí, y lo que cuesta deshacer lleva borde grueso e icono. Sin rojo, por la regla de la paleta.
+- **Vacíos fuera de la capa C (19).** Una búsqueda sin resultados o una lista vacía van en la base. El recuadro azul queda para
+  carga, fallas y 404. Cambia la tabla de capas de `CLAUDE.md`.
+- **Nombres iguales en la app y en el PDF (20).** Una prueba del frontend lee `TextosPdf.cs` y los compara.
+- **Pruebas de los hallazgos (22).** Cada arreglo trae la suya.
+- **Menos cosas en pantalla ("Qué quitaría").** Salieron la nota del borrador, la frase sobre la línea de vida, el buscador de
+  las listas cortas y el botón "Imprimir las tres copias". De este documento salieron los registros de verificación: qué
+  pruebas pasan lo dice la CI.
+
+**Pendientes, sin fecha:**
+
+- Partir `Usuarios.tsx`, `LineaDeVida.tsx` y `EquiposController.cs` cuando toque cambiarlos (21).
+- Comparar en la CI los tipos del frontend con `swagger.json` (23).
+- Cargar la administración y los formularios solo al abrirlos (24).
+- Un índice en este documento y una marca en las decisiones reemplazadas (25).
+
+## 2026-12-21: los tres bocetos y el PDF del historial
+
+El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pidió mejorar el PDF del historial, todo para la
+`0.4.0`.
+
+- **Recorrido del servicio.** Reemplaza las cajas de etapas. Lo que se escribió en cada etapa sigue en la línea de vida, como
+  texto corrido y solo de las etapas registradas: las que faltan se ven en la barra. Cada tramo mide según el largo de su
+  palabra, porque con cuatro iguales "Diagnóstico" y "Tratamiento" se tocarían a 375 px. Una prueba en el navegador mide la
+  separación.
+- **"Lleva N días" solo para el técnico.** Son días del calendario de Colombia. Al cliente le sonaría a demora.
+- **Placa plateada en las listas.** La plata deja de ser exclusiva de la etiqueta de activo, pero solo en el código VT de las
+  tarjetas. Una prueba falla si aparece en otra parte o si responde al cursor. En el panel el código sigue en texto, como en
+  el boceto (reemplazado el 2026-12-23: también lleva la placa).
+- **Línea de vida.** El mes se escribe solo cuando cambia, con más espacio encima, y un año nuevo lleva además una línea. Los
+  lectores de pantalla reciben siempre la fecha completa, y al abrir el detalle también se ve. En el celular, el detalle usa
+  todo el ancho.
+- **Resaltado en el PDF.** Es la misma comparación de la app, con los mismos límites: si cambió casi todo, van los dos textos sin
+  marcas. El tachado sobresale a los lados: a la altura habitual coincide con el travesaño de un 4 y no se ve.
+- **QR del PDF.** La misma dirección de la etiqueta, en trazos y no como imagen. El enlace va debajo, en dos líneas si no cabe.
+- **Orden del PDF.** Sigue del más antiguo al más reciente, al revés de la app: un documento se lee desde el principio.
+
+## 2026-12-23: prueba en el celular y último ajuste visual
+
+- **Criterio de salida 2 cumplido.** El dueño hizo en su celular un servicio completo con foto, revisó la vista de Laura, el
+  PDF y el QR, y comprobó con Andrés que no se ven equipos de otra empresa. No encontró errores.
+- **Panel en tarjetas.** Se leía como un documento, sobre todo en claro. Cada equipo va en su tarjeta y con la placa del código,
+  lo que reemplaza la decisión del 2026-12-21 de dejarlo en texto en el panel. Las tres secciones empiezan con su título y la
+  cantidad, que en el celular se quedan arriba al bajar.
+- **"Por revisar" en el acento.** Es la única sección que espera una decisión del técnico. La primera versión iba rellena y
+  parecía un botón: quedó con borde grueso, icono y contador en el acento. Si no hay equipos, es como las otras dos. Cada tarjeta trae "Revisar registro", que abre la ficha: ahí se confirma o se rechaza viendo los datos.
+- **"Más de seis meses sin servicio" no lleva botón** (por confirmar). La tarjeta completa abre la ficha, y abrir un servicio
+  no es lo que siempre toca.
+- **Mismo arreglo en otras pantallas.** En la ficha: datos del equipo, ficha técnica, línea de vida y parte interna. En
+  administración: el detalle de empresas y usuarios. Las listas y los formularios ya contrastaban.
+- **Un relleno, un significado.** En el panel, los botones rellenos son la acción de cada tarjeta. "Registrar equipo" pasa a
+  llevar borde ahí, y sigue siendo el principal en la página Equipos.
+- **Encabezado azul.** El dueño comparó dos variantes en capturas y eligió la barra azul con la placa "VT", más el punto de la
+  línea de vida de la otra para la sección activa. Comparte el azul con el recuadro del sistema, pero solo el recuadro lleva
+  doble borde y texto en VT323. En el celular mide 96 px; antes, 109.
+- **VT323 en el nombre de la marca.** Cambia la regla que la dejaba solo para la voz del sistema. La fuente está dibujada en una
+  cuadrícula de 40 × 80 milésimas, así que a 25 px cada píxel suyo cae en píxeles exactos de la pantalla.
+- **Pie con la versión.** Sale de `web/package.json`, para no escribirla en otro lugar. La barra gris es la del banner. Las
+  pantallas del sistema a página completa no lo llevan, como tampoco llevan encabezado (por confirmar).

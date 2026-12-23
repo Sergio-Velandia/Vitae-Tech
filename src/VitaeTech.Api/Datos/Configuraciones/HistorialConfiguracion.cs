@@ -42,6 +42,17 @@ internal sealed class ServicioConfiguracion : IEntityTypeConfiguration<Servicio>
     }
 }
 
+internal sealed class ResumenServicioConfiguracion : IEntityTypeConfiguration<ResumenServicio>
+{
+    public void Configure(EntityTypeBuilder<ResumenServicio> builder)
+    {
+        // La vista se crea en la migración BusquedaYUltimoServicio.
+        builder.ToView("servicio_resumen");
+        builder.HasKey(r => r.ServicioId);
+        builder.HasOne(r => r.Equipo).WithMany().HasForeignKey(r => r.EquipoId);
+    }
+}
+
 internal sealed class EtapaServicioConfiguracion : IEntityTypeConfiguration<EtapaServicio>
 {
     public void Configure(EntityTypeBuilder<EtapaServicio> builder)

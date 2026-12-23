@@ -19,10 +19,10 @@ public sealed class DocumentacionTests(ApiFixture api)
         // El encabezado nombra la fase vigente sobre las ocho del proyecto (el MVP son las fases 1 a 6).
         var descripcion = raiz.GetProperty("info").GetProperty("description").GetString()!;
         Assert.Matches(@"\*\*Fase [1-8] de 8:\*\*", descripcion);
-        Assert.Contains("**Fase 3 de 8:**", descripcion);
+        Assert.Contains("**Fase 4 de 8:**", descripcion);
 
         var grupos = raiz.GetProperty("tags").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
-        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial", "Parte interna"], grupos);
+        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial", "Informes", "Parte interna"], grupos);
 
         var bearer = raiz.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
         Assert.Equal("bearer", bearer.GetProperty("scheme").GetString());
@@ -31,6 +31,11 @@ public sealed class DocumentacionTests(ApiFixture api)
         // Login no lleva candado; listar equipos sí.
         Assert.False(rutas.GetProperty("/api/auth/login").GetProperty("post").TryGetProperty("security", out _));
         Assert.True(rutas.GetProperty("/api/equipos").GetProperty("get").TryGetProperty("security", out _));
+
+        // Los informes piden sesión y se documentan como PDF.
+        var historialPdf = rutas.GetProperty("/api/equipos/{id}/historial.pdf").GetProperty("get");
+        Assert.True(historialPdf.TryGetProperty("security", out _));
+        Assert.True(historialPdf.GetProperty("responses").GetProperty("200").GetProperty("content").TryGetProperty("application/pdf", out _));
 
         // Los enums se documentan con los mismos valores que la base de datos.
         var estados = raiz.GetProperty("components").GetProperty("schemas").GetProperty("EstadoEquipo")

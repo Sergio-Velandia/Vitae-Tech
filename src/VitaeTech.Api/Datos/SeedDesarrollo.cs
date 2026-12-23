@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using VitaeTech.Api.Adjuntos;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Datos;
@@ -49,6 +50,7 @@ public static class SeedDesarrollo
 
         // Fechas escalonadas para que la línea de vida tenga un orden creíble.
         var ahora = DateTimeOffset.UtcNow;
+        // VT-PATI0001 es el más antiguo: aparece en el panel como equipo con más de seis meses sin servicio.
         var alta = ahora.AddDays(-30);
         var patitas2 = Equipo(patitas, admin, alta, "VT-PATI0002", TipoEquipo.Escritorio, "Lenovo", "ThinkCentre M70", "SN-PATI-0002", EstadoEquipo.DeBaja,
             Ficha("Intel Core i3-10105", 8, TipoAlmacenamiento.Hdd, 1000, "Windows 10 Pro", "22H2", "Inventario de farmacia", "Bodega",
@@ -61,7 +63,7 @@ public static class SeedDesarrollo
             Motivo = "Se reemplazó por un equipo nuevo; el disco duro presentaba fallas.",
         });
         var rojas2 = Equipo(rojas, andres, ahora.AddDays(-3), "VT-ROJA0002", TipoEquipo.Portatil, "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Rechazado,
-            Ficha("AMD Ryzen 5 7520U", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Home", "24H2", "Diseño gráfico", "Uso personal"));
+            ficha: null, queLePasa: "Va lento al abrir el programa de diseño.");
         rojas2.Eventos.Add(new EventoRechazo
         {
             Fecha = ahora.AddDays(-1),
@@ -80,10 +82,10 @@ public static class SeedDesarrollo
             Equipo(trebol, admin, alta, "VT-TREB0002", TipoEquipo.Escritorio, "HP", "ProDesk 400", "SN-TREB-0002", EstadoEquipo.Activo,
                 Ficha("Intel Core i3-10100", 8, TipoAlmacenamiento.Ssd, 256, "Windows 10 Pro", "22H2", "Caja y facturación", "Caja",
                     ubicacion: "Mostrador", licenciasAlDia: true)),
+            // Como lo registra un cliente: sin ficha y sin haber encontrado el serial.
             Equipo(trebol, laura, ahora.AddDays(-1), "VT-TREB0003", TipoEquipo.TodoEnUno, "HP", "ProOne 440 G9", null, EstadoEquipo.Pendiente,
-                Ficha("Intel Core i5-12500T", 8, TipoAlmacenamiento.Ssd, 512, "Windows 11 Pro", "23H2", "Recepción", "Recepción"),
-                codigoInterno: "TREB-RECEP-01"),
-            Equipo(patitas, admin, alta, "VT-PATI0001", TipoEquipo.Portatil, "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo,
+                ficha: null, queLePasa: "Se demora mucho en encender y a veces la pantalla se queda en negro."),
+            Equipo(patitas, admin, ahora.AddDays(-240), "VT-PATI0001", TipoEquipo.Portatil, "Dell", "Latitude 3440", "SN-PATI-0001", EstadoEquipo.Activo,
                 Ficha("Intel Core i5-1335U", 16, TipoAlmacenamiento.Nvme, 512, "Windows 11 Pro", "24H2", "Historias clínicas veterinarias", "Consultorio")),
             patitas2,
             Equipo(rojas, admin, alta, "VT-ROJA0001", TipoEquipo.Portatil, "Asus", "Vivobook 15", "SN-ROJA-0001", EstadoEquipo.Activo,
@@ -94,8 +96,64 @@ public static class SeedDesarrollo
 
         // La parte interna no tiene navegaciones (RNF-02): se agrega aparte, con los ids ya asignados.
         db.EventosInternos.AddRange(internos);
+        AgregarImagenes(servicios, db, trebol1, admin);
         await db.SaveChangesAsync();
         log.LogInformation("Seed de desarrollo aplicado: 1 admin, 3 empresas, 2 clientes y 7 equipos con sus eventos (todo ficticio)");
+    }
+
+    /// <summary>
+    /// La foto de VT-TREB0001 (con su evento, como si la subiera el técnico) y dos evidencias de su servicio entregado. Pasan
+    /// por el mismo normalizador que las subidas reales.
+    /// </summary>
+    private static void AgregarImagenes(IServiceProvider servicios, VitaeDbContext db, Equipo equipo, Usuario admin)
+    {
+        var normalizador = servicios.GetRequiredService<NormalizadorArchivos>();
+        var almacen = servicios.GetRequiredService<IAlmacenAdjuntos>();
+        Adjunto Guardar(byte[] imagen, DestinoArchivo destino, DateTimeOffset fecha)
+        {
+            var (archivo, rechazo) = normalizador.Normalizar(imagen, destino);
+            return almacen.Agregar(equipo.Id, archivo ?? throw new InvalidOperationException(rechazo!.Detalle), admin.Id, fecha);
+        }
+
+        var servicio = equipo.Eventos.OfType<EventoServicio>().OrderBy(e => e.Fecha).First();
+        var tratamiento = servicio.Servicio.Etapas.Single(e => e.Etapa == Etapa.Tratamiento).Fecha;
+        db.Evidencias.AddRange(
+            new Evidencia
+            {
+                ServicioId = servicio.Id,
+                Tipo = TipoEvidencia.Foto,
+                Descripcion = "Los dos módulos de memoria instalados",
+                Adjunto = Guardar(ImagenesDeEjemplo.FotoMemoria(), DestinoArchivo.Foto, tratamiento),
+                Fecha = tratamiento,
+                AutorId = admin.Id,
+            },
+            new Evidencia
+            {
+                ServicioId = servicio.Id,
+                Tipo = TipoEvidencia.Captura,
+                Descripcion = "Resultado de la prueba de memoria después del cambio",
+                Adjunto = Guardar(ImagenesDeEjemplo.CapturaPruebaMemoria(), DestinoArchivo.Captura, tratamiento.AddHours(1)),
+                Fecha = tratamiento.AddHours(1),
+                AutorId = admin.Id,
+            });
+
+        var fecha = tratamiento.AddDays(1);
+        var foto = Guardar(ImagenesDeEjemplo.FotoPortatil(), DestinoArchivo.Foto, fecha);
+        equipo.Ficha!.FotoAdjuntoId = foto.Id;
+        db.Eventos.Add(new EventoCorreccion
+        {
+            EquipoId = equipo.Id,
+            Fecha = fecha,
+            AutorId = admin.Id,
+            RolAutor = Rol.Admin,
+            Correccion = new Correccion
+            {
+                Objetivo = ObjetivoCorreccion.Equipo,
+                Motivo = "Se agregó la foto del equipo.",
+                VersionAnterior = JsonSerializer.Serialize(new { ficha = new { fotoAdjuntoId = (Guid?)null } }),
+                VersionNueva = JsonSerializer.Serialize(new { ficha = new { fotoAdjuntoId = foto.Id } }),
+            },
+        });
     }
 
     /// <summary>
@@ -210,7 +268,7 @@ public static class SeedDesarrollo
 
     /// <summary>Un equipo con su evento de alta, firmado por quien lo registró.</summary>
     private static Equipo Equipo(Empresa empresa, Usuario registradoPor, DateTimeOffset fecha, string qr, TipoEquipo tipo, string marca,
-        string modelo, string? serial, EstadoEquipo estado, FichaTecnica ficha, string? codigoInterno = null) =>
+        string modelo, string? serial, EstadoEquipo estado, FichaTecnica? ficha, string? codigoInterno = null, string? queLePasa = null) =>
         new()
         {
             Empresa = empresa,
@@ -224,7 +282,7 @@ public static class SeedDesarrollo
             RegistradoPor = registradoPor.Id,
             RegistradoEn = fecha,
             Ficha = ficha,
-            Eventos = { new EventoAlta { Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol } },
+            Eventos = { new EventoAlta { Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol, QueLePasa = queLePasa } },
         };
 
     private static FichaTecnica Ficha(string procesador, int ramGb, TipoAlmacenamiento almacenamiento, int almacenamientoGb,

@@ -21,6 +21,27 @@ public class Servicio
 }
 
 /// <summary>
+/// En qué va un servicio, en una fila: su etapa y sus fechas vigentes (con sus correcciones). Es una vista de la base:
+/// sirve para listar y filtrar equipos por su último servicio sin recorrer eventos y etapas. Nunca se guarda.
+/// </summary>
+public class ResumenServicio
+{
+    public Guid ServicioId { get; init; }
+    public Guid EquipoId { get; init; }
+    public long NumeroOrden { get; init; }
+
+    /// <summary>La última etapa registrada.</summary>
+    public Etapa Etapa { get; init; }
+
+    public DateTimeOffset Ingreso { get; init; }
+
+    /// <summary>Vacía mientras el servicio sigue abierto.</summary>
+    public DateTimeOffset? Entrega { get; init; }
+
+    public Equipo Equipo { get; init; } = null!;
+}
+
+/// <summary>
 /// Una etapa alcanzada por un servicio, con su fecha, su autor y lo que se supo en ella. Una fila por etapa, solo hacia
 /// adelante: Ingreso, Diagnóstico (diagnóstico y solución propuesta), Tratamiento (lo que se hizo y por qué) y Entrega.
 /// </summary>

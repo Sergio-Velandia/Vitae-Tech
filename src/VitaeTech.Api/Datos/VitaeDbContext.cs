@@ -38,6 +38,10 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     /// </summary>
     [DbFunction("vitae_fecha_vigente")]
     public static DateTimeOffset FechaVigente(Guid eventoId) => throw new NotSupportedException("Solo se usa en consultas.");
+
+    /// <summary>En qué va cada servicio (vista <c>servicio_resumen</c>, solo lectura).</summary>
+    public DbSet<ResumenServicio> ResumenesServicio => Set<ResumenServicio>();
+
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Invitacion> Invitaciones => Set<Invitacion>();
 
@@ -55,6 +59,8 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(VitaeDbContext).Assembly);
+        // Buscar sin distinguir tildes. Viene con PostgreSQL (contrib) y la puede crear el dueño de la base.
+        modelBuilder.HasPostgresExtension("unaccent");
         modelBuilder.HasSequence<long>(Configuraciones.LimitesHistorial.SecuenciaNumeroOrden).StartsAt(1);
 
         // Admin (alcance Total): todo, de forma explícita.
@@ -93,6 +99,12 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
             || (Alcance == AlcanceDatos.Empresas
                 && servicio.Evento.Equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == servicio.Evento.Equipo.EmpresaId)));
+
+        modelBuilder.Entity<ResumenServicio>().HasQueryFilter(resumen =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && resumen.Equipo.Empresa.Activa
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == resumen.Equipo.EmpresaId)));
 
         modelBuilder.Entity<EtapaServicio>().HasQueryFilter(etapa =>
             Alcance == AlcanceDatos.Total

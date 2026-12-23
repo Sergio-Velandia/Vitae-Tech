@@ -113,7 +113,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         await api.Datos.AsignarAsync(companera, empresa);
         var sesion = await api.IniciarSesionAsync(cliente);
         var http = api.ClienteConToken(sesion.TokenAcceso);
-        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.Equipo(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
+        var equipo = await (await http.PostAsJsonAsync("/api/equipos", Cuerpos.EquipoDeCliente(empresa.Id), Http.Json)).LeerAsync<EquipoDto>();
         Assert.Equal(HttpStatusCode.OK,
             (await http.PostAsJsonAsync($"/api/equipos/{equipo.Id}/baja", new { motivo = "Se registró por error." }, Http.Json)).StatusCode);
 
@@ -123,7 +123,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         // Sin acceso: ni el token vigente, ni renovar, ni iniciar sesión.
         Assert.Equal(HttpStatusCode.Unauthorized, (await http.GetAsync("/api/equipos")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
-            (await api.ClienteAnonimo().PostAsJsonAsync("/api/auth/refresh", new { refreshToken = sesion.RefreshToken }, Http.Json)).StatusCode);
+            (await api.RenovarAsync(sesion.RefreshToken)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.LoginAsync(cliente.Correo, DatosDePrueba.Contrasena)).StatusCode);
 
         // Su historial sigue: la compañera de empresa ve el equipo y los eventos firmados por el cliente desactivado.

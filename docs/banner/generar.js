@@ -151,13 +151,13 @@ function texto(cadena, x, base, tam) {
 }
 
 // ---- Contenido: fuente de verdad del progreso (actualizar al cerrar cada fase) ----
-const version = '0.3.0';
+const version = '0.4.0';
 // Mapa del proyecto: el MVP son las fases 1 a 6; la 7 y la 8 son extensiones.
 const fases = [
   ['Fase 1', 'Base y acceso', 'OK'],
   ['Fase 2', 'Inventario', 'OK'],
   ['Fase 3', 'Historial', 'OK'],
-  ['Fase 4', 'Vistas y PDF', 'PENDIENTE'],
+  ['Fase 4', 'Vistas y PDF', 'OK'],
   ['Fase 5', 'Legal y pulido', 'PENDIENTE'],
   ['Fase 6', 'Publicación', 'PENDIENTE'],
   ['Fase 7', 'Reportes en Power BI', 'PENDIENTE'],
@@ -186,12 +186,12 @@ for (const [fase, nombre, estado] of fases) {
 
 // Detalle de la fase en curso: solo lo verificado
 const detalle = [
-  ['Servicios por etapas', 'OK'],
-  ['Cambios de componente', 'OK'],
-  ['Correcciones con motivo', 'OK'],
-  ['Evidencias y foto', 'OK'],
-  ['Parte interna solo admin', 'OK'],
-  ['Historial paginado', 'OK'],
+  ['App para los dos roles', 'OK'],
+  ['Panel del técnico', 'OK'],
+  ['Ficha al escanear el QR', 'OK'],
+  ['Historial en PDF', 'OK'],
+  ['Orden de servicio en PDF', 'OK'],
+  ['Accesibilidad AA medida', 'OK'],
 ];
 const CAJA = { x: 752, y: 268, w: 472, h: 244 };
 let marco = '';
@@ -214,7 +214,7 @@ const BARRA = 52;
 const pie = texto(`Fase ${hechas} de ${fases.length} completa. Backend en .NET 10 con PostgreSQL 17.`, MARGEN, ALTO - 17, 30);
 capas[AZUL] += pie.d;
 
-const titulo = `Vitae Tech v${version}. Progreso: ${fases.map((f) => `${f[0]}, ${f[1]}: ${f[2] === 'OK' ? 'completa' : 'pendiente'}`).join('. ')}. Verificado en la fase ${hechas}: ${detalle.map((d) => d[0][0].toLowerCase() + d[0].slice(1)).join(', ')}.`;
+const titulo = `Vitae Tech v${version}. Progreso: ${fases.map((f) => `${f[0]}, ${f[1]}: ${f[2] === 'OK' ? 'completa' : f[2] === 'EN CURSO' ? 'en curso' : 'pendiente'}`).join('. ')}. Verificado en la fase ${hechas}: ${detalle.map((d) => d[0][0].toLowerCase() + d[0].slice(1)).join(', ')}.`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${ANCHO}" height="${ALTO}" viewBox="0 0 ${ANCHO} ${ALTO}" role="img" aria-labelledby="titulo">
 <title id="titulo">${titulo}</title>
 <defs>${[...defs].map(([g, d]) => `<path id="g${g}" d="${d}"/>`).join('')}</defs>
