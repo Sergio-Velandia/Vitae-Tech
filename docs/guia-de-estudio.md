@@ -219,6 +219,9 @@ las consultas de una tabla. Quien escribe `db.Equipos` ya recibe solo lo permiti
 El filtro depende de un *alcance* con tres valores: `Ninguno`, `Empresas` y `Total`. El valor por defecto es `Ninguno`:
 si algo falla al identificar a la persona, no ve nada.
 
+El historial tiene una condición más. Cada evento guarda la empresa que tenía el equipo cuando pasó, y un cliente lo ve solo
+si es de su empresa y esa empresa sigue teniendo el equipo. Así, si un equipo cambia de empresa, la nueva no lee lo anterior.
+
 **Por qué 404.** Si un cliente pide un equipo de otra empresa, la API responde lo mismo que si no existiera. Un 403
 diría "existe, pero no es tuyo", y con eso se podría averiguar qué códigos son reales.
 
@@ -354,7 +357,7 @@ La API tampoco la ofrece, pero eso solo protege el camino que pasa por ella. El 
 quién llegue: un script, una consola de SQL o un error mío. Son dos capas.
 
 **2. ¿Entonces es imposible alterar el historial?**
-No, y conviene decirlo. Quien es dueño de la base puede desactivar un trigger; dos migraciones lo hacen un momento para
+No, y conviene decirlo. Quien es dueño de la base puede desactivar un trigger; tres migraciones lo hacen un momento para
 completar datos. Además son triggers por fila, que no se activan con `TRUNCATE`. Protegen contra errores y contra la
 aplicación, no contra un administrador de la base con malas intenciones. Para eso harían falta un usuario de base con
 menos permisos y copias de seguridad externas.

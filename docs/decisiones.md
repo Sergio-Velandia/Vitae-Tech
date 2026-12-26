@@ -88,6 +88,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-26: [contrato entre la app y la API, pie oscuro e índice (bloque 1 de la Fase 5)](#2026-12-26-contrato-entre-la-app-y-la-api-pie-oscuro-e-índice-bloque-1-de-la-fase-5)
 - 2026-12-26: [editar desde una pantalla vieja (bloque 2 de la Fase 5)](#2026-12-26-editar-desde-una-pantalla-vieja-bloque-2-de-la-fase-5)
 - 2026-12-26: [pruebas con datos propios y sin depender de la velocidad](#2026-12-26-pruebas-con-datos-propios-y-sin-depender-de-la-velocidad)
+- 2026-12-26: [cada registro es de la empresa que tenía el equipo (bloque 3 de la Fase 5)](#2026-12-26-cada-registro-es-de-la-empresa-que-tenía-el-equipo-bloque-3-de-la-fase-5)
 
 **Herramientas y licencia**
 
@@ -1138,3 +1139,22 @@ decir qué fue.
   siguiente. Los plazos pasan a ser un tope para lo que se cuelga: 60 y 15 s. Si todo responde, no se espera de más.
 - **La pausa contra el toque doble se prueba con un reloj que mueve la prueba**, no con el de verdad: antes, un computador lento
   podía dejar pasar los 500 ms entre los dos toques.
+
+## 2026-12-26: cada registro es de la empresa que tenía el equipo (bloque 3 de la Fase 5)
+
+Hasta aquí el historial se filtraba por la empresa **actual** del equipo: con un traslado, la nueva habría leído todo lo de la
+anterior. Se cierra antes de construir el traslado, sin cambios visibles.
+
+- **`evento` y `adjunto` guardan su `empresa_id`**, que no cambia nunca. Los demás detalles (etapas, cambios, correcciones) lo toman
+  de su evento, y la evidencia, de su adjunto: repetir el dato en cada tabla permitiría que se contradijeran.
+- **Un cliente ve un registro si pertenece a la empresa del registro y esa empresa sigue teniendo el equipo.** Sin lo segundo, quien
+  está en las dos empresas vería también lo de la anterior. La regla vive solo en los filtros de `VitaeDbContext`.
+- **Si el equipo vuelve, la empresa recupera lo suyo**, no lo del periodo intermedio.
+- **Corregir o documentar un registro de antes de un traslado no lo pasa a la empresa nueva:** la corrección y la evidencia llevan la
+  empresa de ese registro. La foto y la corrección de los datos del equipo llevan la actual.
+- **La base también lo comprueba**, con dos triggers que se ejecutan al confirmar la transacción. Tiene que ser al final porque la
+  corrección se guarda después de su evento. Bloquean la fila del equipo para lectura (`FOR SHARE`): si alguien lo está
+  trasladando en ese momento, esperan y comparan con la empresa que quedó.
+- **La migración `EmpresaEnElHistorial`** llena la columna con la empresa actual de cada equipo: es la correcta, porque ninguno ha
+  podido cambiar de empresa. Se ensaya en una copia, con los conteos y la huella del contenido antes y después, y solo se aplica a
+  la base del dueño con su OK.

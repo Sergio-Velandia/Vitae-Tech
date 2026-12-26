@@ -84,6 +84,8 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 - **El aislamiento por empresa vive solo en los filtros globales de `VitaeDbContext`.** Ningún controlador filtra
   por empresa a mano. El admin ve todo porque `ContextoUsuarioHttp` le da alcance `Total` de forma explícita; sin
   usuario o con rol desconocido el alcance es `Ninguno` (no se ve nada).
+- **Cada evento y cada adjunto guarda su `EmpresaId`**, la que tenía el equipo cuando pasó, y un trigger lo comprueba. Un cliente lo ve si es
+  de esa empresa y ella sigue teniendo el equipo. Una corrección o una evidencia de un registro anterior hereda la de ese registro.
 - Un recurso de otra empresa responde **404**, nunca 403: no se revela que existe.
 - Login: mismo 401 y mismo mensaje para correo inexistente, clave incorrecta y usuario inactivo.
 - Base de datos en snake_case; enums guardados como texto (`"persona_natural"`, `"de_baja"`) con CHECK.
@@ -234,8 +236,11 @@ la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está a
 reporta. Tanda A, aprobada en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
 vieja.
 
-**Siguiente:** tanda B, cada evento sabe de qué empresa es y traslado (RF-20). La migración `EmpresaEnElHistorial` se ensaya en una
-copia y espera el OK del dueño antes de tocar su base. Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
+Tanda B, empezada en `feat/fase-5-tanda-b` (sale de la A). Hecho: cada evento sabe de qué empresa es, con la migración
+`EmpresaEnElHistorial` ensayada en una copia.
+
+**Siguiente:** el OK del dueño para aplicar esa migración a su base (antes de eso, no levantar la API de esta rama contra ella: en
+desarrollo migra sola al arrancar) y el traslado (RF-20). Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 

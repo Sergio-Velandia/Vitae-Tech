@@ -57,7 +57,7 @@ Los tres se completaron en `0.4.0`:
 
 | Requisito | Qué lo demuestra | Qué no está probado |
 |---|---|---|
-| Aislamiento entre empresas | `AislamientoTests`, `HistorialModeloTests` (`Toda_tabla_nueva_tiene_filtro_global`); punta a punta con un cliente de otra empresa | |
+| Aislamiento entre empresas | `AislamientoTests`, `EmpresaDelHistorialTests`, `HistorialModeloTests` (`Toda_tabla_nueva_tiene_filtro_global`); punta a punta con un cliente de otra empresa | |
 | Uso desde el celular | Áreas táctiles medidas en `accesibilidad.e2e.js`; prueba del dueño con un Motorola y Chrome | iPhone y Safari |
 | Accesibilidad AA | `accesibilidad.e2e.js`: contraste, nombres, encabezados, teclado, foco y movimiento reducido en los dos temas, más las reglas A y AA de axe-core | Un lector de pantalla real: solo se revisan los nombres y los roles que leería |
 | Borrador de los formularios | `TrabajoDelTecnico.test.tsx`, `AltaYArchivos.test.tsx` | |

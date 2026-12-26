@@ -23,6 +23,9 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ### Cambiado
 
+- Cada evento y cada archivo guarda la empresa que tenía el equipo cuando pasó, y un cliente solo ve los de su empresa. Es la
+  base del traslado; por ahora no cambia nada en pantalla. **Incluye la migración `EmpresaEnElHistorial`:** saca una copia de tu
+  base antes de actualizar.
 - En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
   cambia.
 - Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.
