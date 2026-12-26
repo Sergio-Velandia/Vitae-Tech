@@ -15,6 +15,7 @@ import {
   rutaUsuario,
   rutaUsuarios,
 } from '../../api/administracion.ts'
+import { pedir } from '../../api/cliente.ts'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../../api/errores.ts'
 import type { Empresa, Invitacion, ListaPaginada, UsuarioAdministrado } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
@@ -29,6 +30,7 @@ import { useUsuario } from '../../sesion/contexto.ts'
 import { fechaHora } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
+import type { Visto } from '../../utilidades/vigencia.ts'
 import { EncabezadoAdministracion, EncabezadoDetalle, Seccion } from './comun.tsx'
 
 const LISTA = '/administracion/usuarios'
@@ -256,10 +258,26 @@ export function PaginaUsuario() {
 function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; empresas: Empresa[] }) {
   // Se actualiza en la página, sin volver a pedirlo: así un enlace de invitación recién generado no desaparece.
   const [usuario, setUsuario] = useState(inicial)
+  // Cada guardado propio empieza el formulario otra vez, con la versión nueva.
+  const [guardados, setGuardados] = useState(0)
+  const [aviso, setAviso] = useState<string | null>(null)
   const yo = useUsuario()
   const esCliente = usuario.rol === 'cliente'
   const activas = new Set(empresas.filter((e) => e.activa).map((e) => e.id))
   const conEmpresaActiva = usuario.empresaIds.some((id) => activas.has(id))
+
+  function alGuardar(nuevo: UsuarioAdministrado, texto: string | null) {
+    setUsuario(nuevo)
+    setGuardados((n) => n + 1)
+    setAviso(texto)
+  }
+
+  /** Si alguien cambió la cuenta entre tanto: la página se actualiza sin cerrar el formulario. */
+  async function recargar(): Promise<UsuarioAdministrado> {
+    const nuevo = await pedir<UsuarioAdministrado>(rutaUsuario(usuario.id))
+    setUsuario(nuevo)
+    return nuevo
+  }
 
   return (
     <>
@@ -282,7 +300,14 @@ function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; e
         </Seccion>
       )}
       <Seccion titulo="Datos de la cuenta">
-        <EditarDatos usuario={usuario} alGuardar={setUsuario} />
+        <EditarDatos
+          key={guardados}
+          usuario={usuario}
+          alEnviar={() => setAviso(null)}
+          alGuardar={(nuevo) => alGuardar(nuevo, 'Guardaste los cambios de la cuenta.')}
+          recargar={recargar}
+        />
+        <Aviso tipo="informacion">{aviso}</Aviso>
       </Seccion>
       {usuario.id !== yo.id && (
         <Seccion titulo={usuario.activo ? 'Desactivar' : 'Reactivar'}>
@@ -294,7 +319,7 @@ function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; e
               </EnlaceBoton>
             </>
           ) : (
-            <Reactivar usuario={usuario} alReactivar={setUsuario} />
+            <Reactivar usuario={usuario} alReactivar={(nuevo) => alGuardar(nuevo, null)} recargar={recargar} />
           )}
         </Seccion>
       )}
@@ -472,46 +497,68 @@ function Membresias({ usuario, empresas, alCambiar }: { usuario: UsuarioAdminist
   )
 }
 
-function EditarDatos({ usuario, alGuardar }: { usuario: UsuarioAdministrado; alGuardar: (usuario: UsuarioAdministrado) => void }) {
-  const [guardado, setGuardado] = useState(false)
+const contextoDe = (usuario: UsuarioAdministrado): Visto => ({ cuenta: { nombre: 'Estado de la cuenta', valor: estadoDeCuenta(usuario) } })
+
+const describir = (v: { nombre: string; correo: string }): Visto => ({
+  nombre: { nombre: 'Nombre completo', valor: v.nombre.trim() },
+  correo: { nombre: 'Correo', valor: v.correo.trim() },
+})
+
+interface PropsEditar {
+  usuario: UsuarioAdministrado
+  alEnviar: () => void
+  alGuardar: (usuario: UsuarioAdministrado) => void
+  recargar: () => Promise<UsuarioAdministrado>
+}
+
+function EditarDatos({ usuario, alEnviar, alGuardar, recargar }: PropsEditar) {
   const formulario = useFormulario({
     borrador: `usuario:${usuario.id}`,
     inicial: { nombre: usuario.nombre, correo: usuario.correo },
     validar: validarDatos,
+    vigencia: {
+      version: usuario.version,
+      contexto: contextoDe(usuario),
+      describir,
+      recargar: async () => {
+        const nuevo = await recargar()
+        return { version: nuevo.version, inicial: { nombre: nuevo.nombre, correo: nuevo.correo }, contexto: contextoDe(nuevo) }
+      },
+    },
   })
 
   async function enviar() {
-    setGuardado(false)
+    alEnviar()
     let nuevo: UsuarioAdministrado | null = null
-    const listo = await formulario.enviar(async (v) => {
-      nuevo = await actualizarUsuario(usuario.id, { nombre: v.nombre.trim(), correo: v.correo.trim(), activo: usuario.activo })
+    const listo = await formulario.enviar(async (v, version) => {
+      nuevo = await actualizarUsuario(usuario.id, { nombre: v.nombre.trim(), correo: v.correo.trim(), activo: usuario.activo, version })
     })
-    if (listo && nuevo) {
-      alGuardar(nuevo)
-      setGuardado(true)
-    }
+    if (listo && nuevo) alGuardar(nuevo)
   }
 
   return (
-    <>
-      <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Guardar cambios" textoOcupado="Guardando…" cancelar={LISTA}>
-        <Campo {...formulario.campo('nombre')} etiqueta="Nombre completo" maxLength={200} autoComplete="off" />
-        <Campo
-          {...formulario.campo('correo')}
-          etiqueta="Correo"
-          pista="Con este correo inicia sesión."
-          tipo="email"
-          maxLength={254}
-          autoComplete="off"
-          spellCheck={false}
-        />
-      </Formulario>
-      <Aviso tipo="informacion">{guardado ? 'Guardaste los cambios de la cuenta.' : null}</Aviso>
-    </>
+    <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Guardar cambios" textoOcupado="Guardando…" cancelar={LISTA}>
+      <Campo {...formulario.campo('nombre')} etiqueta="Nombre completo" maxLength={200} autoComplete="off" />
+      <Campo
+        {...formulario.campo('correo')}
+        etiqueta="Correo"
+        pista="Con este correo inicia sesión."
+        tipo="email"
+        maxLength={254}
+        autoComplete="off"
+        spellCheck={false}
+      />
+    </Formulario>
   )
 }
 
-function Reactivar({ usuario, alReactivar }: { usuario: UsuarioAdministrado; alReactivar: (usuario: UsuarioAdministrado) => void }) {
+interface PropsReactivar {
+  usuario: UsuarioAdministrado
+  alReactivar: (usuario: UsuarioAdministrado) => void
+  recargar: () => Promise<unknown>
+}
+
+function Reactivar({ usuario, alReactivar, recargar }: PropsReactivar) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -519,9 +566,14 @@ function Reactivar({ usuario, alReactivar }: { usuario: UsuarioAdministrado; alR
     setOcupado(true)
     setError(null)
     try {
-      alReactivar(await actualizarUsuario(usuario.id, { nombre: usuario.nombre, correo: usuario.correo, activo: true }))
+      const { id, nombre, correo, version } = usuario
+      alReactivar(await actualizarUsuario(id, { nombre, correo, activo: true, version }))
     } catch (fallo) {
-      setError(mensajeDeFallo(fallo, 'reactivó la cuenta'))
+      if (fallo instanceof ErrorApi && fallo.status === 409) {
+        // Se muestran sus datos nuevos y se decide otra vez, ya sabiendo qué cambió.
+        await recargar().catch(() => undefined)
+        setError('La cuenta cambió entre tanto y no se reactivó. Revisa sus datos y vuelve a intentarlo.')
+      } else setError(mensajeDeFallo(fallo, 'reactivó la cuenta'))
       setOcupado(false)
     }
   }

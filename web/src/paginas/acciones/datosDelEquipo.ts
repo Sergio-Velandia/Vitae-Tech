@@ -2,8 +2,10 @@
 // ajuste al confirmar un pendiente usan los mismos campos, la misma validación y el mismo cuerpo para la API.
 import type { DatosFicha, DatosIdentificacion } from '../../api/contrato.gen.ts'
 import type { Equipo, EstadoFisico, TipoAlmacenamiento, TipoEquipo } from '../../api/tipos.ts'
-import { nombreCampo, valorCampo } from '../../utilidades/formato.ts'
+import { NOMBRE_ESTADO, NOMBRE_ETAPA, nombreCampo, numeroOrden, siNo, valorCampo } from '../../utilidades/formato.ts'
 import type { Errores } from '../../utilidades/useFormulario.ts'
+import type { Vigencia, Visto } from '../../utilidades/vigencia.ts'
+import type { RecargarEquipo } from './PaginaDeEquipo.tsx'
 
 export const DATOS_VACIOS = {
   tipo: '',
@@ -229,6 +231,56 @@ export function camposCambiados(anterior: object, nuevo: object): CampoCambiado[
     .filter((clave) => JSON.stringify(antes[clave] ?? null) !== JSON.stringify(ahora[clave] ?? null))
     .map((clave) => ({ clave, nombre: nombreCampo(clave), antes: valorCampo(clave, antes[clave]), ahora: valorCampo(clave, ahora[clave]) }))
 }
+
+/** Un objeto de la API escrito para leer: { ramGb: 16 } es { ramGb: { nombre: 'RAM', valor: '16 GB' } }. */
+export const vistoDe = (datos: object): Visto =>
+  Object.fromEntries(Object.entries(datos).map(([clave, valor]) => [clave, { nombre: nombreCampo(clave), valor: valorCampo(clave, valor) }]))
+
+/** Lo que se ve de un equipo, para decir qué cambió mientras un formulario estaba abierto. */
+export function vistoDelEquipo(equipo: Equipo): Visto {
+  const servicio = equipo.ultimoServicio
+  const { tipo, marca, modelo, serial, codigoInterno } = equipo
+  return {
+    estado: { nombre: 'Estado', valor: NOMBRE_ESTADO[equipo.estado] },
+    ...vistoDe({ tipo, marca, modelo, serial, codigoInterno }),
+    ...vistoDe(equipo.ficha ?? {}),
+    foto: { nombre: 'Foto del equipo', valor: siNo(equipo.tieneFoto) },
+    ultimoServicio: {
+      nombre: 'Último servicio',
+      valor: servicio ? `N.º ${numeroOrden(servicio.numeroOrden)}, en ${NOMBRE_ETAPA[servicio.etapa]}` : 'Ninguno',
+    },
+  }
+}
+
+const enGb = (valor: string) => (/^\d+$/.test(valor.trim()) ? Number(valor) : valor)
+
+/** Los datos de un formulario escritos para leer, con las mismas claves de `vistoDelEquipo`. */
+export const vistoDeDatos = (v: DatosEquipo): Visto =>
+  vistoDe({
+    ...Object.fromEntries((Object.keys(DATOS_VACIOS) as CampoEquipo[]).map((campo) => [campo, v[campo].trim()])),
+    ramGb: enGb(v.ramGb),
+    almacenamientoGb: enGb(v.almacenamientoGb),
+    licenciasAlDia: v.licenciasAlDia ? v.licenciasAlDia === 'si' : null,
+  })
+
+/**
+ * La vigencia de un formulario sobre un equipo. `inicial` arma sus valores con los datos nuevos: si necesita algo más de la API,
+ * lo pide después del equipo, para que la versión nunca sea más nueva que lo que se ve.
+ */
+export const vigenciaDelEquipo = <V extends object>(
+  equipo: Equipo,
+  recargar: RecargarEquipo,
+  inicial: (equipo: Equipo) => V | Promise<V>,
+  { describir, impide }: { describir?: (valores: V) => Visto; impide?: (equipo: Equipo) => string | null } = {},
+): Vigencia<V> => ({
+  version: equipo.version,
+  contexto: vistoDelEquipo(equipo),
+  describir,
+  recargar: async () => {
+    const nuevo = await recargar(impide)
+    return 'impedimento' in nuevo ? nuevo : { version: nuevo.version, inicial: await inicial(nuevo), contexto: vistoDelEquipo(nuevo) }
+  },
+})
 
 /** Qué cambia en la identificación y en la ficha (si `conFicha`) entre los datos vigentes y los del formulario. */
 export function cambiosDelEquipo(vigentes: DatosEquipo, nuevos: DatosEquipo, conFicha = true) {

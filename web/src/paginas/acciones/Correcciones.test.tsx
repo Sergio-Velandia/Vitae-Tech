@@ -96,6 +96,7 @@ describe('corregir una etapa', () => {
 
     await waitFor(() => expect(direccion()).toBe(FICHA))
     expect(enviado(api, CORRECCIONES)).toEqual({
+      versionEquipo: equipoDePrueba.version,
       motivo: 'Faltaba anotar la limpieza.',
       etapa: {
         servicioId: 'e2',
@@ -133,6 +134,7 @@ describe('corregir una etapa', () => {
     expect(screen.getByText('El motivo de la corrección no puede ser ese.')).toBeTruthy()
     // Cada motivo va en su lugar, solo con los campos del Tratamiento, y la fecha sin tocar viaja vacía: se conserva.
     expect(enviado(api, CORRECCIONES)).toEqual({
+      versionEquipo: equipoDePrueba.version,
       motivo: 'Faltaba un dato.',
       etapa: {
         servicioId: 'e2',
@@ -162,6 +164,7 @@ describe('corregir un cambio de componente', () => {
 
     await waitFor(() => expect(direccion()).toBe(FICHA))
     expect(enviado(api, CORRECCIONES)).toEqual({
+      versionEquipo: equipoDePrueba.version,
       motivo: 'Faltaba el tipo de memoria.',
       cambio: { cambioId: 'e3', componente: 'Memoria RAM', antes: '8 GB', despues: '16 GB DDR4' },
     })
@@ -197,6 +200,7 @@ describe('corregir los datos del equipo', () => {
     await usuario.click(screen.getByRole('button', { name: 'Guardar corrección' }))
     await waitFor(() => expect(direccion()).toBe(FICHA))
     expect(enviado(api, CORRECCIONES)).toEqual({
+      versionEquipo: equipoDePrueba.version,
       motivo: 'La marca estaba mal escrita.',
       equipo: {
         identificacion: { tipo: 'portatil', marca: 'Marca Corregida', modelo: 'Modelo X1', serial: 'SN-PRUE-0001', codigoInterno: null },
@@ -297,6 +301,7 @@ describe('ajustar y confirmar', () => {
 
     await waitFor(() => expect(direccion()).toBe(FICHA))
     expect(enviado(api, `/api/equipos/${ID_EQUIPO}/confirmacion`)).toEqual({
+      versionEquipo: equipoDePrueba.version,
       loQueBuscaCliente: 'Revisar la batería.',
       identificacion: { tipo: 'portatil', marca: 'Marca Ficticia', modelo: 'Modelo X1 Pro', serial: 'SN-PRUE-0001', codigoInterno: null },
     })

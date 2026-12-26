@@ -16,7 +16,8 @@ import { TARJETA } from '../../componentes/tarjeta.ts'
 import { conServicioAbierto, NOMBRE_ALMACENAMIENTO, NOMBRE_ETAPA, nombreCampo, numeroOrden, SIGUIENTE_ETAPA } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { idDeCampo, useFormulario, type Errores } from '../../utilidades/useFormulario.ts'
-import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
+import { vigenciaDelEquipo } from './datosDelEquipo.ts'
+import { PaginaDeEquipo, type RecargarEquipo } from './PaginaDeEquipo.tsx'
 
 const LARGO = 4000
 const MEDIO = 500
@@ -32,8 +33,12 @@ export function PaginaRegistrarEtapa() {
         equipo.estado === 'activo' || equipo.estado === 'de_baja' ? null : 'Este equipo no está activo: no tiene un servicio en curso.'
       }
     >
-      {(equipo) =>
-        conServicioAbierto(equipo) ? <CargarServicio equipo={equipo} id={equipo.ultimoServicio!.id} /> : <SinServicioEnCurso equipo={equipo} />
+      {(equipo, recargar) =>
+        conServicioAbierto(equipo) ? (
+          <CargarServicio equipo={equipo} recargar={recargar} id={equipo.ultimoServicio!.id} />
+        ) : (
+          <SinServicioEnCurso equipo={equipo} />
+        )
       }
     </PaginaDeEquipo>
   )
@@ -50,7 +55,7 @@ function SinServicioEnCurso({ equipo }: { equipo: Equipo }) {
   )
 }
 
-function CargarServicio({ equipo, id }: { equipo: Equipo; id: string }) {
+function CargarServicio({ equipo, recargar, id }: { equipo: Equipo; recargar: RecargarEquipo; id: string }) {
   const [carga, reintentar] = useConsulta<Servicio>(rutaServicio(id))
 
   if (carga.estado === 'cargando') return <div className="mt-6"><CargaEnPagina texto="Buscando el servicio en curso" /></div>
@@ -73,7 +78,7 @@ function CargarServicio({ equipo, id }: { equipo: Equipo; id: string }) {
       </p>
       <h2 className="mt-8 text-2xl font-semibold">{NOMBRE_ETAPA[etapa]}</h2>
       {etapa === 'diagnostico' && <FormularioDiagnostico equipo={equipo} servicio={servicio} />}
-      {etapa === 'tratamiento' && <FormularioTratamiento equipo={equipo} servicio={servicio} />}
+      {etapa === 'tratamiento' && <FormularioTratamiento equipo={equipo} recargar={recargar} servicio={servicio} />}
       {etapa === 'entrega' && <FormularioEntrega equipo={equipo} servicio={servicio} />}
     </>
   )
@@ -230,12 +235,21 @@ function useOtrosEquipos(equipo: Equipo): Equipo[] {
   return consulta.datos.elementos.filter((e) => e.id !== equipo.id && (e.estado === 'activo' || e.estado === 'de_baja'))
 }
 
-function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio: Servicio }) {
+const TRATAMIENTO_VACIO = { loQueSeHizo: '', motivo: '', observacion: '', cambios: [] as CambioBorrador[] }
+
+function FormularioTratamiento({ equipo, recargar, servicio }: { equipo: Equipo; recargar: RecargarEquipo; servicio: Servicio }) {
   const otros = useOtrosEquipos(equipo)
   const terminar = useAlTerminar(equipo)
   const formulario = useFormulario({
     borrador: `etapa:${servicio.id}:tratamiento`,
-    inicial: { loQueSeHizo: '', motivo: '', observacion: '', cambios: [] as CambioBorrador[] },
+    inicial: TRATAMIENTO_VACIO,
+    // Es la única etapa que cambia la ficha: no puede hacerlo sobre una que ya no es la que se ve.
+    vigencia: vigenciaDelEquipo(equipo, recargar, () => TRATAMIENTO_VACIO, {
+      impide: ({ ultimoServicio }) =>
+        ultimoServicio?.id === servicio.id && ultimoServicio.etapa === 'diagnostico'
+          ? null
+          : 'El tratamiento de este servicio ya se registró. Si algo quedó mal, corrígelo desde la línea de vida.',
+    }),
     secciones: ['tratamiento'],
     validar: (v) => ({
       loQueSeHizo: textoObligatorio(v.loQueSeHizo, 'Escribe lo que se hizo.'),
@@ -269,9 +283,10 @@ function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio:
   }
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
+    const listo = await formulario.enviar(async (v, versionEquipo) => {
       await registrarEtapa(servicio, {
         tratamiento: {
+          versionEquipo,
           loQueSeHizo: v.loQueSeHizo.trim(),
           motivo: v.motivo.trim(),
           observacion: opcional(v.observacion),

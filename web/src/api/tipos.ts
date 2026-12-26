@@ -33,6 +33,8 @@ export interface DetalleProblema {
   detail?: string | null
   status?: number | null
   errors?: Record<string, string[]>
+  /** Para que la app reconozca el caso, por ejemplo "version_desactualizada". */
+  codigo?: string
 }
 
 /** Listados por páginas: ?pagina (desde 1) y ?tamano (1 a 100). */
@@ -94,6 +96,8 @@ export interface Equipo {
   motivoRechazo: string | null
   /** El servicio en curso o, si no hay, el último entregado. null si nunca tuvo uno. */
   ultimoServicio: UltimoServicio | null
+  /** Cambia cada vez que cambia el equipo. Se devuelve al editarlo: la API rechaza un cambio hecho sobre datos viejos. */
+  version: number
 }
 
 export interface UltimoServicio {
@@ -191,6 +195,7 @@ export interface Empresa {
   /** Correo o teléfono de contacto. */
   contacto: string
   activa: boolean
+  version: number
 }
 
 /** Una versión de la parte interna de un evento. Solo admin: el cliente nunca la pide ni la ve. */
@@ -232,6 +237,7 @@ export interface UsuarioAdministrado {
   empresaIds: string[]
   /** false: todavía no definió su contraseña (le falta el enlace de invitación). */
   tieneContrasena: boolean
+  version: number
 }
 
 /** POST /api/usuarios/{id}/invitacion: el enlace de un solo uso. Se muestra una vez y nunca se guarda. */

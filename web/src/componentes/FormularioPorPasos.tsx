@@ -26,7 +26,10 @@ interface Props {
   textoFinal: string
   textoOcupado: string
   cancelar: string
-  /** Antes de avanzar, después de validar el paso: un texto para quedarse y decir por qué (por ejemplo, si nada cambió). */
+  /**
+   * Antes de avanzar o de terminar, después de validar el paso: un texto para quedarse y decir por qué (por ejemplo, si nada
+   * cambió). En el último paso también: otra persona pudo hacer la misma corrección entre tanto.
+   */
   alAvanzar?: (paso: number) => string | null
   alTerminar: () => Promise<void>
 }
@@ -54,7 +57,10 @@ export function FormularioPorPasos(props: Props) {
 
   async function enviar() {
     setDetenido(null)
-    if (ultimo) return alTerminar()
+    if (ultimo) {
+      const razon = alAvanzar?.(paso) ?? null
+      return razon ? setDetenido(razon) : alTerminar()
+    }
     if (!(await formulario.enviar(null, campos[paso]))) return
     const razon = alAvanzar?.(paso) ?? null
     if (razon) {

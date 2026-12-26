@@ -7,8 +7,8 @@ import { Formulario } from '../../componentes/Formulario.tsx'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { conServicioAbierto } from '../../utilidades/formato.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
-import { incompleto } from './datosDelEquipo.ts'
-import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
+import { incompleto, vigenciaDelEquipo } from './datosDelEquipo.ts'
+import { PaginaDeEquipo, type RecargarEquipo } from './PaginaDeEquipo.tsx'
 
 interface Accion {
   titulo: string
@@ -20,7 +20,9 @@ interface Accion {
   delicada?: boolean
   /** Con qué empieza el campo, si ya se sabe algo. */
   propuesta?: (equipo: Equipo) => string | null
-  enviar: (equipo: Equipo, texto: string) => Promise<unknown>
+  enviar: (equipo: Equipo, texto: string, version: number) => Promise<unknown>
+  /** Abrir un servicio solo agrega: no decide sobre lo que se vio. */
+  sinVersion?: boolean
   textoEnviar: string
   textoOcupado: string
   /** El aviso que muestra la ficha al volver. */
@@ -31,17 +33,19 @@ function PaginaDeUnTexto({ accion }: { accion: Accion }) {
   const esAdmin = useUsuario().rol === 'admin'
   return (
     <PaginaDeEquipo titulo={accion.titulo} soloAdmin={accion.soloAdmin} noDisponible={(equipo) => accion.noDisponible(equipo, esAdmin)}>
-      {(equipo) => <FormularioDeUnTexto accion={accion} equipo={equipo} />}
+      {(equipo, recargar) => <FormularioDeUnTexto accion={accion} equipo={equipo} recargar={recargar} />}
     </PaginaDeEquipo>
   )
 }
 
-function FormularioDeUnTexto({ accion, equipo }: { accion: Accion; equipo: Equipo }) {
+function FormularioDeUnTexto({ accion, equipo, recargar }: { accion: Accion; equipo: Equipo; recargar: RecargarEquipo }) {
   const navegar = useNavigate()
   const { nombre, etiqueta, pista, min, max, vacio } = accion.campo
+  const inicialDe = (de: Equipo): Record<string, string> => ({ [nombre]: accion.propuesta?.(de) ?? '' })
   const formulario = useFormulario({
     borrador: `${accion.titulo}:${equipo.id}`,
-    inicial: { [nombre]: accion.propuesta?.(equipo) ?? '' } as Record<string, string>,
+    inicial: inicialDe(equipo),
+    vigencia: accion.sinVersion ? undefined : vigenciaDelEquipo(equipo, recargar, inicialDe),
     validar: (valores) => {
       const texto = (valores[nombre] ?? '').trim()
       if (!texto) return { [nombre]: vacio }
@@ -51,7 +55,7 @@ function FormularioDeUnTexto({ accion, equipo }: { accion: Accion; equipo: Equip
   })
 
   async function enviar() {
-    const listo = await formulario.enviar((valores) => accion.enviar(equipo, (valores[nombre] ?? '').trim()).then(() => undefined))
+    const listo = await formulario.enviar((valores, version) => accion.enviar(equipo, (valores[nombre] ?? '').trim(), version).then(() => undefined))
     if (listo) navegar(rutaFicha(equipo), { state: { aviso: accion.hecho(equipo) } })
   }
 
@@ -106,7 +110,7 @@ export function PaginaConfirmarEquipo() {
         explicacion: () =>
           'Al confirmarlo, el equipo queda activo y se abre su primer servicio en Ingreso. Revisa antes sus datos en la ficha; si el cliente escribió algo mal, usa "Ajustar los datos y confirmar".',
         campo: LO_QUE_BUSCA,
-        enviar: (equipo, texto) => confirmarEquipo(equipo, texto),
+        enviar: confirmarEquipo,
         textoEnviar: 'Confirmar equipo',
         textoOcupado: 'Confirmando…',
         hecho: () => 'Confirmaste el equipo. Su primer servicio quedó abierto en Ingreso.',
@@ -125,7 +129,7 @@ export function PaginaRechazarEquipo() {
         explicacion: () =>
           'El equipo queda rechazado: no se borra y el cliente ve el motivo en su línea de vida. Si fue un error de datos, mejor confírmalo y corrígelo.',
         campo: MOTIVO,
-        enviar: (equipo, texto) => rechazarEquipo(equipo, texto),
+        enviar: rechazarEquipo,
         delicada: true,
         textoEnviar: 'Rechazar registro',
         textoOcupado: 'Rechazando…',
@@ -155,7 +159,7 @@ export function PaginaDarDeBaja() {
             conServicioAbierto(equipo) ? ' Tiene un servicio abierto: podrás terminarlo después, desde su ficha.' : ''
           }`,
         campo: MOTIVO,
-        enviar: (equipo, texto) => darDeBaja(equipo, texto),
+        enviar: darDeBaja,
         delicada: true,
         textoEnviar: 'Dar de baja',
         textoOcupado: 'Dando de baja…',
@@ -174,6 +178,7 @@ export function PaginaAbrirServicio() {
         noDisponible: (equipo) => (equipo.estado === 'activo' ? null : 'Solo se abre un servicio en un equipo activo.'),
         explicacion: () => 'El servicio empieza en Ingreso y recibe su número de orden.',
         campo: LO_QUE_BUSCA,
+        sinVersion: true,
         enviar: (equipo, texto) => abrirServicio(equipo, texto),
         textoEnviar: 'Abrir servicio',
         textoOcupado: 'Abriendo…',

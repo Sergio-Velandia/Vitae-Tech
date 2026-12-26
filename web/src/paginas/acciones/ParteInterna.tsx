@@ -1,6 +1,8 @@
 // La parte interna de un evento: notas, precio y minutos. Solo el admin la abre; el cliente nunca la pide (la API
 // tampoco se la daría) y nunca sale en los PDF. Cada cambio es una versión nueva: la anterior se conserva.
+import { useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
+import { pedir } from '../../api/cliente.ts'
 import { guardarParteInterna, rutaFicha, rutaVersionesInternas } from '../../api/equipos.ts'
 import type { Equipo, ParteInterna } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
@@ -11,6 +13,7 @@ import { TARJETA } from '../../componentes/tarjeta.ts'
 import { duracion, fechaHora, leerPesos, pesos } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
+import type { Visto } from '../../utilidades/vigencia.ts'
 import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
 
 const PRECIO_MAXIMO = 1_000_000_000
@@ -35,20 +38,42 @@ function CargarVersiones({ equipo }: { equipo: Equipo }) {
       </div>
     )
   }
-  return <FormularioParteInterna equipo={equipo} eventoId={eventoId} versiones={consulta.datos} />
+  return <FormularioParteInterna equipo={equipo} eventoId={eventoId} guardadas={consulta.datos} />
 }
 
-function FormularioParteInterna({ equipo, eventoId, versiones }: { equipo: Equipo; eventoId: string; versiones: ParteInterna[] }) {
+function inicialDe(versiones: ParteInterna[]) {
+  const vigente = versiones.at(-1)
+  return {
+    notas: vigente?.notas ?? '',
+    precio: vigente?.precio == null ? '' : vigente.precio.toLocaleString('es-CO'),
+    minutos: vigente?.minutosInvertidos == null ? '' : String(vigente.minutosInvertidos),
+    motivoCambio: '',
+  }
+}
+
+const describir = (v: ReturnType<typeof inicialDe>): Visto => ({
+  notas: { nombre: 'Notas', valor: v.notas.trim() || '(vacío)' },
+  precio: { nombre: 'Precio en pesos', valor: v.precio.trim() || '(vacío)' },
+  minutos: { nombre: 'Minutos invertidos', valor: v.minutos.trim() || '(vacío)' },
+})
+
+function FormularioParteInterna({ equipo, eventoId, guardadas }: { equipo: Equipo; eventoId: string; guardadas: ParteInterna[] }) {
+  const [versiones, setVersiones] = useState(guardadas)
   const navegar = useNavigate()
   const { state } = useLocation() as { state: { evento?: string } | null }
   const vigente = versiones.at(-1) ?? null
   const formulario = useFormulario({
-    borrador: `interno:${eventoId}:${vigente?.version ?? 0}`,
-    inicial: {
-      notas: vigente?.notas ?? '',
-      precio: vigente?.precio == null ? '' : vigente.precio.toLocaleString('es-CO'),
-      minutos: vigente?.minutosInvertidos == null ? '' : String(vigente.minutosInvertidos),
-      motivoCambio: '',
+    borrador: `interno:${eventoId}`,
+    inicial: inicialDe(versiones),
+    // Tiene su propia versión: 0 si todavía no hay ninguna guardada.
+    vigencia: {
+      version: vigente?.version ?? 0,
+      describir,
+      recargar: async () => {
+        const nuevas = await pedir<ParteInterna[]>(rutaVersionesInternas(encodeURIComponent(eventoId)))
+        setVersiones(nuevas)
+        return { version: nuevas.at(-1)?.version ?? 0, inicial: inicialDe(nuevas) }
+      },
     },
     validar: (v) => {
       const precio = v.precio.trim() ? leerPesos(v.precio) : null
@@ -79,9 +104,9 @@ function FormularioParteInterna({ equipo, eventoId, versiones }: { equipo: Equip
   })
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
+    const listo = await formulario.enviar(async (v, version) => {
       await guardarParteInterna(eventoId, {
-        versionActual: vigente?.version ?? null,
+        versionActual: version || null,
         notas: v.notas.trim() || null,
         precio: v.precio.trim() ? leerPesos(v.precio) : null,
         minutosInvertidos: v.minutos.trim() ? Number(v.minutos.trim()) : null,

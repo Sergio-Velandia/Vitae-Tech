@@ -1,11 +1,13 @@
 // Correcciones (RF-13), solo del técnico. Lo registrado no se edita: una corrección envía el contenido completo como
 // debe quedar y un motivo, y la API guarda la versión anterior y la nueva de lo que cambia. Antes de enviar, el paso
-// "Revisa la corrección" muestra solo lo que cambia, resaltado; si nada cambia, no se avanza.
+// "Revisa la corrección" muestra solo lo que cambia, resaltado; si nada cambia, no se avanza. Lo que cambia se dice contra
+// `formulario.partida`: los datos con los que empezó lo escrito, o los nuevos si alguien los cambió entre tanto.
 // También aquí: ajustar los datos de un equipo pendiente al confirmarlo, que no deja una corrección en su línea de vida.
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
+import { pedir } from '../../api/cliente.ts'
 import { buscarEvento, confirmarConAjustes, corregir, rutaFicha, rutaServicio } from '../../api/equipos.ts'
-import type { Equipo, Etapa, EventoHistorial, Servicio } from '../../api/tipos.ts'
+import type { CambioComponente, Equipo, Etapa, EventoHistorial, Servicio } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
@@ -26,9 +28,12 @@ import {
   fichaDe,
   identificacionDe,
   validarDatos,
+  vigenciaDelEquipo,
+  vistoDe,
+  vistoDeDatos,
   type CampoCambiado,
 } from './datosDelEquipo.ts'
-import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
+import { PaginaDeEquipo, type RecargarEquipo } from './PaginaDeEquipo.tsx'
 
 const LARGO = 4000
 const NADA_CAMBIA = 'No cambiaste nada. Corrige al menos un dato, o cancela si todo estaba bien.'
@@ -80,32 +85,38 @@ const noCorregible = (equipo: Equipo) =>
 export function PaginaCorregirEquipo() {
   return (
     <PaginaDeEquipo titulo="Corregir datos del equipo" soloAdmin noDisponible={noCorregible}>
-      {(equipo) => <FormularioCorregirEquipo equipo={equipo} />}
+      {(equipo, recargar) => <FormularioCorregirEquipo equipo={equipo} recargar={recargar} />}
     </PaginaDeEquipo>
   )
 }
 
-function FormularioCorregirEquipo({ equipo }: { equipo: Equipo }) {
+interface PropsDeEquipo {
+  equipo: Equipo
+  recargar: RecargarEquipo
+}
+
+function FormularioCorregirEquipo({ equipo, recargar }: PropsDeEquipo) {
   const navegar = useNavigate()
   // Un equipo registrado antes de la ficha técnica solo corrige su identificación.
   const conFicha = equipo.ficha !== null
-  const vigentes = datosDe(equipo)
   const pasos = usePasos(
     conFicha ? [CAMPOS_IDENTIFICACION, CAMPOS_FICHA, CAMPOS_MAS_DATOS, ['motivo']] : [CAMPOS_IDENTIFICACION, ['motivo']],
   )
   const formulario = useFormulario({
     borrador: `corregir-equipo:${equipo.id}`,
-    inicial: { ...vigentes, motivo: '' },
+    inicial: { ...datosDe(equipo), motivo: '' },
+    vigencia: vigenciaDelEquipo(equipo, recargar, (nuevo) => ({ ...datosDe(nuevo), motivo: '' }), { describir: vistoDeDatos }),
     validar: (v) => ({ ...validarDatos(v, conFicha), motivo: errorDeMotivo(v.motivo) }),
     secciones: ['equipo', 'identificacion', 'ficha'],
     alHallarErrores: pasos.alHallarErrores,
   })
-  const cambios = cambiosDelEquipo(vigentes, formulario.valores, conFicha)
+  const cambios = cambiosDelEquipo(formulario.partida, formulario.valores, conFicha)
   const c = formulario.campo
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
+    const listo = await formulario.enviar(async (v, versionEquipo) => {
       await corregir(equipo, {
+        versionEquipo,
         motivo: v.motivo.trim(),
         equipo: {
           identificacion: cambios.identificacion.length > 0 ? identificacionDe(v) : null,
@@ -129,7 +140,7 @@ function FormularioCorregirEquipo({ equipo }: { equipo: Equipo }) {
         textoFinal="Guardar corrección"
         textoOcupado="Guardando…"
         cancelar={rutaFicha(equipo)}
-        alAvanzar={(paso) => (paso === pasos.total - 2 && cambios.todos.length === 0 ? NADA_CAMBIA : null)}
+        alAvanzar={(paso) => (paso >= pasos.total - 2 && cambios.todos.length === 0 ? NADA_CAMBIA : null)}
         alTerminar={enviar}
       >
         {[
@@ -153,19 +164,20 @@ export function PaginaAjustarYConfirmar() {
         equipo.estado === 'pendiente' ? null : 'Este equipo ya no está pendiente de revisión: alguien lo revisó antes.'
       }
     >
-      {(equipo) => <FormularioAjustarYConfirmar equipo={equipo} />}
+      {(equipo, recargar) => <FormularioAjustarYConfirmar equipo={equipo} recargar={recargar} />}
     </PaginaDeEquipo>
   )
 }
 
-function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
+function FormularioAjustarYConfirmar({ equipo, recargar }: PropsDeEquipo) {
   const navegar = useNavigate()
   const conFicha = equipo.ficha !== null
-  const delCliente = datosDe(equipo)
+  const inicialDe = (de: Equipo) => ({ ...datosDe(de), loQueBuscaCliente: de.queLePasa ?? '' })
   const pasos = usePasos([CAMPOS_IDENTIFICACION, CAMPOS_FICHA, CAMPOS_MAS_DATOS, ['loQueBuscaCliente']])
   const formulario = useFormulario({
     borrador: `ajustar-y-confirmar:${equipo.id}`,
-    inicial: { ...delCliente, loQueBuscaCliente: equipo.queLePasa ?? '' },
+    inicial: inicialDe(equipo),
+    vigencia: vigenciaDelEquipo(equipo, recargar, inicialDe, { describir: vistoDeDatos }),
     validar: (v) => ({
       ...validarDatos(v),
       loQueBuscaCliente: textoObligatorio(v.loQueBuscaCliente, 'Escribe lo que busca el cliente: abre el primer servicio del equipo.'),
@@ -173,12 +185,13 @@ function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
     secciones: ['identificacion', 'ficha'],
     alHallarErrores: pasos.alHallarErrores,
   })
-  const cambios = cambiosDelEquipo(delCliente, formulario.valores, conFicha)
+  const cambios = cambiosDelEquipo(formulario.partida, formulario.valores, conFicha)
   const c = formulario.campo
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
+    const listo = await formulario.enviar(async (v, versionEquipo) => {
       await confirmarConAjustes(equipo, {
+        versionEquipo,
         loQueBuscaCliente: v.loQueBuscaCliente.trim(),
         ...(cambios.identificacion.length > 0 ? { identificacion: identificacionDe(v) } : {}),
         // Sin ficha previa, la confirmación la crea completa.
@@ -249,6 +262,8 @@ function FormularioAjustarYConfirmar({ equipo }: { equipo: Equipo }) {
 
 // ---- Una etapa de un servicio ----
 
+const POR_QUE = 'Por qué se hizo'
+
 /** Los textos de cada etapa, con su nombre en el cuerpo de la API y en el formulario. */
 const TEXTOS_DE_ETAPA: Record<Etapa, { campo: 'loQueBuscaCliente' | 'diagnostico' | 'solucionPropuesta' | 'loQueSeHizo' | 'motivo'; etiqueta: string }[]> = {
   ingreso: [{ campo: 'loQueBuscaCliente', etiqueta: 'Lo que busca el cliente' }],
@@ -258,7 +273,7 @@ const TEXTOS_DE_ETAPA: Record<Etapa, { campo: 'loQueBuscaCliente' | 'diagnostico
   ],
   tratamiento: [
     { campo: 'loQueSeHizo', etiqueta: 'Lo que se hizo' },
-    { campo: 'motivo', etiqueta: 'Por qué se hizo' },
+    { campo: 'motivo', etiqueta: POR_QUE },
   ],
   entrega: [],
 }
@@ -269,12 +284,12 @@ export function PaginaCorregirEtapa() {
   const { etapa = '' } = useParams()
   return (
     <PaginaDeEquipo titulo={esEtapa(etapa) ? `Corregir ${NOMBRE_ETAPA[etapa]}` : 'Corregir etapa'} soloAdmin noDisponible={noCorregible}>
-      {(equipo) => <CargarServicio equipo={equipo} />}
+      {(equipo, recargar) => <CargarServicio equipo={equipo} recargar={recargar} />}
     </PaginaDeEquipo>
   )
 }
 
-function CargarServicio({ equipo }: { equipo: Equipo }) {
+function CargarServicio({ equipo, recargar }: PropsDeEquipo) {
   const { servicioId = '', etapa = '' } = useParams()
   const [consulta, reintentar] = useConsulta<Servicio>(rutaServicio(servicioId))
   if (consulta.estado === 'cargando') return <div className="mt-6"><CargaEnPagina texto="Cargando el servicio" /></div>
@@ -294,14 +309,12 @@ function CargarServicio({ equipo }: { equipo: Equipo }) {
       </div>
     )
   }
-  return <FormularioCorregirEtapa equipo={equipo} servicio={servicio} etapa={registrada.etapa} />
+  return <FormularioCorregirEtapa equipo={equipo} recargar={recargar} servicio={servicio} etapa={registrada.etapa} />
 }
 
-function FormularioCorregirEtapa({ equipo, servicio, etapa }: { equipo: Equipo; servicio: Servicio; etapa: Etapa }) {
-  const navegar = useNavigate()
+function textosDe(servicio: Servicio, etapa: Etapa) {
   const registrada = servicio.etapas.find((e) => e.etapa === etapa)!
-  const textos = TEXTOS_DE_ETAPA[etapa]
-  const vigente = {
+  return {
     loQueBuscaCliente: servicio.loQueBuscaCliente,
     diagnostico: registrada.diagnostico ?? '',
     solucionPropuesta: registrada.solucionPropuesta ?? '',
@@ -310,10 +323,36 @@ function FormularioCorregirEtapa({ equipo, servicio, etapa }: { equipo: Equipo; 
     observacion: registrada.observacion ?? '',
     fecha: aHoraColombia(registrada.fecha),
   }
+}
+
+type TextosDeEtapa = ReturnType<typeof textosDe>
+
+function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeEquipo & { servicio: Servicio; etapa: Etapa }) {
+  const navegar = useNavigate()
+  const textos = TEXTOS_DE_ETAPA[etapa]
+  const inicialDe = (de: Servicio) => ({ ...textosDe(de, etapa), motivoCorreccion: '' })
+
+  /** El contenido de la etapa como lo comparan las versiones: sus textos, la observación y la fecha. */
+  const contenido = (datos: TextosDeEtapa) => ({
+    ...Object.fromEntries(textos.map(({ campo }) => [campo, datos[campo].trim()])),
+    observacion: datos.observacion.trim() || null,
+    fecha: datos.fecha ? desdeHoraColombia(datos.fecha) : null,
+  })
   const pasos = usePasos([[...textos.map((t) => t.campo), 'observacion', 'fecha'], ['motivoCorreccion']])
   const formulario = useFormulario({
     borrador: `corregir-etapa:${servicio.id}:${etapa}`,
-    inicial: { ...vigente, motivoCorreccion: '' },
+    inicial: inicialDe(servicio),
+    vigencia: vigenciaDelEquipo(
+      equipo,
+      recargar,
+      async () => inicialDe(await pedir<Servicio>(rutaServicio(servicio.id))),
+      {
+        describir: (v) => {
+          const visto = vistoDe(contenido(v))
+          return visto.motivo ? { ...visto, motivo: { ...visto.motivo, nombre: POR_QUE } } : visto
+        },
+      },
+    ),
     validar: (v) => {
       const errores: Errores = {
         observacion: v.observacion.trim().length > LARGO ? `Debe tener como máximo ${LARGO} caracteres.` : undefined,
@@ -334,19 +373,14 @@ function FormularioCorregirEtapa({ equipo, servicio, etapa }: { equipo: Equipo; 
   const v = formulario.valores
   const c = formulario.campo
 
-  /** El contenido de la etapa como lo comparan las versiones: sus textos, la observación y la fecha. */
-  const contenido = (datos: typeof vigente) => ({
-    ...Object.fromEntries(textos.map(({ campo }) => [campo, datos[campo].trim()])),
-    observacion: datos.observacion.trim() || null,
-    fecha: datos.fecha ? desdeHoraColombia(datos.fecha) : null,
-  })
-  const cambios = camposCambiados(contenido(vigente), contenido(v)).map((cambio) =>
-    cambio.clave === 'motivo' ? { ...cambio, nombre: 'Por qué se hizo' } : cambio,
+  const cambios = camposCambiados(contenido(formulario.partida), contenido(v)).map((cambio) =>
+    cambio.clave === 'motivo' ? { ...cambio, nombre: POR_QUE } : cambio,
   )
 
   async function enviar() {
-    const listo = await formulario.enviar(async (valores) => {
+    const listo = await formulario.enviar(async (valores, versionEquipo) => {
       await corregir(equipo, {
+        versionEquipo,
         motivo: valores.motivoCorreccion.trim(),
         etapa: {
           servicioId: servicio.id,
@@ -354,7 +388,7 @@ function FormularioCorregirEtapa({ equipo, servicio, etapa }: { equipo: Equipo; 
           ...Object.fromEntries(textos.map(({ campo }) => [campo, valores[campo].trim()])),
           observacion: valores.observacion.trim() || null,
           // Sin cambio de fecha se conserva la vigente.
-          fecha: valores.fecha === vigente.fecha ? null : desdeHoraColombia(valores.fecha),
+          fecha: valores.fecha === formulario.partida.fecha ? null : desdeHoraColombia(valores.fecha),
         },
       })
     })
@@ -402,14 +436,14 @@ function FormularioCorregirEtapa({ equipo, servicio, etapa }: { equipo: Equipo; 
 export function PaginaCorregirCambio() {
   return (
     <PaginaDeEquipo titulo="Corregir cambio de componente" soloAdmin noDisponible={noCorregible}>
-      {(equipo) => <CargarCambio equipo={equipo} />}
+      {(equipo, recargar) => <CargarCambio equipo={equipo} recargar={recargar} />}
     </PaginaDeEquipo>
   )
 }
 
 type Busqueda = { estado: 'cargando' } | { estado: 'lista'; evento: EventoHistorial | null } | { estado: 'error'; error: unknown }
 
-function CargarCambio({ equipo }: { equipo: Equipo }) {
+function CargarCambio({ equipo, recargar }: PropsDeEquipo) {
   const { cambioId = '' } = useParams()
   const [busqueda, setBusqueda] = useState<{ clave: string; resultado: Busqueda } | null>(null)
   const [intento, setIntento] = useState(0)
@@ -442,17 +476,35 @@ function CargarCambio({ equipo }: { equipo: Equipo }) {
       </div>
     )
   }
-  return <FormularioCorregirCambio equipo={equipo} evento={resultado.evento} />
+  return <FormularioCorregirCambio equipo={equipo} recargar={recargar} evento={resultado.evento} />
 }
 
-function FormularioCorregirCambio({ equipo, evento }: { equipo: Equipo; evento: EventoHistorial }) {
+const textosDelCambio = ({ componente, antes, despues }: CambioComponente) => ({ componente, antes: antes ?? '', despues: despues ?? '', motivo: '' })
+
+const NOMBRE_EN_CAMBIO: Record<string, string> = { componente: 'Componente', antes: 'Lo que había', despues: 'Lo que quedó' }
+
+function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & { evento: EventoHistorial }) {
   const navegar = useNavigate()
   const cambio = evento.cambio!
-  const vigente = { componente: cambio.componente, antes: cambio.antes ?? '', despues: cambio.despues ?? '' }
+  const contenido = (datos: Omit<ReturnType<typeof textosDelCambio>, 'motivo'>) => ({
+    componente: datos.componente.trim(),
+    antes: datos.antes.trim() || null,
+    despues: datos.despues.trim() || null,
+  })
   const pasos = usePasos([['componente', 'antes', 'despues'], ['motivo']])
   const formulario = useFormulario({
     borrador: `corregir-cambio:${evento.id}`,
-    inicial: { ...vigente, motivo: '' },
+    inicial: textosDelCambio(cambio),
+    vigencia: vigenciaDelEquipo(
+      equipo,
+      recargar,
+      // Un cambio registrado no se borra: siempre está.
+      async () => textosDelCambio((await buscarEvento(equipo.id, evento.id))!.cambio!),
+      {
+        describir: (v) =>
+          Object.fromEntries(Object.entries(vistoDe(contenido(v))).map(([clave, visto]) => [clave, { ...visto, nombre: NOMBRE_EN_CAMBIO[clave]! }])),
+      },
+    ),
     validar: (v) => {
       const componente = v.componente.trim()
       const sinNada = !v.antes.trim() && !v.despues.trim()
@@ -470,20 +522,15 @@ function FormularioCorregirCambio({ equipo, evento }: { equipo: Equipo; evento: 
     secciones: ['cambio'],
     alHallarErrores: pasos.alHallarErrores,
   })
-  const contenido = (datos: typeof vigente) => ({
-    componente: datos.componente.trim(),
-    antes: datos.antes.trim() || null,
-    despues: datos.despues.trim() || null,
-  })
-  const cambios = camposCambiados(contenido(vigente), contenido(formulario.valores)).map((c) => ({
+  const cambios = camposCambiados(contenido(formulario.partida), contenido(formulario.valores)).map((c) => ({
     ...c,
-    nombre: c.clave === 'antes' ? 'Lo que había' : c.clave === 'despues' ? 'Lo que quedó' : c.nombre,
+    nombre: NOMBRE_EN_CAMBIO[c.clave]!,
   }))
   const c = formulario.campo
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
-      await corregir(equipo, { motivo: v.motivo.trim(), cambio: { cambioId: evento.id, ...contenido(v) } })
+    const listo = await formulario.enviar(async (v, versionEquipo) => {
+      await corregir(equipo, { versionEquipo, motivo: v.motivo.trim(), cambio: { cambioId: evento.id, ...contenido(v) } })
     })
     if (listo) navegar(rutaFicha(equipo), { state: { aviso: CORREGIDO } })
   }

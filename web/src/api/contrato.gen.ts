@@ -10,6 +10,7 @@ export interface ActualizarEmpresa {
   tipo?: TipoEmpresa | null
   contacto?: string
   activa?: boolean | null
+  version?: number | null
 }
 
 export interface ActualizarUsuario {
@@ -17,6 +18,7 @@ export interface ActualizarUsuario {
   correo?: string
   activo?: boolean | null
   nuevaContrasena?: string | null
+  version?: number | null
 }
 
 export interface AvanceServicio {
@@ -50,6 +52,7 @@ export interface ConfirmarEquipo {
   loQueBuscaCliente?: string
   identificacion?: DatosIdentificacion | null
   ficha?: DatosFicha | null
+  versionEquipo?: number | null
 }
 
 export interface CorreccionCambio {
@@ -174,6 +177,7 @@ export interface DatosIdentificacion {
 
 export interface DatosMotivo {
   motivo?: string
+  versionEquipo?: number | null
 }
 
 export interface DatosTratamiento {
@@ -182,6 +186,7 @@ export interface DatosTratamiento {
   motivo?: string
   observacion?: string | null
   cambios?: DatosCambio[] | null
+  versionEquipo?: number | null
 }
 
 export interface EmpresaDelUsuario {
@@ -196,6 +201,7 @@ export interface EmpresaDto {
   tipo: TipoEmpresa
   contacto: string
   activa: boolean
+  version: number
 }
 
 export interface EmpresaDtoListaPaginada {
@@ -220,6 +226,7 @@ export interface EquipoDto {
   registradoEn: string
   ficha: FichaTecnicaDto | null
   tieneFoto: boolean
+  version: number
   ultimoServicio: UltimoServicioDto | null
   queLePasa: string | null
   motivoRechazo: string | null
@@ -318,6 +325,7 @@ export interface NuevaCorreccion {
   etapa?: CorreccionEtapa | null
   cambio?: CorreccionCambio | null
   equipo?: CorreccionEquipo | null
+  versionEquipo?: number | null
 }
 
 export interface NuevaVersionInterna {
@@ -432,6 +440,7 @@ export interface UsuarioDto {
   datosBorradosEn: string | null
   empresaIds: string[]
   tieneContrasena: boolean
+  version: number
 }
 
 export interface UsuarioDtoListaPaginada {

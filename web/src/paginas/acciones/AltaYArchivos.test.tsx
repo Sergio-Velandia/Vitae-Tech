@@ -252,6 +252,7 @@ describe('evidencias y foto', () => {
     const datos = enviado(api, `/api/equipos/${ID_EQUIPO}/foto`)?.datos
     expect((datos!.get('archivo') as File).name).toBe('equipo.jpg')
     expect(datos?.get('motivo')).toBe('La anterior estaba borrosa.')
+    expect(datos?.get('versionEquipo')).toBe(String(equipoDePrueba.version))
     expect(await screen.findByText('Cambiaste la foto del equipo.')).toBeTruthy()
   })
 })
