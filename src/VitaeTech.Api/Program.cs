@@ -8,6 +8,7 @@ using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Documentacion;
 using VitaeTech.Api.Historial;
+using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Usuarios;
 using VitaeTech.Api.Validacion;
 
@@ -17,6 +18,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IContextoUsuario, ContextoUsuarioHttp>();
 builder.Services.AddScoped<RegistroServicios>();
 builder.Services.AddScoped<LectorHistorial>();
+builder.Services.AddScoped<LectorEquipos>();
 builder.Services.AddScoped<IAlmacenAdjuntos, AlmacenAdjuntosPostgres>();
 builder.Services.AddSingleton<NormalizadorArchivos>();
 builder.Services.AddOptions<OpcionesAdjuntos>()

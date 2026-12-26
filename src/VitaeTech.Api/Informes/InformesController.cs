@@ -43,7 +43,7 @@ public sealed class InformesController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict, "application/problem+json")]
     public async Task<IActionResult> Historial(Guid id, CancellationToken ct)
     {
-        var equipo = await EquiposController.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == id)).SingleOrDefaultAsync(ct);
+        var equipo = await LectorEquipos.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == id)).SingleOrDefaultAsync(ct);
         if (equipo is null)
         {
             return Problem(title: "Equipo no encontrado", detail: "No existe un equipo con ese id o no tienes acceso a él.",
@@ -103,7 +103,7 @@ public sealed class InformesController(
         }
 
         // Si el servicio es visible, su equipo también: los dos pasan por el mismo filtro de empresa.
-        var equipo = await EquiposController.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == servicio.EquipoId)).SingleAsync(ct);
+        var equipo = await LectorEquipos.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == servicio.EquipoId)).SingleAsync(ct);
         var nombre = $"orden-{TextosPdf.NumeroOrden(servicio.NumeroOrden)}{(seleccion.Count > 1 ? "-tres-copias" : string.Empty)}.pdf";
         return Pdf(PdfOrdenServicio.Generar(equipo, servicio, seleccion, tecnico.Value, reloj.GetUtcNow()), nombre);
     }
