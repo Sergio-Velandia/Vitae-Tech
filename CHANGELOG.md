@@ -6,6 +6,18 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Agregado
+
+- La app y la API comparten contrato: `npm run contrato` genera los tipos desde `swagger.json`, el build falla si la app espera
+  otra cosa y la CI falla si la API cambió y no se regeneraron.
+- Índice por tema en `docs/decisiones.md`, y una nota en cada decisión que cambió después.
+
+### Cambiado
+
+- En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
+  cambia.
+- Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.
+
 ## [0.4.0] - 2026-12-23
 
 Fase 4 de 8: vistas y PDF. Reúne lo de `0.4.0-beta.1` y lo que faltaba: las correcciones y la administración en la app, el

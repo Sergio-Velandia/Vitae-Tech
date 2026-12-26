@@ -2,6 +2,99 @@
 
 Una entrada por decisión importante: fecha, qué se decidió y por qué. Evita volver a discutir lo mismo.
 
+## Índice por tema
+
+Una decisión que cambió después lo dice en su primera línea.
+
+**Acceso y seguridad**
+
+- 2026-12-15: [autenticación propia con el PasswordHasher de ASP.NET Identity](#2026-12-15-autenticación-propia-con-el-passwordhasher-de-aspnet-identity)
+- 2026-12-15: [el aislamiento por empresa vive en filtros globales de EF Core](#2026-12-15-el-aislamiento-por-empresa-vive-en-filtros-globales-de-ef-core)
+- 2026-12-15: [refresh token rotativo con detección de reuso](#2026-12-15-refresh-token-rotativo-con-detección-de-reuso)
+- 2026-12-15: [cada petición comprueba que el usuario siga vigente](#2026-12-15-cada-petición-comprueba-que-el-usuario-siga-vigente)
+- 2026-12-15: [recursos de otra empresa responden 404](#2026-12-15-recursos-de-otra-empresa-responden-404)
+- 2026-12-15: [tabla extra `refresh_token`](#2026-12-15-tabla-extra-refresh_token)
+- 2026-12-16: [el login trata igual a un usuario sin contraseña y a un correo inexistente](#2026-12-16-el-login-trata-igual-a-un-usuario-sin-contraseña-y-a-un-correo-inexistente)
+- 2026-12-16: [la URL de los enlaces de invitación se exige al arrancar](#2026-12-16-la-url-de-los-enlaces-de-invitación-se-exige-al-arrancar)
+- 2026-12-16: [la recuperación de contraseña por enlace del admin es temporal](#2026-12-16-la-recuperación-de-contraseña-por-enlace-del-admin-es-temporal)
+- 2026-12-16: [límite de intentos por IP, con el limitador de ASP.NET Core](#2026-12-16-límite-de-intentos-por-ip-con-el-limitador-de-aspnet-core)
+- 2026-12-16: [el login se limita por correo + IP y por IP (oficinas detrás de NAT)](#2026-12-16-el-login-se-limita-por-correo--ip-y-por-ip-oficinas-detrás-de-nat)
+- 2026-12-16: [la dirección del frontend pasa a `App:UrlFrontend`](#2026-12-16-la-dirección-del-frontend-pasa-a-appurlfrontend)
+- 2026-12-20: [el refresh token va en una cookie HttpOnly (cambio incompatible)](#2026-12-20-el-refresh-token-va-en-una-cookie-httponly-cambio-incompatible)
+- 2026-12-21: [la renovación de la sesión es atómica y perdona unos segundos](#2026-12-21-la-renovación-de-la-sesión-es-atómica-y-perdona-unos-segundos)
+
+**Inventario y etiqueta**
+
+- 2026-12-15: [DELETE de empresa y de usuario desactiva, no borra](#2026-12-15-delete-de-empresa-y-de-usuario-desactiva-no-borra)
+- 2026-12-16: [estado `rechazado` para equipos](#2026-12-16-estado-rechazado-para-equipos)
+- 2026-12-16: [eventos `confirmacion` y `rechazo` (ampliación del ER)](#2026-12-16-eventos-confirmacion-y-rechazo-ampliación-del-er)
+- 2026-12-16: [los datos de un equipo no se editan libremente](#2026-12-16-los-datos-de-un-equipo-no-se-editan-libremente)
+- 2026-12-16: [los listados van por páginas (cambio incompatible)](#2026-12-16-los-listados-van-por-páginas-cambio-incompatible)
+- 2026-12-16: [librerías de la etiqueta QR](#2026-12-16-librerías-de-la-etiqueta-qr)
+- 2026-12-16: [etiqueta de activo en SVG, con fuentes livianas](#2026-12-16-etiqueta-de-activo-en-svg-con-fuentes-livianas)
+
+**Historial y evidencias**
+
+- 2026-12-15: [línea de vida del equipo y etapas de un servicio son dos niveles](#2026-12-15-línea-de-vida-del-equipo-y-etapas-de-un-servicio-son-dos-niveles)
+- 2026-12-15: [la última etapa de un servicio se llama Entrega, no Alta](#2026-12-15-la-última-etapa-de-un-servicio-se-llama-entrega-no-alta)
+- 2026-12-16: [pendientes para la Fase 3](#2026-12-16-pendientes-para-la-fase-3)
+- 2026-12-16: [el historial también se protege en PostgreSQL](#2026-12-16-el-historial-también-se-protege-en-postgresql)
+- 2026-12-19: [modelo del historial (Fase 3)](#2026-12-19-modelo-del-historial-fase-3)
+- 2026-12-19: [la parte interna vive aparte (RNF-02)](#2026-12-19-la-parte-interna-vive-aparte-rnf-02)
+- 2026-12-19: [los adjuntos se guardan en PostgreSQL](#2026-12-19-los-adjuntos-se-guardan-en-postgresql)
+- 2026-12-19: [número de orden con una secuencia global](#2026-12-19-número-de-orden-con-una-secuencia-global)
+- 2026-12-19: [el historial reemplaza a `/eventos` (cambio incompatible)](#2026-12-19-el-historial-reemplaza-a-eventos-cambio-incompatible)
+- 2026-12-19: [cómo se corrige (RF-13)](#2026-12-19-cómo-se-corrige-rf-13)
+
+**Datos personales y traslado**
+
+- 2026-12-16: [privacidad del campo "usuario o área asignada"](#2026-12-16-privacidad-del-campo-usuario-o-área-asignada)
+- 2026-12-16: [pendiente para la Fase 5, borrado de datos personales](#2026-12-16-pendiente-para-la-fase-5-borrado-de-datos-personales)
+- 2026-12-19: ["asignado a" sale de las versiones guardadas](#2026-12-19-asignado-a-sale-de-las-versiones-guardadas)
+- 2026-12-19: [el traslado entre empresas va en la Fase 5](#2026-12-19-el-traslado-entre-empresas-va-en-la-fase-5)
+
+**Diseño**
+
+- 2026-12-15: [identidad visual, una base sobria y tres conceptos del oficio](#2026-12-15-identidad-visual-una-base-sobria-y-tres-conceptos-del-oficio)
+- 2026-12-15: [tres tipografías, aprobado](#2026-12-15-tres-tipografías-aprobado)
+- 2026-12-15: [errores sin rojo, pero accesibles](#2026-12-15-errores-sin-rojo-pero-accesibles)
+- 2026-12-21: [ajustes visuales de la Fase 4](#2026-12-21-ajustes-visuales-de-la-fase-4)
+- 2026-12-21: [los tres bocetos y el PDF del historial](#2026-12-21-los-tres-bocetos-y-el-pdf-del-historial)
+- 2026-12-23: [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual)
+
+**Documentos en PDF**
+
+- 2026-12-20: [informes en PDF con SkiaSharp](#2026-12-20-informes-en-pdf-con-skiasharp)
+- 2026-12-20: [la orden de servicio identifica a las dos partes](#2026-12-20-la-orden-de-servicio-identifica-a-las-dos-partes)
+
+**App**
+
+- 2026-12-20: [base del frontend](#2026-12-20-base-del-frontend)
+- 2026-12-20: [ajustes del bloque 3 tras la revisión del dueño](#2026-12-20-ajustes-del-bloque-3-tras-la-revisión-del-dueño)
+- 2026-12-20: [consulta en el frontend (bloque 4 de la Fase 4)](#2026-12-20-consulta-en-el-frontend-bloque-4-de-la-fase-4)
+- 2026-12-20: [trabajo del técnico en el frontend (bloque 5 de la Fase 4)](#2026-12-20-trabajo-del-técnico-en-el-frontend-bloque-5-de-la-fase-4)
+- 2026-12-21: [bloque 5c, los requisitos que faltaban (RF-15, RF-16 y RF-18)](#2026-12-21-bloque-5c-los-requisitos-que-faltaban-rf-15-rf-16-y-rf-18)
+- 2026-12-20: [https en la red local para probar desde un celular](#2026-12-20-https-en-la-red-local-para-probar-desde-un-celular)
+
+**Planes y cierres**
+
+- 2026-12-16: [las fases siguen el mapa del proyecto (8 fases)](#2026-12-16-las-fases-siguen-el-mapa-del-proyecto-8-fases)
+- 2026-12-20: [plan de la Fase 4 (vistas y PDF)](#2026-12-20-plan-de-la-fase-4-vistas-y-pdf)
+- 2026-12-20: [plan del bloque 5 (trabajo del técnico) y bloque 5b](#2026-12-20-plan-del-bloque-5-trabajo-del-técnico-y-bloque-5b)
+- 2026-12-20: [plan del bloque 5b (correcciones y administración)](#2026-12-20-plan-del-bloque-5b-correcciones-y-administración)
+- 2026-12-21: [cierre de la Fase 4](#2026-12-21-cierre-de-la-fase-4)
+- 2026-12-21: [arreglos del repaso de la Fase 4](#2026-12-21-arreglos-del-repaso-de-la-fase-4)
+- 2026-12-26: [plan de la Fase 5 y sus seis decisiones](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones)
+- 2026-12-26: [contrato entre la app y la API, pie oscuro e índice (bloque 1 de la Fase 5)](#2026-12-26-contrato-entre-la-app-y-la-api-pie-oscuro-e-índice-bloque-1-de-la-fase-5)
+
+**Herramientas y licencia**
+
+- 2026-12-15: [.NET 10 (LTS) en lugar de .NET 8](#2026-12-15-net-10-lts-en-lugar-de-net-8)
+- 2026-12-15: [dependencias transitivas fijadas](#2026-12-15-dependencias-transitivas-fijadas)
+- 2026-12-15: [licencia, por decidir](#2026-12-15-licencia-por-decidir)
+- 2026-12-15: [FluentAssertions descartado](#2026-12-15-fluentassertions-descartado)
+- 2026-12-19: [pendiente para la Fase 6, Swagger en producción](#2026-12-19-pendiente-para-la-fase-6-swagger-en-producción)
+
 ## 2026-12-15: .NET 10 (LTS) en lugar de .NET 8
 
 El soporte de .NET 8 terminó el 10 de noviembre de 2026. .NET 10 es la versión LTS vigente (soporte hasta noviembre
@@ -30,6 +123,8 @@ Las membresías no van dentro del JWT: se consultan en cada petición, así quit
 
 ## 2026-12-15: refresh token rotativo con detección de reuso
 
+> En parte reemplazada: desde el 2026-12-21, un token recién usado tiene 10 segundos de margen. Ver [la renovación de la sesión es atómica y perdona unos segundos](#2026-12-21-la-renovación-de-la-sesión-es-atómica-y-perdona-unos-segundos).
+
 Cada renovación invalida el refresh token usado y entrega uno nuevo. Si alguien presenta uno ya rotado, se asume robo
 y se revocan **todas** las sesiones del usuario (también la legítima). Es más estricto que revocar solo la cadena de
 ese dispositivo, pero más simple y seguro.
@@ -41,6 +136,8 @@ mismo rol. Cuesta una consulta por petición (por clave primaria) y a cambio des
 esperar a que venza el token (15 minutos).
 
 ## 2026-12-15: DELETE de empresa y de usuario desactiva, no borra
+
+> En parte reemplazada: el equipo tampoco se borra, se da de baja. Ver [el historial también se protege en PostgreSQL](#2026-12-16-el-historial-también-se-protege-en-postgresql).
 
 `equipo.registrado_por` apunta al usuario y el historial de las fases siguientes apuntará a empresas y equipos.
 Borrar rompería esas referencias. El borrado de datos personales (Ley 1581) es una fase propia.
@@ -73,6 +170,8 @@ Desde la versión 8 su licencia es comercial. Las pruebas usan los `Assert` de x
 
 ## 2026-12-15: identidad visual, una base sobria y tres conceptos del oficio
 
+> En parte reemplazada: VT323 va también en el nombre de la marca. Ver [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual).
+
 Una primera propuesta (tema oscuro, un acento y una sans) se sentía como cualquier SaaS. La identidad sale ahora de
 metáforas del oficio del técnico, cada una dueña de un momento del producto y sin mezclarse en la misma pantalla:
 la pantalla de arranque (voz del sistema), la orden de servicio con copias (lo que se imprime y se firma) y la
@@ -89,6 +188,8 @@ en la sección Diseño de `CLAUDE.md`.
 - En la Fase 1 solo se aplica la pantalla de arranque: banner del README, insignias y tema de Swagger.
 
 ## 2026-12-15: tres tipografías, aprobado
+
+> En parte reemplazada: VT323 va también en el nombre de la marca. Ver [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual).
 
 El dueño aprueba Instrument Sans, VT323 e IBM Plex Mono pese a que la guía maestra pide una o dos familias. Las tres
 son OFL y van autoalojadas en woff2; VT323 solo aparece en los momentos de arranque.
@@ -108,6 +209,8 @@ los colores de la base. Para lectores de pantalla, cada mensaje se liga a su cam
 anuncia con `aria-live`.
 
 ## 2026-12-15: línea de vida del equipo y etapas de un servicio son dos niveles
+
+> Los "cambios al modelo para fases futuras" quedaron definidos en [modelo del historial (Fase 3)](#2026-12-19-modelo-del-historial-fase-3).
 
 - **Línea de vida del equipo:** todos sus eventos en el tiempo, como en el ER: alta, servicios, cambios de
   componente, traslados, correcciones y baja.
@@ -147,6 +250,8 @@ demás llegan en la Fase 3.
 
 ## 2026-12-16: los datos de un equipo no se editan libremente
 
+> La edición de un equipo activo quedó definida en [cómo se corrige (RF-13)](#2026-12-19-cómo-se-corrige-rf-13).
+
 El `PUT /api/equipos/{id}` de la Fase 1 permitía cambiar cualquier dato, incluido el estado, sin dejar rastro. Desde
 la Fase 2 el estado solo cambia con eventos (alta, confirmación, rechazo, baja). Las correcciones de un equipo
 pendiente se hacen al confirmarlo. Editar un equipo activo espera a la Fase 3, como evento de corrección o de cambio
@@ -160,6 +265,8 @@ de componente.
 - Formato SVG: vectorial, nítido al imprimir a cualquier tamaño y liviano. El PDF queda para la Fase 4.
 
 ## 2026-12-16: privacidad del campo "usuario o área asignada"
+
+> Completada por ["asignado a" sale de las versiones guardadas](#2026-12-19-asignado-a-sale-de-las-versiones-guardadas) y por el [plan de la Fase 5](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones).
 
 La ficha pide a quién está asignado el equipo. Puede terminar guardando el nombre de una persona (dato personal,
 Ley 1581). Se deja como texto libre y la documentación sugiere escribir el área o el cargo, no el nombre. Queda
@@ -188,6 +295,8 @@ evento de alta, y los que ya estaban de baja, un evento de baja que dice que no 
 
 ## 2026-12-16: pendiente para la Fase 5, borrado de datos personales
 
+> En parte reemplazada: un dato personal dentro de un evento se tacha por un camino controlado. Ver [plan de la Fase 5](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones).
+
 El borrado de datos personales a solicitud del titular (RF-21, Ley 1581) debe **anonimizar** al usuario: reemplazar su
 nombre, correo y demás datos personales, y marcar `datos_borrados_en`. No borra la fila del usuario ni toca sus
 eventos: los eventos siguen apuntando al mismo `autor_id`, que pasa a mostrar un nombre anónimo. El diseño de esa
@@ -207,6 +316,8 @@ carga de la máquina y del runner de CI) y darían falsos fallos. Lo que sí se 
 y mismo mensaje.
 
 ## 2026-12-16: la URL de los enlaces de invitación se exige al arrancar
+
+> El nombre de la opción cambió. Ver [la dirección del frontend pasa a `App:UrlFrontend`](#2026-12-16-la-dirección-del-frontend-pasa-a-appurlfrontend).
 
 `Invitaciones:UrlApp` solo trae valor en Development (`http://localhost:5173`). En cualquier otro entorno llega por la
 variable `Invitaciones__UrlApp`. Si falta o no es una dirección http o https, la API no arranca. En Production
@@ -233,12 +344,16 @@ que el límite use la IP real del cliente sin creerle a cualquier cabecera `X-Fo
 
 ## 2026-12-16: los listados van por páginas (cambio incompatible)
 
+> En parte reemplazada: los eventos de un equipo también van por páginas. Ver [el historial reemplaza a `/eventos` (cambio incompatible)](#2026-12-19-el-historial-reemplaza-a-eventos-cambio-incompatible).
+
 `GET /api/equipos`, `/api/empresas` y `/api/usuarios` responden `{elementos, pagina, tamano, total}` en lugar de
 un arreglo, con `?pagina` (desde 1) y `?tamano` (20 por defecto, máximo 100). Rompe a cualquier cliente que
 esperara un arreglo; como el frontend aún no existe, es el momento de hacerlo. Las listas acotadas a un recurso
 (membresías de un usuario, eventos de un equipo) no se paginan.
 
 ## 2026-12-16: el login se limita por correo + IP y por IP (oficinas detrás de NAT)
+
+> En parte reemplazada: `Retry-After` dice lo que falta de verdad, no la ventana completa. Ver [arreglos del repaso de la Fase 4](#2026-12-21-arreglos-del-repaso-de-la-fase-4).
 
 En las oficinas de los clientes varios computadores salen a internet con la misma IP pública (NAT). Con un solo
 límite de 5 intentos por minuto por IP, una persona que se equivoca de clave bloquearía el login de toda la oficina.
@@ -286,6 +401,8 @@ trae valor, fuera de Development es obligatoria y en Production no puede apuntar
 solo con `HorasVigencia`.
 
 ## 2026-12-19: modelo del historial (Fase 3)
+
+> En parte reemplazada: el cliente sí cuenta qué le pasa al equipo al registrarlo. Ver [arreglos del repaso de la Fase 4](#2026-12-21-arreglos-del-repaso-de-la-fase-4).
 
 `evento` sigue siendo el eje de la línea de vida: una sola tabla, inmutable por trigger, con el tipo como
 discriminador. Cada tipo nuevo guarda su detalle en su propia tabla del ER, unida 1 a 1 a su fila de `evento`
@@ -400,6 +517,8 @@ en desarrollo y pruebas, así que la migración las limpia.
 
 ## 2026-12-19: el traslado entre empresas va en la Fase 5
 
+> Definido en el [plan de la Fase 5](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones).
+
 El ER tiene el evento Traslado, pero RF-10 a RF-14 no lo piden. Implica decidir qué parte del historial ve la empresa
 nueva y cuál deja de ver la anterior. Va en la Fase 5 (RF-20, "Legal y pulido"), como dice el mapa.
 
@@ -467,6 +586,8 @@ Aprobado por el dueño el 2026-12-20:
   `v0.4.0` al cerrar, para que la versión siga coincidiendo con la fase.
 
 ## 2026-12-20: el refresh token va en una cookie HttpOnly (cambio incompatible)
+
+> En parte reemplazada: presentar un token de una sesión ya cerrada no cuenta como robo. Ver [la renovación de la sesión es atómica y perdona unos segundos](#2026-12-21-la-renovación-de-la-sesión-es-atómica-y-perdona-unos-segundos).
 
 Con un frontend en el navegador, guardar el refresh en `localStorage` lo deja al alcance de cualquier script que se
 cuele en la página. Ahora:
@@ -933,3 +1054,48 @@ El dueño aprobó los tres bocetos de [repaso-fase-4.md](repaso-fase-4.md) y pid
 - **Pendiente para la Fase 5: el pie en el tema oscuro.** El gris claro (`#C0C0C0`) brilla demasiado sobre el fondo oscuro. Se
   probará uno más oscuro que conserve el contraste AA. Con el texto en azul Vitae, el límite para 4,5:1 está cerca de `#9D9D9D`;
   más oscuro pide un texto claro.
+
+## 2026-12-26: plan de la Fase 5 y sus seis decisiones
+
+Aprobado por el dueño el 2026-12-26. Se entrega en cuatro tandas, y si una regla no se puede cumplir como quedó escrita, se
+para y se pregunta.
+
+| Pregunta | Decisión | Descartado y por qué |
+|---|---|---|
+| ¿Qué ve la empresa nueva de un equipo trasladado? | Solo el diagnóstico del traslado, la ficha actual y lo que pase después, como dice RF-20 | Una lista de piezas aparte o todo el historial: llevan textos, fotos y nombres de la empresa anterior |
+| ¿Qué conserva la empresa anterior? | Nada en la app; el técnico le entrega el PDF de su periodo | Una vista congelada: otra pantalla y otra regla de acceso que puede fallar |
+| ¿Y un dato personal dentro de un registro que no se puede cambiar? | Se tacha solo ese fragmento, o se reemplaza la foto, por un único camino que deja constancia | Taparlo en pantalla: el dato seguiría guardado. No tocarlo: difícil de defender ante un reclamo |
+| ¿Y quien no acepta el aviso de privacidad? | No entra hasta aceptar; puede leer el aviso, pedir el borrado o salir | Un recordatorio: se usarían sus datos sin autorización guardada |
+| ¿Qué puede hacer un visitante de la demo? | Todo, menos subir archivos y tocar usuarios o empresas | Permitir archivos: un desconocido podría mostrar cualquier foto. Solo mirar: no se ve lo principal |
+| ¿Cuándo es pública la demo? | En la Fase 6; en la 5 queda lista y probada en local | Publicarla ya: adelanta el hosting y el dominio |
+
+Condiciones del dueño:
+
+- **Traslado.** La app propone en el diagnóstico la lista de componentes cambiados, con tipo y fecha y sin textos libres; el
+  técnico la edita o la quita. "Licencias al día" y antivirus no pasan solos: se vuelven a confirmar. El PDF para la empresa
+  anterior no nombra a la nueva ni trae nada posterior.
+- **Tachado.** Solo el técnico, con motivo y confirmación. La constancia dice quién, cuándo, en qué registro y por qué, nunca el
+  texto ni la foto. El fragmento viaja siempre como parámetro y no puede quedar en los registros de la API ni de PostgreSQL,
+  tampoco si la operación falla.
+- **Autorización.** Se exige a los clientes. Al técnico no, porque es el responsable del tratamiento. La casilla nunca viene
+  marcada, y quien no acepta ve cómo pedir el borrado: correo, qué escribir y plazo.
+- **La migración que toca el historial** (`EmpresaEnElHistorial`) se ensaya en una copia y espera su OK antes de aplicarse a la
+  base de trabajo.
+
+Los textos legales son borradores hasta que los revise una persona calificada. El documento de grado cambia en tres puntos: el
+criterio de salida de la fase (demo pública en la 6), una nota en RNF-03 por el tachado y el evento Traslado del diagrama de
+clases.
+
+## 2026-12-26: contrato entre la app y la API, pie oscuro e índice (bloque 1 de la Fase 5)
+
+- **Contrato generado, sin dependencias.** `npm run contrato` escribe `web/src/api/contrato.gen.ts` desde `swagger.json` con un
+  script propio. Se descartó openapi-typescript por ser una dependencia nueva para unas pocas formas simples. La app conserva
+  sus tipos escritos a mano, y `contrato.ts` hace fallar el build si dejan de coincidir. La CI falla si el archivo generado quedó
+  viejo. Cierra el hallazgo 23. Lo primero que encontró: la API puede mandar `title: null` en un error y la app no lo sabía.
+- **Los objetos opcionales ya salen como opcionales en Swagger** (`UseAllOfToExtendReferenceSchemas`). Antes el documento decía
+  que la ficha de un equipo siempre venía.
+- **Pie en el tema oscuro:** fondo `#2A2E33` con el gris del banner como texto (7,51:1) y el acento del tema en el foco
+  (5,08:1). Un gris que conservara el texto azul tendría que ser `#9D9D9D` o más claro, y seguiría brillando. El tema claro no
+  cambia. *Por confirmar con las capturas.*
+- **Índice y marcas en este documento** (hallazgo 25, versión corta). Descartado partirlo en varios archivos: los enlaces de otros
+  documentos se romperían y no se gana nada al buscar.

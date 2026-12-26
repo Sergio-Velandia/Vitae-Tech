@@ -66,6 +66,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `scripts/certificado-local.mjs`, `docker-compose.red-local.yml` | — | https en la red local para probar desde un celular (`docs/probar-desde-el-celular.md`) |
 | `docs/banner`, `docs/etiqueta` | — | Generadores en Node del banner y de los textos en trazos de la etiqueta (`TrazosEtiqueta.cs`) |
 | `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
+| `web/src/api/contrato.gen.ts`, `contrato.ts`, `web/scripts/contrato-api.mjs` | SPA | Los tipos de la API generados desde `swagger.json` y su comparación con `tipos.ts` al compilar. La CI falla si el generado quedó viejo |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
@@ -118,6 +119,7 @@ cd web && npm ci                                # frontend (Node 24 LTS)
 npm run dev                                     # http://localhost:5173, reenvía /api a localhost:8080
 npm run dev:red                                 # https en la red local con el certificado de .certs/
 npm test && npm run lint && npm run build       # pruebas (API simulada), lint y build con typecheck
+npm run contrato                                # tras cambiar un DTO: regenera contrato.gen.ts (API en API_DESTINO)
 npm run e2e                                     # punta a punta y AA: API corriendo (API_DESTINO) y Chrome
 ```
 
@@ -170,7 +172,8 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | `--azul-vitae` | `#0018A8` | Fondo BIOS, tinta de sello, acento del tema claro | Blanco encima 12,38:1; `#C0C0C0` encima 6,81:1; sobre `#F6F6F4` 11,44:1; sobre copia rosada 9,51:1 |
 | `--azul-vitae-oscuro` | `#8596FF` | Acento del tema oscuro (el azul base no pasa: 1,35:1) | Sobre `#1B1E22` 6,22:1; `#141619` encima 6,74:1 |
 | `--rojo-consecutivo` | `#B3261E` | Solo el N.º de la orden, solo en papel | Sobre copia rosada 5,02:1 (peor caso) |
-| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS; el gris es también el fondo del pie | `#FFFF55` con el azul 11,61:1; azul sobre el gris 6,81:1 |
+| `--bios-texto` / `--bios-resaltado` | `#C0C0C0` / `#FFFF55` | Texto y foco dentro de la BIOS; el gris es también el fondo del pie en el tema claro y su texto en el oscuro | `#FFFF55` con el azul 11,61:1; azul sobre el gris 6,81:1 |
+| `--pie-oscuro` | `#2A2E33` | Fondo del pie en el tema oscuro | `#C0C0C0` encima 7,51:1; foco `#8596FF` 5,08:1 |
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
 | Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
@@ -201,7 +204,7 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 - **Encabezado:** barra en azul Vitae en los dos temas, con la placa "VT", el nombre de la marca y la navegación en Instrument
   Sans. La sección activa va en negrita y con la línea y el punto de la línea de vida, en blanco. Sin doble borde, que es de C.
   Es la misma barra en el inicio de sesión.
-- **Pie:** barra gris delgada al final de cada página, no fija, con "Vitae Tech v" y la versión de `package.json`. A la derecha
+- **Pie:** barra gris delgada al final de cada página, no fija (gris del banner en el tema claro, `--pie-oscuro` en el oscuro), con "Vitae Tech v" y la versión de `package.json`. A la derecha
   irá el enlace de privacidad (Fase 5), en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
   ni pie.
 - **Panel:** cada sección empieza con su título (borde a la izquierda, icono, nombre y cuántos hay), que en el celular se queda
