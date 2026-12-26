@@ -220,7 +220,8 @@ El filtro depende de un *alcance* con tres valores: `Ninguno`, `Empresas` y `Tot
 si algo falla al identificar a la persona, no ve nada.
 
 El historial tiene una condición más. Cada evento guarda la empresa que tenía el equipo cuando pasó, y un cliente lo ve solo
-si es de su empresa y esa empresa sigue teniendo el equipo. Así, si un equipo cambia de empresa, la nueva no lee lo anterior.
+si es de su empresa y esa empresa sigue teniendo el equipo. Así, si un equipo se traslada a otra empresa, la nueva no lee lo
+anterior. De dónde vino y por qué se guarda en una tabla aparte, `traslado_reservado`, que solo ve el técnico.
 
 **Por qué 404.** Si un cliente pide un equipo de otra empresa, la API responde lo mismo que si no existiera. Un 403
 diría "existe, pero no es tuyo", y con eso se podría averiguar qué códigos son reales.
@@ -270,7 +271,7 @@ calcula qué cambió y lo guarda todo en una transacción: o entra completo o no
 
 Una **migración** es un archivo con un paso del cambio de la base: crear una tabla, agregar una columna. Es como un
 historial de Git, pero de la estructura. La tabla `__EFMigrationsHistory` anota cuáles ya se aplicaron. El proyecto tiene
-10, desde `Inicial` hasta `AltaCortaDelCliente`.
+13, desde `Inicial` hasta `Traslado`.
 
 ### Por qué lo usamos
 
@@ -282,7 +283,7 @@ tema 6 están dentro de las migraciones con `migrationBuilder.Sql`.
 
 - [VitaeDbContext.cs](../src/VitaeTech.Api/Datos/VitaeDbContext.cs): las tablas y los filtros.
 - [Configuraciones/](../src/VitaeTech.Api/Datos/Configuraciones/): longitudes, índices, llaves y reglas `CHECK` de cada tabla.
-- [Migraciones/](../src/VitaeTech.Api/Datos/Migraciones/): los 10 pasos y la foto actual del modelo.
+- [Migraciones/](../src/VitaeTech.Api/Datos/Migraciones/): los 13 pasos y la foto actual del modelo.
 - [ConfiguracionDatos.cs](../src/VitaeTech.Api/Datos/ConfiguracionDatos.cs): la conexión, los nombres en snake_case y cuándo se aplican las migraciones.
 
 ### Qué pasaría sin eso
@@ -380,7 +381,7 @@ El proyecto usa tres mecanismos:
 
 | Mecanismo | Cómo funciona | Dónde se usa |
 |---|---|---|
-| **Optimista** | Nadie espera. Al guardar se comprueba que la fila siga como se leyó; si cambió, se rechaza | Confirmar, rechazar, dar de baja o corregir un equipo; editar una empresa o un usuario |
+| **Optimista** | Nadie espera. Al guardar se comprueba que la fila siga como se leyó; si cambió, se rechaza | Confirmar, rechazar, dar de baja, corregir o trasladar un equipo; editar una empresa o un usuario |
 | **Regla de la base** | Un índice único o un trigger deja pasar solo a uno | Dos veces la misma etapa, dos servicios abiertos, dos versiones de la parte interna |
 | **Pesimista** | El primero bloquea la fila y los demás hacen fila | Renovar la sesión |
 

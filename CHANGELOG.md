@@ -6,14 +6,26 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+Trae tres migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial` y `Traslado`. En Development se aplican al arrancar:
+saca una copia de tu base antes de actualizar.
+
 ### Cambios incompatibles
 
 - Corregir, confirmar, rechazar, dar de baja, cambiar la foto y registrar un tratamiento exigen `versionEquipo`; editar una
   empresa o un usuario exige `version`. Es la que devuelve cada equipo, empresa y usuario. Si falta, 400; si ya no es la
   vigente, 409 con `codigo: "version_desactualizada"`.
+- Los equipos ya no traen `registradoPor`. En un cambio de componente que movió una pieza, `equipoCodigo`, `servicioId` y
+  `numeroOrden` llegan vacíos si el otro equipo hoy es de otra empresa.
+- Un equipo trasladado no admite un servicio con fecha anterior a su llegada, ni corregir una fecha para que cruce el traslado.
 
 ### Agregado
 
+- **Trasladar un equipo a otra empresa (RF-20), solo el técnico.** La empresa nueva ve cómo llegó, la ficha revisada y lo que pase
+  después; la anterior deja de verlo. A quién está asignado, para qué, dónde y a qué horas se usa, el código interno, las licencias,
+  el antivirus y la foto no pasan. La app propone en el diagnóstico los componentes cambiados, con su tipo y su fecha. La etiqueta
+  pegada en el equipo sigue sirviendo.
+- PDF para la empresa anterior, al terminar el traslado o después: su historial y la ficha como estaban ese día. No dice que hubo un
+  traslado y va sin el QR.
 - Si alguien cambió los datos mientras escribías, la app te muestra qué cambió, campo por campo, y conserva lo que escribiste y
   el archivo que elegiste. Lo que no habías tocado toma el valor nuevo. Nada se vuelve a enviar solo.
 - Si la acción ya no se puede hacer (por ejemplo, alguien dio de baja el equipo), la app dice por qué y deja copiar lo escrito.
@@ -23,9 +35,10 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ### Cambiado
 
-- Cada evento y cada archivo guarda la empresa que tenía el equipo cuando pasó, y un cliente solo ve los de su empresa. Es la
-  base del traslado; por ahora no cambia nada en pantalla. **Incluye la migración `EmpresaEnElHistorial`:** saca una copia de tu
-  base antes de actualizar.
+- Cada evento y cada archivo guarda la empresa que tenía el equipo cuando pasó, y un cliente solo ve los de su empresa.
+- El PDF del historial trae solo lo de la empresa que hoy tiene el equipo, también si lo saca el técnico: ese documento es para
+  ella. Si hay registros de otra, lo dice sin contarlos.
+- La orden de un servicio anterior a un traslado sigue a nombre de la empresa que lo llevó, con los datos de entonces.
 - En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
   cambia.
 - Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.

@@ -52,6 +52,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-16: [pendiente para la Fase 5, borrado de datos personales](#2026-12-16-pendiente-para-la-fase-5-borrado-de-datos-personales)
 - 2026-12-19: ["asignado a" sale de las versiones guardadas](#2026-12-19-asignado-a-sale-de-las-versiones-guardadas)
 - 2026-12-19: [el traslado entre empresas va en la Fase 5](#2026-12-19-el-traslado-entre-empresas-va-en-la-fase-5)
+- 2026-12-26: [el traslado (bloque 4 de la Fase 5)](#2026-12-26-el-traslado-bloque-4-de-la-fase-5)
 
 **Diseño**
 
@@ -1158,3 +1159,30 @@ anterior. Se cierra antes de construir el traslado, sin cambios visibles.
 - **La migración `EmpresaEnElHistorial`** llena la columna con la empresa actual de cada equipo: es la correcta, porque ninguno ha
   podido cambiar de empresa. Se ensaya en una copia, con los conteos y la huella del contenido antes y después, y solo se aplica a
   la base del dueño con su OK.
+
+## 2026-12-26: el traslado (bloque 4 de la Fase 5)
+
+Construye RF-20 con las condiciones del plan. Lo que el plan no decía:
+
+- **Dos tablas para un traslado.** `traslado` tiene el diagnóstico, que lee la empresa nueva. `traslado_reservado` tiene el origen, el
+  destino, el motivo y los datos del equipo de ese día, sin "asignado a": sin navegaciones y con un filtro que solo abre el alcance
+  Total, como la parte interna. Con todo en una sola tabla, olvidar un campo en una respuesta bastaría para una fuga.
+- **El evento es de la empresa que recibe.** Es lo primero que ella ve del equipo. El evento no guarda origen ni destino, así que no
+  delata de dónde vino.
+- **Los PDF son de una sola empresa, también los que saca el técnico.** En la app sí ve toda la vida del equipo; un documento circula
+  y puede terminar en manos de la otra empresa.
+- **La excepción de las piezas.** Un cambio que pasó una pieza de un equipo a otro es de los dos. Si el equipo donde se registró se
+  va, la empresa que conserva el otro lo sigue viendo, sin el código, el servicio ni el número de orden del que se fue. Lo decide la
+  vista `pieza_movida`, dentro del mismo filtro de `VitaeDbContext`.
+- **Ninguna fecha cruza el traslado.** Un trabajo hecho para la empresa anterior y anotado después quedaría a nombre de la nueva, que
+  lo leería. Por eso se rechaza un servicio con fecha anterior a la llegada, y corregir una fecha para que cruce. **Para el técnico:**
+  si falta anotar un trabajo viejo, hay que hacerlo antes de trasladar.
+- **La lista propuesta no basta como diagnóstico.** Si el técnico deja solo la lista, la app le pide escribir cómo se entrega.
+- **Los nombres de personas** de la empresa anterior no llegan a la nueva: `registradoPor` sale de `EquipoDto`. La app no revisa lo que
+  el técnico escribe a mano en el diagnóstico o en la ficha; se lo recuerda junto al campo.
+
+**Por confirmar** (elegido por ser lo más seguro):
+
+- El PDF para la empresa anterior se arma como estaba el día del traslado. Si después se corrige uno de sus registros o se le agrega
+  una evidencia, ese PDF no lo muestra, porque el plan pide que no traiga nada posterior.
+- Si el equipo vuelve, su PDF junta los dos periodos de esa empresa y dice que hay registros de otra.

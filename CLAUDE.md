@@ -47,12 +47,12 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 
 | Carpeta | Componente C4 | Qué hay |
 |---|---|---|
-| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, EventoInterno, Evidencia, Adjunto, ResumenServicio (vista `servicio_resumen`) y enums |
+| `src/VitaeTech.Api/Dominio` | — | Entidades del ER: Empresa, Usuario, Membresia, Equipo, FichaTecnica, Evento (TPH), EtapaServicio, Correccion, Traslado y TrasladoReservado, EventoInterno, Evidencia, Adjunto, ResumenServicio (vista `servicio_resumen`) y enums |
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
 | `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`, con `LimitadorVentana`, que dice cuánto falta de verdad) |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
-| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `RevisionController` (confirmar, rechazar y dar de baja), `LectorEquipos` (la única proyección a `EquipoDto`), `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
+| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `RevisionController` (confirmar, rechazar y dar de baja), `TrasladosController` y `LectorTraslados` (traslado a otra empresa y el equipo como era ese día), `LectorEquipos` (la única proyección a `EquipoDto`), `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
@@ -68,8 +68,8 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/api`, `web/src/sesion` | SPA | Cliente de la API (token en memoria, renovación única, `pedirArchivo` para archivos protegidos), estado de la sesión, rutas que piden sesión y `?volver=` seguro |
 | `web/src/api/contrato.gen.ts`, `contrato.ts`, `web/scripts/contrato-api.mjs` | SPA | Los tipos de la API generados desde `swagger.json` y su comparación con `tipos.ts` al compilar. La CI falla si el generado quedó viejo |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
-| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
-| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
+| `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (el detalle de cada tipo de evento en `lineaDeVida/`, con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
@@ -86,6 +86,8 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   usuario o con rol desconocido el alcance es `Ninguno` (no se ve nada).
 - **Cada evento y cada adjunto guarda su `EmpresaId`**, la que tenía el equipo cuando pasó, y un trigger lo comprueba. Un cliente lo ve si es
   de esa empresa y ella sigue teniendo el equipo. Una corrección o una evidencia de un registro anterior hereda la de ese registro.
+- **Traslado:** el origen, el destino y el motivo viven en `traslado_reservado`, solo para el admin. Todo PDF es de una sola empresa,
+  también si lo saca el admin (`Recorte` en `LectorHistorial`). Una pieza movida nunca dice el código de un equipo de otra empresa.
 - Un recurso de otra empresa responde **404**, nunca 403: no se revela que existe.
 - Login: mismo 401 y mismo mensaje para correo inexistente, clave incorrecta y usuario inactivo.
 - Base de datos en snake_case; enums guardados como texto (`"persona_natural"`, `"de_baja"`) con CHECK.
@@ -236,15 +238,15 @@ la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está a
 reporta. Tanda A, aprobada en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
 vieja.
 
-Tanda B, empezada en `feat/fase-5-tanda-b` (sale de la A). Hecho: cada evento sabe de qué empresa es, con la migración
-`EmpresaEnElHistorial` ensayada en una copia.
+Tanda B, terminada en `feat/fase-5-tanda-b` (sale de la A) y sin unir: cada evento sabe de qué empresa es, y el traslado (RF-20). La
+base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (2026-12-26, con su OK y una copia fuera del repo).
+`Traslado` está ensayada en una copia y se aplica sola la próxima vez que se levante la API de esta rama.
 
-**Siguiente:** el OK del dueño para aplicar esa migración a su base (antes de eso, no levantar la API de esta rama contra ella: en
-desarrollo migra sola al arrancar) y el traslado (RF-20). Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
+**Siguiente:** la revisión de la tanda B por el dueño. Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
-- Del repaso: el hallazgo 21 se cierra al tocar cada archivo (bloques 4 y 5) y el 24, en el bloque 8.
+- Del repaso: el hallazgo 21 se cierra al tocar cada archivo (falta `Usuarios.tsx`, bloque 5) y el 24, en el bloque 8.
