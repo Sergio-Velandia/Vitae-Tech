@@ -27,6 +27,15 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<Evidencia> Evidencias => Set<Evidencia>();
     public DbSet<Adjunto> Adjuntos => Set<Adjunto>();
 
+    /// <summary>Lo que la empresa nueva ve de un traslado.</summary>
+    public DbSet<Traslado> Traslados => Set<Traslado>();
+
+    /// <summary>Lo que solo ve el técnico de un traslado: su filtro, como el de la parte interna, exige alcance Total.</summary>
+    public DbSet<TrasladoReservado> TrasladosReservados => Set<TrasladoReservado>();
+
+    /// <summary>Los eventos que también son de otro equipo (vista <c>pieza_movida</c>, solo lectura).</summary>
+    public DbSet<PiezaMovida> PiezasMovidas => Set<PiezaMovida>();
+
     /// <summary>Parte interna (RNF-02): su filtro solo la deja ver con alcance Total, es decir, al admin.</summary>
     public DbSet<EventoInterno> EventosInternos => Set<EventoInterno>();
 
@@ -38,6 +47,10 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     /// </summary>
     [DbFunction("vitae_fecha_vigente")]
     public static DateTimeOffset FechaVigente(Guid eventoId) => throw new NotSupportedException("Solo se usa en consultas.");
+
+    /// <summary>Lo mismo, sin contar las correcciones posteriores a <paramref name="hasta"/> (null: todas cuentan).</summary>
+    [DbFunction("vitae_fecha_vigente")]
+    public static DateTimeOffset FechaVigente(Guid eventoId, DateTimeOffset? hasta) => throw new NotSupportedException("Solo se usa en consultas.");
 
     /// <summary>En qué va cada servicio (vista <c>servicio_resumen</c>, solo lectura).</summary>
     public DbSet<ResumenServicio> ResumenesServicio => Set<ResumenServicio>();
@@ -88,12 +101,19 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
 
         // Lo que le pasó a un equipo es de la empresa que lo tenía. Un cliente lo ve si esa empresa sigue teniendo el equipo:
         // al trasladarlo, la empresa nueva no recibe lo anterior y la anterior deja de verlo. Si vuelve, lo recupera.
+        // Un cambio que movió una pieza es de los dos equipos: basta con que conserve uno.
         modelBuilder.Entity<Evento>().HasQueryFilter(evento =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
-                && evento.EmpresaId == evento.Equipo.EmpresaId
-                && evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.EmpresaId)
+                && Empresas.Any(e => e.Id == evento.EmpresaId && e.Activa)
+                && (Equipos.Any(e => e.Id == evento.EquipoId && e.EmpresaId == evento.EmpresaId)
+                    || PiezasMovidas.Any(p => p.EventoId == evento.Id))));
+
+        modelBuilder.Entity<PiezaMovida>().HasQueryFilter(pieza =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && Equipos.Any(e => e.Id == pieza.EquipoId && e.EmpresaId == pieza.EmpresaId)));
 
         // Historial (Fase 3): cada detalle sigue el criterio de su evento.
         modelBuilder.Entity<Servicio>().HasQueryFilter(servicio =>
@@ -120,16 +140,17 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         modelBuilder.Entity<CambioComponente>().HasQueryFilter(cambio =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
-                && cambio.Evento.EmpresaId == cambio.Evento.Equipo.EmpresaId
-                && cambio.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == cambio.Evento.EmpresaId)));
+                && Eventos.Any(e => e.Id == cambio.EventoId)));
 
         modelBuilder.Entity<Correccion>().HasQueryFilter(correccion =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
-                && correccion.Evento.EmpresaId == correccion.Evento.Equipo.EmpresaId
-                && correccion.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == correccion.Evento.EmpresaId)));
+                && Eventos.Any(e => e.Id == correccion.EventoId)));
+
+        modelBuilder.Entity<Traslado>().HasQueryFilter(traslado =>
+            Alcance == AlcanceDatos.Total
+            || (Alcance == AlcanceDatos.Empresas
+                && Eventos.Any(e => e.Id == traslado.EventoId)));
 
         modelBuilder.Entity<CorreccionDatoPersonal>().HasQueryFilter(dato =>
             Alcance == AlcanceDatos.Total
@@ -152,8 +173,9 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
                 && adjunto.Equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == adjunto.EmpresaId)));
 
-        // La parte interna no sigue a su equipo: solo el admin la ve, sin importar la empresa (RNF-02).
+        // La parte interna y lo reservado de un traslado no siguen a su equipo: solo el admin los ve (RNF-02).
         modelBuilder.Entity<EventoInterno>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
+        modelBuilder.Entity<TrasladoReservado>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

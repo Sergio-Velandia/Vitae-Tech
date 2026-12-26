@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -33,17 +34,18 @@ public class HistorialModeloTests(ApiFixture api)
     }
 
     [Fact]
-    public void Ninguna_entidad_navega_hacia_la_parte_interna_ni_ella_hacia_otra()
+    public void Ninguna_entidad_navega_hacia_lo_que_solo_ve_el_tecnico_ni_al_reves()
     {
-        // RNF-02: sin navegación, nadie puede traer la parte interna con un Include ni proyectarla desde un evento.
+        // RNF-02: sin navegación, nadie puede traer la parte interna, ni lo reservado de un traslado, con un Include o desde un evento.
+        Type[] reservadas = [typeof(EventoInterno), typeof(TrasladoReservado)];
         using var db = api.Datos.NuevoContexto();
-        var haciaInterna = db.Model.GetEntityTypes()
+        var haciaReservadas = db.Model.GetEntityTypes()
             .SelectMany(t => t.GetNavigations())
-            .Where(n => n.TargetEntityType.ClrType == typeof(EventoInterno))
+            .Where(n => reservadas.Contains(n.TargetEntityType.ClrType))
             .Select(n => $"{n.DeclaringEntityType.ClrType.Name}.{n.Name}");
 
-        Assert.Empty(haciaInterna);
-        Assert.Empty(db.Model.FindEntityType(typeof(EventoInterno))!.GetNavigations());
+        Assert.Empty(haciaReservadas);
+        Assert.All(reservadas, r => Assert.Empty(db.Model.FindEntityType(r)!.GetNavigations()));
     }
 
     [Fact]
@@ -109,6 +111,14 @@ public class HistorialModeloTests(ApiFixture api)
         var empresa = await api.Datos.CrearEmpresaAsync();
         var equipo = await api.Datos.CrearEquipoAsync(empresa);
         var h = await api.Datos.CrearHistorialCompletoAsync(equipo);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var traslado = await (await admin.PostAsJsonAsync($"/api/equipos/{equipo.Id}/traslados", new
+        {
+            empresaId = (await api.Datos.CrearEmpresaAsync()).Id,
+            motivo = "Motivo de prueba",
+            diagnostico = "Diagnóstico de prueba",
+            ficha = Cuerpos.Ficha(),
+        }, Http.Json)).LeerAsync<Inventario.TrasladoReservadoDto>();
         var filas = new (string Tabla, string Llave, Guid Id)[]
         {
             ("servicio", "evento_id", h.Servicio.Id),
@@ -119,6 +129,8 @@ public class HistorialModeloTests(ApiFixture api)
             ("evento_interno", "id", h.Interno.Id),
             ("evidencia", "id", h.Evidencia.Id),
             ("adjunto", "id", h.Adjunto.Id),
+            ("traslado", "evento_id", traslado.Id),
+            ("traslado_reservado", "evento_id", traslado.Id),
         };
 
         await using var db = api.Datos.NuevoContexto();

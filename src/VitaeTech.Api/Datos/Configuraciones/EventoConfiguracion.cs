@@ -29,7 +29,8 @@ internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
             .HasValue<EventoBaja>(TipoEvento.Baja)
             .HasValue<EventoServicio>(TipoEvento.Servicio)
             .HasValue<EventoCambioComponente>(TipoEvento.CambioComponente)
-            .HasValue<EventoCorreccion>(TipoEvento.Correccion);
+            .HasValue<EventoCorreccion>(TipoEvento.Correccion)
+            .HasValue<EventoTraslado>(TipoEvento.Traslado);
         builder.HasIndex(e => new { e.EquipoId, e.Fecha });
 
         builder.HasOne(e => e.Equipo).WithMany(eq => eq.Eventos)

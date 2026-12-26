@@ -25,7 +25,8 @@ public class PantallaViejaTests(ApiFixture api)
 
     /// <summary>Las acciones sobre un equipo que exigen la versión que se estaba viendo.</summary>
     public static TheoryData<string> AccionesDeEquipo =>
-        ["confirmacion", "rechazo", "baja", "corregir equipo", "corregir etapa", "corregir cambio", "foto", "tratamiento", "servicio con tratamiento"];
+        ["confirmacion", "rechazo", "baja", "corregir equipo", "corregir etapa", "corregir cambio", "foto", "tratamiento", "servicio con tratamiento",
+            "traslado"];
 
     private static string Json(object valor) => JsonSerializer.Serialize(valor, Http.Json);
 
@@ -48,6 +49,7 @@ public class PantallaViejaTests(ApiFixture api)
             "tratamiento" => await api.Datos.CrearServicioAsync(equipo, Etapa.Diagnostico, DateTimeOffset.UtcNow.AddDays(-1)),
             _ => null,
         };
+        var destino = accion == "traslado" ? await api.Datos.CrearEmpresaAsync() : null;
         var ficha = Cuerpos.Ficha();
         object Tratamiento(uint? version) => new
         {
@@ -77,6 +79,7 @@ public class PantallaViejaTests(ApiFixture api)
                 cambio = new { cambioId = historial!.Cambio.Id, componente = "Otro componente", antes = "Uno", despues = "Otro" },
                 versionEquipo = version,
             }),
+            "traslado" => PostAsync($"{deEquipo}/traslados", new { empresaId = destino!.Id, motivo = Motivo, diagnostico = Motivo, ficha, versionEquipo = version }),
             "foto" => admin.PostAsync($"{deEquipo}/foto", FotoCon(version)),
             "tratamiento" => PostAsync($"/api/servicios/{servicio!.Id}/etapas", new { tratamiento = Tratamiento(version) }),
             "servicio con tratamiento" => PostAsync($"{deEquipo}/servicios", new
@@ -246,7 +249,7 @@ public class PantallaViejaTests(ApiFixture api)
         string[] exigen =
         [
             "POST api/equipos/{id:guid}/confirmacion", "POST api/equipos/{id:guid}/rechazo", "POST api/equipos/{id:guid}/baja",
-            "POST api/equipos/{equipoId:guid}/correcciones", "POST api/equipos/{id:guid}/foto",
+            "POST api/equipos/{equipoId:guid}/correcciones", "POST api/equipos/{id:guid}/foto", "POST api/equipos/{equipoId:guid}/traslados",
             "POST api/servicios/{id:guid}/etapas", "POST api/equipos/{equipoId:guid}/servicios", // Solo si traen un tratamiento.
             "PUT api/empresas/{id:guid}", "PUT api/usuarios/{id:guid}",
             "POST api/eventos/{eventoId:guid}/interno", // Con su propia versión: ParteInternaTests.

@@ -33,7 +33,11 @@ public sealed class CicloDeVidaTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.Created, alta.StatusCode);
         var equipo = await alta.LeerAsync<EquipoDto>();
         Assert.Equal(EstadoEquipo.Pendiente, equipo.Estado);
-        Assert.Equal(cliente.Id, equipo.RegistradoPor);
+        await using (var db = api.Datos.NuevoContexto())
+        {
+            Assert.Equal(cliente.Id, await db.Equipos.Where(e => e.Id == equipo.Id).Select(e => e.RegistradoPor).SingleAsync());
+        }
+
         Assert.StartsWith("VT-", equipo.CodigoQr);
 
         var cola = await (await admin.GetAsync($"/api/equipos?estado=pendiente&empresaId={empresa.Id}")).LeerElementosAsync<EquipoDto>();

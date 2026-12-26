@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Empresas;
 using VitaeTech.Api.Historial;
@@ -40,7 +41,10 @@ public sealed class CrudAdminTests(ApiFixture api)
         Assert.StartsWith("VT-", equipo.CodigoQr);
         // Lo registra el técnico: no necesita revisión y queda activo de una vez.
         Assert.Equal(EstadoEquipo.Activo, equipo.Estado);
-        Assert.Equal(api.Datos.Admin.Id, equipo.RegistradoPor);
+        await using (var db = api.Datos.NuevoContexto())
+        {
+            Assert.Equal(api.Datos.Admin.Id, await db.Equipos.Where(e => e.Id == equipo.Id).Select(e => e.RegistradoPor).SingleAsync());
+        }
 
         // No hay edición libre de un equipo: las correcciones llegan con eventos (Fase 3).
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await admin.PutAsJsonAsync($"/api/equipos/{equipo.Id}",

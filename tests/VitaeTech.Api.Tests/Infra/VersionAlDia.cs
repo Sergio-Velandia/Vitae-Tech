@@ -72,7 +72,7 @@ public sealed partial class VersionAlDia(string cadenaConexion) : DelegatingHand
         }
     }
 
-    [GeneratedRegex("^/api/equipos/(?<id>[0-9a-f-]{36})/(confirmacion|rechazo|baja|correcciones|foto)$")]
+    [GeneratedRegex("^/api/equipos/(?<id>[0-9a-f-]{36})/(confirmacion|rechazo|baja|correcciones|foto|traslados)$")]
     private static partial Regex AccionDeEquipo();
 
     [GeneratedRegex("^/api/servicios/(?<id>[0-9a-f-]{36})/etapas$")]

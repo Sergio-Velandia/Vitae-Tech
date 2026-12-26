@@ -80,3 +80,11 @@ public sealed class EventoCorreccion : Evento
 
     public Correccion Correccion { get; set; } = null!;
 }
+
+/// <summary>El equipo llegó a esta empresa desde otra (RF-20). Detalle en <see cref="Dominio.Traslado"/>.</summary>
+public sealed class EventoTraslado : Evento
+{
+    public EventoTraslado() => Tipo = TipoEvento.Traslado;
+
+    public Traslado Traslado { get; set; } = null!;
+}

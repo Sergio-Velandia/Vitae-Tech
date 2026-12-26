@@ -122,7 +122,7 @@ public class InformesTests(ApiFixture api)
     {
         // Control: si el centinela llegara al documento, la extracción con PdfPig lo vería (también partido en líneas).
         var equipo = new EquipoDto(Guid.NewGuid(), Guid.NewGuid(), "Empresa", "VT-CONTROL1", TipoEquipo.Portatil, "CENTINELA-MARCA",
-            "Modelo", "Serial", null, EstadoEquipo.Activo, Guid.NewGuid(), DateTimeOffset.UtcNow, null, false, 1);
+            "Modelo", "Serial", null, EstadoEquipo.Activo, DateTimeOffset.UtcNow, null, false, 1);
         var pdf = PdfHistorial.Generar(equipo, [], "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, DateTimeOffset.UtcNow);
 
         Assert.Contains("notas o motivo centinela", Fugas(Pdf.Texto(pdf)));
@@ -132,7 +132,7 @@ public class InformesTests(ApiFixture api)
 
     private static EquipoDto EquipoDePrueba(string empresa = "Empresa de prueba", string modelo = "Modelo") =>
         new(Guid.NewGuid(), Guid.NewGuid(), empresa, "VT-CONTROL1", TipoEquipo.Portatil, "Marca", modelo, "Serial", null, EstadoEquipo.Activo,
-            Guid.NewGuid(), _hora, null, false, 1);
+            _hora, null, false, 1);
 
     [Fact]
     public async Task El_resumen_dice_cuantos_servicios_hubo_el_ultimo_entregado_y_la_etapa_del_que_esta_en_curso()

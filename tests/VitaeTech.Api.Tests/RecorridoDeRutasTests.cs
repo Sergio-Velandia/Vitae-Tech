@@ -114,6 +114,15 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["POST api/servicios/{id:guid}/etapas"] = new(HttpMethod.Post, $"/api/servicios/{historial.Servicio.Id}/etapas",
                 HttpStatusCode.Forbidden, new { entrega = new { } }),
 
+            // Traslado: lo reservado y el PDF de la empresa anterior son solo del técnico.
+            ["POST api/equipos/{equipoId:guid}/traslados"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/traslados",
+                HttpStatusCode.Forbidden, new { empresaId = empresa.Id, motivo = "Motivo de prueba", diagnostico = "Diagnóstico", ficha = Cuerpos.Ficha() }),
+            ["GET api/equipos/{equipoId:guid}/traslados"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/traslados", HttpStatusCode.Forbidden),
+            ["GET api/equipos/{equipoId:guid}/traslados/componentes-cambiados"] = new(HttpMethod.Get,
+                $"/api/equipos/{equipo.Id}/traslados/componentes-cambiados", HttpStatusCode.Forbidden),
+            ["GET api/traslados/{id:guid}/historial.pdf"] = new(HttpMethod.Get, $"/api/traslados/{historial.Servicio.Id}/historial.pdf",
+                HttpStatusCode.Forbidden),
+
             // Parte interna: nunca para el cliente, ni de sus propios equipos.
             ["GET api/equipos/{equipoId:guid}/interno"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/interno", HttpStatusCode.Forbidden),
             ["GET api/eventos/{eventoId:guid}/interno"] = new(HttpMethod.Get, $"/api/eventos/{historial.Servicio.Id}/interno",

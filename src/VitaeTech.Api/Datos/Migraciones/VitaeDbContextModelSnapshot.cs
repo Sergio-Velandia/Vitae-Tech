@@ -563,7 +563,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator<string>("Tipo");
@@ -846,6 +846,27 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.ToTable("membresia", (string)null);
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.PiezaMovida", b =>
+                {
+                    b.Property<Guid>("EventoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evento_id");
+
+                    b.Property<Guid>("EquipoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("equipo_id");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.HasKey("EventoId", "EquipoId");
+
+                    b.ToTable((string)null);
+
+                    b.ToView("pieza_movida", (string)null);
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.ResumenServicio", b =>
                 {
                     b.Property<Guid>("ServicioId")
@@ -916,6 +937,69 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.ToTable("servicio", null, t =>
                         {
                             t.HasCheckConstraint("ck_servicio_lo_que_busca_cliente", "btrim(lo_que_busca_cliente) <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.Traslado", b =>
+                {
+                    b.Property<Guid>("EventoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evento_id");
+
+                    b.Property<string>("Diagnostico")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)")
+                        .HasColumnName("diagnostico");
+
+                    b.HasKey("EventoId")
+                        .HasName("pk_traslado");
+
+                    b.ToTable("traslado", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_traslado_diagnostico", "btrim(diagnostico) <> ''");
+                        });
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.TrasladoReservado", b =>
+                {
+                    b.Property<Guid>("EventoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evento_id");
+
+                    b.Property<string>("DatosAnteriores")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("datos_anteriores");
+
+                    b.Property<Guid>("EmpresaDestinoId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_destino_id");
+
+                    b.Property<Guid>("EmpresaOrigenId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_origen_id");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("motivo");
+
+                    b.HasKey("EventoId")
+                        .HasName("pk_traslado_reservado");
+
+                    b.HasIndex("EmpresaDestinoId")
+                        .HasDatabaseName("ix_traslado_reservado_empresa_destino_id");
+
+                    b.HasIndex("EmpresaOrigenId")
+                        .HasDatabaseName("ix_traslado_reservado_empresa_origen_id");
+
+                    b.ToTable("traslado_reservado", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_traslado_reservado_empresas", "empresa_origen_id <> empresa_destino_id");
+
+                            t.HasCheckConstraint("ck_traslado_reservado_motivo", "btrim(motivo) <> ''");
                         });
                 });
 
@@ -1048,7 +1132,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("alta");
@@ -1071,7 +1155,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("baja");
@@ -1087,7 +1171,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("cambio_componente");
@@ -1107,7 +1191,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("confirmacion");
@@ -1123,7 +1207,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("correccion");
@@ -1146,7 +1230,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("rechazo");
@@ -1162,10 +1246,26 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
 
-                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion')");
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
                         });
 
                     b.HasDiscriminator().HasValue("servicio");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.EventoTraslado", b =>
+                {
+                    b.HasBaseType("VitaeTech.Api.Dominio.Evento");
+
+                    b.ToTable("evento", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_evento_motivo", "tipo NOT IN ('rechazo', 'baja') OR (motivo IS NOT NULL AND length(btrim(motivo)) > 0)");
+
+                            t.HasCheckConstraint("ck_evento_rol_autor", "rol_autor IN ('admin', 'cliente')");
+
+                            t.HasCheckConstraint("ck_evento_tipo", "tipo IN ('alta', 'confirmacion', 'rechazo', 'baja', 'servicio', 'cambio_componente', 'correccion', 'traslado')");
+                        });
+
+                    b.HasDiscriminator().HasValue("traslado");
                 });
 
             modelBuilder.Entity("VitaeTech.Api.Autenticacion.RefreshToken", b =>
@@ -1441,6 +1541,42 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.Navigation("Evento");
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.Traslado", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.EventoTraslado", "Evento")
+                        .WithOne("Traslado")
+                        .HasForeignKey("VitaeTech.Api.Dominio.Traslado", "EventoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_traslado_eventos_evento_id");
+
+                    b.Navigation("Evento");
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.TrasladoReservado", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaDestinoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_traslado_reservado_empresa_empresa_destino_id");
+
+                    b.HasOne("VitaeTech.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaOrigenId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_traslado_reservado_empresa_empresa_origen_id");
+
+                    b.HasOne("VitaeTech.Api.Dominio.EventoTraslado", null)
+                        .WithOne()
+                        .HasForeignKey("VitaeTech.Api.Dominio.TrasladoReservado", "EventoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_traslado_reservado_eventos_evento_id");
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Usuarios.Invitacion", b =>
                 {
                     b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
@@ -1506,6 +1642,12 @@ namespace VitaeTech.Api.Datos.Migraciones
             modelBuilder.Entity("VitaeTech.Api.Dominio.EventoServicio", b =>
                 {
                     b.Navigation("Servicio")
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.EventoTraslado", b =>
+                {
+                    b.Navigation("Traslado")
                         .IsRequired();
                 });
 #pragma warning restore 612, 618

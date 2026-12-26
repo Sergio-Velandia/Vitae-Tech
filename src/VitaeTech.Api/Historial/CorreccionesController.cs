@@ -172,6 +172,16 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
                 return Resultado.Fallo(ValidationProblem(ModelState));
             }
 
+            // Tampoco salen del tiempo en que el equipo fue de la empresa del servicio.
+            var original = await db.Eventos.Where(e => e.Id == servicio.Id).Select(e => e.Fecha).SingleAsync(ct);
+            var traslados = await db.Eventos.Where(e => e.EquipoId == equipoId && e.Tipo == TipoEvento.Traslado).Select(e => e.Fecha).ToListAsync(ct);
+            if (traslados.Any(t => t <= original ? fecha < t : fecha > t))
+            {
+                ModelState.AddModelError("Etapa.Fecha",
+                    "En esa fecha el equipo era de otra empresa. Elige una dentro del tiempo en que fue de la empresa de este servicio.");
+                return Resultado.Fallo(ValidationProblem(ModelState));
+            }
+
             if (fecha != vigente.Fecha)
             {
                 anterior[VersionVigente.Fecha] = vigente.Fecha;

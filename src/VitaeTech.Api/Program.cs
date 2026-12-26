@@ -19,6 +19,7 @@ builder.Services.AddScoped<IContextoUsuario, ContextoUsuarioHttp>();
 builder.Services.AddScoped<RegistroServicios>();
 builder.Services.AddScoped<LectorHistorial>();
 builder.Services.AddScoped<LectorEquipos>();
+builder.Services.AddScoped<LectorTraslados>();
 builder.Services.AddScoped<IAlmacenAdjuntos, AlmacenAdjuntosPostgres>();
 builder.Services.AddSingleton<NormalizadorArchivos>();
 builder.Services.AddOptions<OpcionesAdjuntos>()

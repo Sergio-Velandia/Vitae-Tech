@@ -37,7 +37,7 @@ public sealed class LectorEquipos(VitaeDbContext db)
     internal static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
         consulta.Select(e => new EquipoDto(
             e.Id, e.EmpresaId, e.Empresa.Nombre, e.CodigoQr, e.Tipo, e.Marca, e.Modelo,
-            e.Serial, e.CodigoInterno, e.Estado, e.RegistradoPor, e.RegistradoEn,
+            e.Serial, e.CodigoInterno, e.Estado, e.RegistradoEn,
             e.Ficha == null ? null : new FichaTecnicaDto(
                 e.Ficha.Procesador, e.Ficha.RamGb, e.Ficha.AlmacenamientoTipo, e.Ficha.AlmacenamientoGb,
                 e.Ficha.SistemaOperativo, e.Ficha.VersionSo, e.Ficha.UsoPrincipal, e.Ficha.AsignadoA,

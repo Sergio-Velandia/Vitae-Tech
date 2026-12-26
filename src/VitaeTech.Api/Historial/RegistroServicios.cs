@@ -33,6 +33,13 @@ public sealed class RegistroServicios(VitaeDbContext db, IContextoUsuario contex
         return evento;
     }
 
+    /// <summary>
+    /// Cuándo llegó el equipo a su empresa actual, si vino de otra. Lo que se anota después de trabajar no puede ser de antes:
+    /// quedaría a nombre de la empresa equivocada y ella lo leería.
+    /// </summary>
+    public Task<DateTimeOffset?> LlegadaPorTrasladoAsync(Guid equipoId, CancellationToken ct) =>
+        db.Eventos.Where(e => e.EquipoId == equipoId && e.Tipo == TipoEvento.Traslado).MaxAsync(e => (DateTimeOffset?)e.Fecha, ct);
+
     /// <summary>True si el equipo tiene un servicio sin entregar.</summary>
     public Task<bool> TieneServicioAbiertoAsync(Guid equipoId, CancellationToken ct) =>
         db.Servicios.AnyAsync(s => s.Evento.EquipoId == equipoId && !s.Etapas.Any(e => e.Etapa == Etapa.Entrega), ct);

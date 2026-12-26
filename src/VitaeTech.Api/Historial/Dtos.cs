@@ -218,7 +218,7 @@ public sealed record EtapaDto(
 /// <summary>Un cambio de componente o de software.</summary>
 /// <param name="Id">Id del evento del cambio.</param>
 /// <param name="EquipoCodigo" example="VT-TREB0001">Código VT del equipo en el que se hizo. Si una pieza pasó de un equipo a
-/// otro, el cambio sale en la línea de vida de los dos.</param>
+/// otro, el cambio sale en la línea de vida de los dos. Vacío, como los demás datos del otro equipo, si hoy es de otra empresa.</param>
 /// <param name="ServicioId">Servicio en el que se hizo.</param>
 /// <param name="NumeroOrden" example="128">Número de la orden de ese servicio.</param>
 /// <param name="Clase" example="hardware">"hardware" o "software".</param>
@@ -232,7 +232,7 @@ public sealed record EtapaDto(
 /// <param name="EquipoDestinoCodigo" example="VT-TREB0002">Su código VT.</param>
 /// <param name="Corregido">Si se corrigió: se muestra la versión vigente y la anterior está en la corrección.</param>
 public sealed record CambioDto(
-    Guid Id, string EquipoCodigo, Guid ServicioId, long NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
+    Guid Id, string? EquipoCodigo, Guid? ServicioId, long? NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
     CampoFicha? CampoFicha, Guid? EquipoOrigenId, string? EquipoOrigenCodigo, Guid? EquipoDestinoId, string? EquipoDestinoCodigo,
     bool Corregido = false);
 
@@ -254,7 +254,7 @@ public sealed record DatoPersonalCorregidoDto(string Campo, string? ValorAnterio
 
 /// <summary>Un evento de la línea de vida del equipo, con su detalle según el tipo.</summary>
 /// <param name="Id">Identificador.</param>
-/// <param name="Tipo" example="servicio">"alta", "confirmacion", "rechazo", "baja", "servicio", "cambio_componente" o "correccion".</param>
+/// <param name="Tipo" example="servicio">"alta", "confirmacion", "rechazo", "baja", "servicio", "cambio_componente", "correccion" o "traslado".</param>
 /// <param name="Fecha">Fecha del evento (UTC).</param>
 /// <param name="AutorId">Id de quien lo registró.</param>
 /// <param name="AutorNombre" example="Técnico Vitae">Nombre de quien lo registró, aunque hoy esté desactivado.</param>
@@ -270,7 +270,14 @@ public sealed record EventoHistorialDto(
 {
     /// <summary>En el alta de un cliente: lo que contó que le pasa al equipo.</summary>
     public string? QueLePasa { get; init; }
+
+    /// <summary>En un traslado: cómo llegó el equipo a esta empresa.</summary>
+    public TrasladoDto? Traslado { get; init; }
 }
+
+/// <summary>Lo que se ve de un traslado. De dónde vino y por qué solo lo ve el técnico, en <c>GET /api/equipos/{id}/traslados</c>.</summary>
+/// <param name="Diagnostico">Cómo llegó el equipo.</param>
+public sealed record TrasladoDto(string Diagnostico);
 
 /// <summary>El orden de la línea de vida, para <c>?orden=</c>.</summary>
 public enum OrdenHistorial

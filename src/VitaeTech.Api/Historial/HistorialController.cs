@@ -91,6 +91,13 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
         }
 
         var fecha = datos.Fecha ?? registro.Ahora;
+        if (await registro.LlegadaPorTrasladoAsync(equipoId, ct) is { } llegada && fecha < llegada)
+        {
+            ModelState.AddModelError(nameof(NuevoServicio.Fecha),
+                "El equipo todavía no era de esta empresa en esa fecha. Un servicio nuevo no puede ser anterior al traslado.");
+            return ValidationProblem(ModelState);
+        }
+
         var evento = registro.Abrir(equipo, datos.LoQueBuscaCliente, fecha);
         if (!await registro.AgregarEtapasAsync(evento.Servicio, equipo, fecha, datos.Diagnostico, datos.Tratamiento, datos.Entrega,
                 ModelState, ct))
