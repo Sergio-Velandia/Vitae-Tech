@@ -26,6 +26,8 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 - En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
   cambia.
 - Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.
+- `npm run e2e` levanta su propia API y su propia base, y las borra al terminar: ya no escribe en la de desarrollo.
+- Las pruebas de la app no fallan si el computador está ocupado.
 
 ### Corregido
 

@@ -73,7 +73,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
-| `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
+| `web/e2e` | — | Punta a punta con una API y una base propias (`scripts/e2e.mjs`, `docker-compose.e2e.yml`), que se borran al terminar (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
 | `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
 | `docs/guia-de-estudio.md` | — | Guía para explicar el proyecto (entrevista y sustentación): si cambia algo que describe, se actualiza |
 | `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
@@ -123,7 +123,7 @@ npm run dev                                     # http://localhost:5173, reenví
 npm run dev:red                                 # https en la red local con el certificado de .certs/
 npm test && npm run lint && npm run build       # pruebas (API simulada), lint y build con typecheck
 npm run contrato                                # tras cambiar un DTO: regenera contrato.gen.ts (API en API_DESTINO)
-npm run e2e                                     # punta a punta y AA: API corriendo (API_DESTINO) y Chrome
+npm run e2e                                     # punta a punta y AA, con su propia API y base: Docker y Chrome
 ```
 
 ## Diseño
@@ -231,7 +231,7 @@ Fase 4 publicada el 2026-12-23: `v0.4.0` en `main`, con tag y release. Sus dos c
 la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está automatizado en `web/e2e/servicio-completo.e2e.js`.
 
 **Fase 5 en curso**, con el plan aprobado el 2026-12-26 (resumen en decisiones) y en cuatro tandas; al final de cada una se para y se
-reporta. Tanda A, hecha en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
+reporta. Tanda A, aprobada en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
 vieja.
 
 **Siguiente:** tanda B, cada evento sabe de qué empresa es y traslado (RF-20). La migración `EmpresaEnElHistorial` se ensaya en una

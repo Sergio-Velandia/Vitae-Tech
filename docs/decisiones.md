@@ -87,6 +87,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-26: [plan de la Fase 5 y sus seis decisiones](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones)
 - 2026-12-26: [contrato entre la app y la API, pie oscuro e índice (bloque 1 de la Fase 5)](#2026-12-26-contrato-entre-la-app-y-la-api-pie-oscuro-e-índice-bloque-1-de-la-fase-5)
 - 2026-12-26: [editar desde una pantalla vieja (bloque 2 de la Fase 5)](#2026-12-26-editar-desde-una-pantalla-vieja-bloque-2-de-la-fase-5)
+- 2026-12-26: [pruebas con datos propios y sin depender de la velocidad](#2026-12-26-pruebas-con-datos-propios-y-sin-depender-de-la-velocidad)
 
 **Herramientas y licencia**
 
@@ -1097,7 +1098,7 @@ clases.
   que la ficha de un equipo siempre venía.
 - **Pie en el tema oscuro:** fondo `#2A2E33` con el gris del banner como texto (7,51:1) y el acento del tema en el foco
   (5,08:1). Un gris que conservara el texto azul tendría que ser `#9D9D9D` o más claro, y seguiría brillando. El tema claro no
-  cambia. *Por confirmar con las capturas.*
+  cambia. Confirmado por el dueño con las capturas.
 - **Índice y marcas en este documento** (hallazgo 25, versión corta). Descartado partirlo en varios archivos: los enlaces de otros
   documentos se romperían y no se gana nada al buscar.
 
@@ -1126,3 +1127,14 @@ su valor viejo lo que otra persona ya había corregido, sin avisar.
 
 *Límite conocido:* si lo que cambió no está en el formulario (la foto, algo en la línea de vida), el aviso lo dice en general, sin
 decir qué fue.
+
+## 2026-12-26: pruebas con datos propios y sin depender de la velocidad
+
+- **Punta a punta con su propia API y su propia base** (`docker-compose.e2e.yml`, puerto 8090). Las pruebas registran equipos, y en
+  Vitae Tech nada se borra: contra la base de desarrollo quedarían para siempre. La base vive en memoria, sin puerto publicado, y
+  `npm run e2e` la borra al terminar. En la CI se usa la del mismo trabajo.
+- **Seis pruebas de la app fallaban con el computador ocupado.** Ninguna regla fallaba: se vencían los plazos por defecto de Vitest
+  (5 s por prueba) y de Testing Library (1 s para que algo aparezca). Peor aún, la prueba vencida seguía escribiendo sobre la
+  siguiente. Los plazos pasan a ser un tope para lo que se cuelga: 60 y 15 s. Si todo responde, no se espera de más.
+- **La pausa contra el toque doble se prueba con un reloj que mueve la prueba**, no con el de verdad: antes, un computador lento
+  podía dejar pasar los 500 ms entre los dos toques.
