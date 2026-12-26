@@ -58,7 +58,7 @@ guarda. Así, una regla vive en un solo lugar. Por ejemplo, ninguna página sabe
 | Cliente de la API | [cliente.ts](../web/src/api/cliente.ts): `pedir`, `conSesion` y `conToken` |
 | Reenvío de Vite | [vite.config.js](../web/vite.config.js) |
 | Orden de los middlewares | [Program.cs](../src/VitaeTech.Api/Program.cs) |
-| Controlador | [EquiposController.cs](../src/VitaeTech.Api/Inventario/EquiposController.cs): `ObtenerPorCodigo` y `Proyectar` |
+| Controlador | [EquiposController.cs](../src/VitaeTech.Api/Inventario/EquiposController.cs): `ObtenerPorCodigo`, y [LectorEquipos.cs](../src/VitaeTech.Api/Inventario/LectorEquipos.cs): `Proyectar` |
 | Filtro por empresa | [VitaeDbContext.cs](../src/VitaeTech.Api/Datos/VitaeDbContext.cs) |
 
 ### Qué pasaría sin eso
@@ -377,13 +377,17 @@ El proyecto usa tres mecanismos:
 
 | Mecanismo | Cómo funciona | Dónde se usa |
 |---|---|---|
-| **Optimista** | Nadie espera. Al guardar se comprueba que la fila siga como se leyó; si cambió, se rechaza | Confirmar, rechazar, dar de baja o corregir un equipo |
+| **Optimista** | Nadie espera. Al guardar se comprueba que la fila siga como se leyó; si cambió, se rechaza | Confirmar, rechazar, dar de baja o corregir un equipo; editar una empresa o un usuario |
 | **Regla de la base** | Un índice único o un trigger deja pasar solo a uno | Dos veces la misma etapa, dos servicios abiertos, dos versiones de la parte interna |
 | **Pesimista** | El primero bloquea la fila y los demás hacen fila | Renovar la sesión |
 
 Para el optimista se usa `xmin`, una columna que PostgreSQL ya trae en cada fila y que cambia con cada actualización. EF
 agrega a su `UPDATE` la condición "y que `xmin` sea el que leí". Si no actualiza ninguna fila, lanza
-`DbUpdateConcurrencyException` y la API responde **409**: "El equipo cambió. Vuelve a cargarlo".
+`DbUpdateConcurrencyException` y la API responde **409**: "El equipo cambió".
+
+Eso solo cuida dos peticiones casi simultáneas. Para un formulario que lleva una hora abierto, la versión tiene que salir de la
+pantalla: la API la entrega con el equipo y la app la devuelve al guardar (`versionEquipo`). Si ya no es la vigente, 409. La app
+vuelve a pedir los datos y muestra tres cosas por campo: cuando abriste, ahora y lo que escribiste.
 
 ### Por qué lo usamos
 
@@ -394,7 +398,9 @@ token son normales y todas deben recibir la misma respuesta, no un error.
 ### En qué archivo está
 
 - [EquipoConfiguracion.cs](../src/VitaeTech.Api/Datos/Configuraciones/EquipoConfiguracion.cs): `IsRowVersion` sobre `Version`.
-- [EquiposController.cs](../src/VitaeTech.Api/Inventario/EquiposController.cs): `GuardarRevisionAsync` traduce la excepción a 409.
+- [RevisionController.cs](../src/VitaeTech.Api/Inventario/RevisionController.cs): compara `VersionEquipo`, y `GuardarRevisionAsync` traduce la excepción a 409.
+- [VersionDesactualizada.cs](../src/VitaeTech.Api/Validacion/VersionDesactualizada.cs): el 409 con `codigo`, para que la app lo reconozca.
+- [vigencia.ts](../web/src/utilidades/vigencia.ts): `ponerAlDia` junta lo que escribió la persona con los datos nuevos.
 - [HistorialController.cs](../src/VitaeTech.Api/Historial/HistorialController.cs): `GuardarAsync`, y [ErroresBaseDatos.cs](../src/VitaeTech.Api/Datos/ErroresBaseDatos.cs), que reconoce qué regla falló.
 - [ServicioAutenticacion.cs](../src/VitaeTech.Api/Autenticacion/ServicioAutenticacion.cs): `BloquearSesionesAsync`, con `FOR NO KEY UPDATE`.
 - [BarreraDeGuardado.cs](../tests/VitaeTech.Api.Tests/Infra/BarreraDeGuardado.cs): hace que las peticiones de una prueba choquen siempre.
@@ -420,6 +426,10 @@ dos ya leyeron el mismo estado. `Dos_confirmaciones_a_la_vez_una_gana_y_la_otra_
 No. 409 significa "choca con el estado actual". También lo devuelvo sin que haya dos personas: si alguien intenta saltarse
 una etapa o avanzar un servicio ya entregado. Tampoco todo choque da 409: si la misma invitación se acepta dos veces a la
 vez, la segunda recibe 400, igual que con cualquier enlace ya usado.
+
+**4. ¿Por qué la versión es obligatoria y no opcional?**
+Porque una protección que se puede olvidar no protege. Si mañana una página nueva no la envía, recibe un 400 y se nota el primer
+día. Si fuera opcional, volvería a pisar cambios en silencio.
 
 ---
 

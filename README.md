@@ -70,7 +70,8 @@ El inventario: cada equipo entra con su ficha técnica y cada cambio de estado q
   completa o lo rechaza con un motivo. Los equipos que registra el admin entran activos. La baja también pide motivo.
 - **Línea de vida.** Alta, confirmación, rechazo y baja quedan como eventos con fecha, autor y rol. Desde la Fase 3 se
   leen en `GET /api/equipos/{id}/historial`. PostgreSQL impide editar o borrar eventos, y borrar equipos o fichas. Si dos
-  personas revisan el mismo equipo a la vez, la segunda recibe 409.
+  personas cambian el mismo equipo, la segunda no pisa a la primera: recibe 409 y la app le muestra qué cambió, sin perder lo
+  que escribió.
 - **Invitaciones.** El admin genera un enlace de un solo uso para que el cliente cree su contraseña; vence en 72 horas
   y generar uno nuevo anula el anterior. El técnico comparte el enlace: la app todavía no envía correos.
 - **Límite de intentos.** El login se limita por correo + IP y, más alto, solo por IP, para que un error de clave no

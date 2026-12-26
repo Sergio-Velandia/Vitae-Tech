@@ -6,8 +6,17 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+### Cambios incompatibles
+
+- Corregir, confirmar, rechazar, dar de baja, cambiar la foto y registrar un tratamiento exigen `versionEquipo`; editar una
+  empresa o un usuario exige `version`. Es la que devuelve cada equipo, empresa y usuario. Si falta, 400; si ya no es la
+  vigente, 409 con `codigo: "version_desactualizada"`.
+
 ### Agregado
 
+- Si alguien cambió los datos mientras escribías, la app te muestra qué cambió, campo por campo, y conserva lo que escribiste y
+  el archivo que elegiste. Lo que no habías tocado toma el valor nuevo. Nada se vuelve a enviar solo.
+- Si la acción ya no se puede hacer (por ejemplo, alguien dio de baja el equipo), la app dice por qué y deja copiar lo escrito.
 - La app y la API comparten contrato: `npm run contrato` genera los tipos desde `swagger.json`, el build falla si la app espera
   otra cosa y la CI falla si la API cambió y no se regeneraron.
 - Índice por tema en `docs/decisiones.md`, y una nota en cada decisión que cambió después.
@@ -17,6 +26,12 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 - En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
   cambia.
 - Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.
+
+### Corregido
+
+- Un formulario abierto desde antes, o un borrador recuperado, podía devolver a su valor viejo lo que otra persona ya había
+  corregido, sin avisar.
+- Guardar los datos de una empresa abierta desde antes la reactivaba si alguien la había desactivado.
 
 ## [0.4.0] - 2026-12-23
 

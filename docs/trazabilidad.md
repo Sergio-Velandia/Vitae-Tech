@@ -61,3 +61,4 @@ Los tres se completaron en `0.4.0`:
 | Uso desde el celular | Áreas táctiles medidas en `accesibilidad.e2e.js`; prueba del dueño con un Motorola y Chrome | iPhone y Safari |
 | Accesibilidad AA | `accesibilidad.e2e.js`: contraste, nombres, encabezados, teclado, foco y movimiento reducido en los dos temas, más las reglas A y AA de axe-core | Un lector de pantalla real: solo se revisan los nombres y los roles que leería |
 | Borrador de los formularios | `TrabajoDelTecnico.test.tsx`, `AltaYArchivos.test.tsx` | |
+| Nadie pisa el cambio de otro ni pierde lo escrito (Fase 5) | `PantallaViejaTests`, `PantallaVieja.test.tsx`; punta a punta con dos pestañas: `pantalla-vieja.e2e.js` | |

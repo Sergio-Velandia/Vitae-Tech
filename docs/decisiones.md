@@ -86,6 +86,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-21: [arreglos del repaso de la Fase 4](#2026-12-21-arreglos-del-repaso-de-la-fase-4)
 - 2026-12-26: [plan de la Fase 5 y sus seis decisiones](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones)
 - 2026-12-26: [contrato entre la app y la API, pie oscuro e índice (bloque 1 de la Fase 5)](#2026-12-26-contrato-entre-la-app-y-la-api-pie-oscuro-e-índice-bloque-1-de-la-fase-5)
+- 2026-12-26: [editar desde una pantalla vieja (bloque 2 de la Fase 5)](#2026-12-26-editar-desde-una-pantalla-vieja-bloque-2-de-la-fase-5)
 
 **Herramientas y licencia**
 
@@ -1099,3 +1100,29 @@ clases.
   cambia. *Por confirmar con las capturas.*
 - **Índice y marcas en este documento** (hallazgo 25, versión corta). Descartado partirlo en varios archivos: los enlaces de otros
   documentos se romperían y no se gana nada al buscar.
+
+## 2026-12-26: editar desde una pantalla vieja (bloque 2 de la Fase 5)
+
+**Qué pasaba.** La API comparaba la versión del equipo (`xmin`), pero con la que leía en la misma petición. Servía para dos
+peticiones simultáneas, no para un formulario abierto hace una hora: como una corrección envía el contenido completo, devolvía a
+su valor viejo lo que otra persona ya había corregido, sin avisar.
+
+- **La versión viaja con los datos y es obligatoria.** Sin ella, 400: si fuera opcional, olvidarla en una página apagaría la
+  protección sin que nadie lo notara. Una prueba obliga a declarar, por cada ruta que escribe, si la exige.
+- **Quién la exige:** lo que reemplaza o decide sobre lo que se vio (corregir, confirmar, rechazar, dar de baja, foto,
+  tratamiento, empresa y usuario). Abrir un servicio, el diagnóstico, la entrega y las evidencias solo agregan: no la piden.
+- **Abrir un servicio y cada etapa suben la versión del equipo.** Antes un tratamiento cambiaba la ficha y la versión seguía
+  igual.
+- **El borrador guarda sus datos de partida y su versión.** Al recuperarlo se envía la versión con la que empezó, no la recién
+  cargada: si no, la API no tendría cómo notar el cambio. Un borrador sin versión de un formulario que edita se descarta.
+- **Mezcla por campo, no "gana el último".** Lo que la persona no tocó toma el valor nuevo; lo que tocó se queda. Se descartó
+  guardar solo, aunque los dos cambios fueran en campos distintos: la persona debe ver qué cambió antes de decidir.
+- **El aviso no es un error del sistema.** Va en la base, con borde en el acento, y recibe el foco. No usa el recuadro de arranque.
+- **Aceptar una invitación y el ajuste del hash al iniciar sesión** escriben solo sus columnas. Con la versión del usuario, dos
+  a la vez habrían dado un 500.
+- **La migración `VersionDeEmpresaYUsuario` no cambia tablas.** `xmin` ya existe en PostgreSQL: solo queda en el registro de
+  migraciones.
+- **La parte interna** ya tenía su versión; ahora muestra la misma comparación. Antes, al recargar, el borrador se perdía de vista.
+
+*Límite conocido:* si lo que cambió no está en el formulario (la foto, algo en la línea de vida), el aviso lo dice en general, sin
+decir qué fue.

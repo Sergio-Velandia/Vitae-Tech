@@ -52,11 +52,11 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
 | `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`, con `LimitadorVentana`, que dice cuánto falta de verdad) |
 | `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
-| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
+| `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `RevisionController` (confirmar, rechazar y dar de baja), `LectorEquipos` (la única proyección a `EquipoDto`), `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
-| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`) |
+| `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`). `VersionDesactualizada`: el 409 de quien edita con datos viejos |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio y el PDF del historial, validados al arrancar |
 | `src/VitaeTech.Api/PoliticaCors.cs` | — | CORS: solo el origen de `App:UrlFrontend`, con credenciales |
@@ -71,7 +71,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
-| `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
+| `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con la API y la base reales (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
 | `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
@@ -94,6 +94,9 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   nueva se agrega a `RecorridoDeRutasTests`, que falla si alguna no tiene llamada o si un cliente ve un centinela.
 - **Lo registrado no se edita ni se borra**: los triggers de PostgreSQL lo impiden. Un error se arregla con una
   corrección con motivo, que guarda la versión anterior y la nueva. "Asignado a" nunca va en las versiones (Ley 1581).
+- **Lo que reemplaza o decide algo exige la versión que se estaba viendo** (`versionEquipo`, o `version` en empresas y usuarios):
+  400 si falta, 409 `version_desactualizada` si es vieja. `PantallaViejaTests` obliga a declarar cada ruta que escribe. En la app,
+  el formulario pasa `vigencia` a `useFormulario` y compara contra `formulario.partida`, nunca contra lo recién cargado.
 - Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
   llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
 - Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
@@ -224,19 +227,19 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 
 ## Dónde quedamos
 
-Fase 4 publicada el 2026-12-23: `v0.4.0` en `main`, con tag y release. No hay trabajo a medias.
-
-Sus dos criterios de salida los cumplió el dueño desde su celular: escanear el QR (2026-12-20) y un servicio completo con foto,
+Fase 4 publicada el 2026-12-23: `v0.4.0` en `main`, con tag y release. Sus dos criterios de salida los cumplió el dueño desde su celular: escanear el QR (2026-12-20) y un servicio completo con foto,
 la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está automatizado en `web/e2e/servicio-completo.e2e.js`.
 
-**Siguiente:** Fase 5, legal y pulido (Ley 1581) y traslado de equipos entre empresas. Empieza por un plan que aprueba el
-dueño, en una rama nueva desde `main`. El pie de la app ya tiene lugar para el enlace de privacidad.
+**Fase 5 en curso**, con el plan aprobado el 2026-12-26 (resumen en decisiones) y en cuatro tandas; al final de cada una se para y se
+reporta. Tanda A, hecha en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
+vieja.
+
+**Siguiente:** tanda B, cada evento sabe de qué empresa es y traslado (RF-20). La migración `EmpresaEnElHistorial` se ensaya en una
+copia y espera el OK del dueño antes de tocar su base. Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
-- Fase 5: traslado de equipos entre empresas, y borrado de datos personales (RF-21) anonimizando al usuario sin tocar
-  eventos. En el tema oscuro, un gris menos brillante para el pie, con contraste AA.
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
-- Sin fecha: hallazgos 21, 23, 24 y 25 del repaso.
+- Del repaso: el hallazgo 21 se cierra al tocar cada archivo (bloques 4 y 5) y el 24, en el bloque 8.
