@@ -378,7 +378,7 @@ public class InformesTests(ApiFixture api)
     {
         var empresa = await api.Datos.CrearEmpresaAsync();
         var equipo = await api.Datos.CrearEquipoAsync(empresa);
-        var servicio = api.Datos.NuevoServicio(equipo.Id, Etapa.Entrega, DateTimeOffset.UtcNow.AddHours(-5));
+        var servicio = api.Datos.NuevoServicio(equipo, Etapa.Entrega, DateTimeOffset.UtcNow.AddHours(-5));
         // Cada campo con 4000 caracteres (el máximo), palabras numeradas para encontrar la primera y la última. Además:
         // un emoji y un ideograma que las fuentes no tienen, un espacio de ancho cero y una palabra más ancha que la hoja.
         servicio.Servicio.LoQueBuscaCliente = Largo("busca");

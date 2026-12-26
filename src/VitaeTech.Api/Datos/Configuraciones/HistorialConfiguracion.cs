@@ -46,7 +46,7 @@ internal sealed class ResumenServicioConfiguracion : IEntityTypeConfiguration<Re
 {
     public void Configure(EntityTypeBuilder<ResumenServicio> builder)
     {
-        // La vista se crea en la migración BusquedaYUltimoServicio.
+        // La vista se crea en la migración BusquedaYUltimoServicio y recibe empresa_id en EmpresaEnElHistorial.
         builder.ToView("servicio_resumen");
         builder.HasKey(r => r.ServicioId);
         builder.HasOne(r => r.Equipo).WithMany().HasForeignKey(r => r.EquipoId);
@@ -224,6 +224,8 @@ internal sealed class AdjuntoConfiguracion : IEntityTypeConfiguration<Adjunto>
 
         builder.HasOne(a => a.Equipo).WithMany()
             .HasForeignKey(a => a.EquipoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Empresa>().WithMany()
+            .HasForeignKey(a => a.EmpresaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Usuario>().WithMany()
             .HasForeignKey(a => a.AutorId).OnDelete(DeleteBehavior.Restrict);
     }

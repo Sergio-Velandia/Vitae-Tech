@@ -57,6 +57,7 @@ public static class SeedDesarrollo
                 estadoFisico: EstadoFisico.Malo));
         patitas2.Eventos.Add(new EventoBaja
         {
+            EmpresaId = patitas.Id,
             Fecha = ahora.AddDays(-2),
             AutorId = laura.Id,
             RolAutor = Rol.Cliente,
@@ -66,6 +67,7 @@ public static class SeedDesarrollo
             ficha: null, queLePasa: "Va lento al abrir el programa de diseño.");
         rojas2.Eventos.Add(new EventoRechazo
         {
+            EmpresaId = rojas.Id,
             Fecha = ahora.AddDays(-1),
             AutorId = admin.Id,
             RolAutor = Rol.Admin,
@@ -112,7 +114,7 @@ public static class SeedDesarrollo
         Adjunto Guardar(byte[] imagen, DestinoArchivo destino, DateTimeOffset fecha)
         {
             var (archivo, rechazo) = normalizador.Normalizar(imagen, destino);
-            return almacen.Agregar(equipo.Id, archivo ?? throw new InvalidOperationException(rechazo!.Detalle), admin.Id, fecha);
+            return almacen.Agregar(equipo.Id, equipo.EmpresaId, archivo ?? throw new InvalidOperationException(rechazo!.Detalle), admin.Id, fecha);
         }
 
         var servicio = equipo.Eventos.OfType<EventoServicio>().OrderBy(e => e.Fecha).First();
@@ -143,6 +145,7 @@ public static class SeedDesarrollo
         db.Eventos.Add(new EventoCorreccion
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = fecha,
             AutorId = admin.Id,
             RolAutor = Rol.Admin,
@@ -167,6 +170,7 @@ public static class SeedDesarrollo
         var inicio = ahora.AddDays(-20);
         var lento = new EventoServicio
         {
+            EmpresaId = equipo.Empresa.Id,
             Fecha = inicio,
             AutorId = admin.Id,
             RolAutor = Rol.Admin,
@@ -190,6 +194,7 @@ public static class SeedDesarrollo
 
         var ram = new EventoCambioComponente
         {
+            EmpresaId = equipo.Empresa.Id,
             Fecha = inicio.AddDays(1),
             AutorId = admin.Id,
             RolAutor = Rol.Admin,
@@ -206,6 +211,7 @@ public static class SeedDesarrollo
 
         var correccion = new EventoCorreccion
         {
+            EmpresaId = equipo.Empresa.Id,
             Fecha = inicio.AddDays(3),
             AutorId = admin.Id,
             RolAutor = Rol.Admin,
@@ -221,6 +227,7 @@ public static class SeedDesarrollo
 
         var bateria = new EventoServicio
         {
+            EmpresaId = equipo.Empresa.Id,
             Fecha = ahora.AddDays(-2),
             AutorId = admin.Id,
             RolAutor = Rol.Admin,
@@ -282,7 +289,7 @@ public static class SeedDesarrollo
             RegistradoPor = registradoPor.Id,
             RegistradoEn = fecha,
             Ficha = ficha,
-            Eventos = { new EventoAlta { Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol, QueLePasa = queLePasa } },
+            Eventos = { new EventoAlta { EmpresaId = empresa.Id, Fecha = fecha, AutorId = registradoPor.Id, RolAutor = registradoPor.Rol, QueLePasa = queLePasa } },
         };
 
     private static FichaTecnica Ficha(string procesador, int ramGb, TipoAlmacenamiento almacenamiento, int almacenamientoGb,

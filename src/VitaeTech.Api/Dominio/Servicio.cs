@@ -28,6 +28,10 @@ public class ResumenServicio
 {
     public Guid ServicioId { get; init; }
     public Guid EquipoId { get; init; }
+
+    /// <summary>La empresa que tenía el equipo cuando se abrió el servicio.</summary>
+    public Guid EmpresaId { get; init; }
+
     public long NumeroOrden { get; init; }
 
     /// <summary>La última etapa registrada.</summary>

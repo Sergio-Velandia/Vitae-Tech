@@ -17,11 +17,12 @@ public sealed class RegistroServicios(VitaeDbContext db, IContextoUsuario contex
     public DateTimeOffset Ahora => reloj.GetUtcNow();
 
     /// <summary>Abre un servicio en Ingreso y lo agrega al contexto.</summary>
-    public EventoServicio Abrir(Guid equipoId, string loQueBuscaCliente, DateTimeOffset fecha)
+    public EventoServicio Abrir(Equipo equipo, string loQueBuscaCliente, DateTimeOffset fecha)
     {
         var evento = new EventoServicio
         {
-            EquipoId = equipoId,
+            EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = fecha,
             AutorId = Autor,
             RolAutor = Rol.Admin,
@@ -156,6 +157,7 @@ public sealed class RegistroServicios(VitaeDbContext db, IContextoUsuario contex
             db.Eventos.Add(new EventoCambioComponente
             {
                 EquipoId = equipo.Id,
+                EmpresaId = equipo.EmpresaId,
                 Fecha = fecha,
                 AutorId = Autor,
                 RolAutor = Rol.Admin,

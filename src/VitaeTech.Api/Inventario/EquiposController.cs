@@ -229,6 +229,7 @@ public sealed class EquiposController(
         };
         equipo.Eventos.Add(new EventoAlta
         {
+            EmpresaId = equipo.EmpresaId,
             Fecha = ahora,
             AutorId = equipo.RegistradoPor,
             RolAutor = RolActual,
@@ -237,7 +238,7 @@ public sealed class EquiposController(
         db.Equipos.Add(equipo);
         if (!string.IsNullOrWhiteSpace(datos.LoQueBuscaCliente))
         {
-            registroServicios.Abrir(equipo.Id, datos.LoQueBuscaCliente, ahora);
+            registroServicios.Abrir(equipo, datos.LoQueBuscaCliente, ahora);
         }
 
         try

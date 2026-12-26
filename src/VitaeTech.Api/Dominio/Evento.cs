@@ -8,6 +8,13 @@ public abstract class Evento
 {
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid EquipoId { get; set; }
+
+    /// <summary>
+    /// La empresa que tenía el equipo cuando pasó esto. No cambia si el equipo se traslada: de ella depende quién lo ve. Una
+    /// corrección lleva la del registro que corrige. Lo comprueba un trigger.
+    /// </summary>
+    public required Guid EmpresaId { get; init; }
+
     public TipoEvento Tipo { get; protected set; }
     public DateTimeOffset Fecha { get; set; }
     public Guid AutorId { get; set; }

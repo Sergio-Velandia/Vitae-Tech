@@ -156,28 +156,28 @@ public class HistorialModeloTests(ApiFixture api)
         var inicio = DateTimeOffset.UtcNow.AddHours(-5);
 
         // Salta Diagnóstico.
-        var salto = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var salto = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         salto.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Tratamiento, inicio.AddHours(1)));
         await AssertRechazadoAsync(salto, PostgresErrorCodes.CheckViolation);
 
         // Empieza en Diagnóstico.
-        var sinIngreso = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var sinIngreso = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         sinIngreso.Servicio.Etapas.Clear();
         sinIngreso.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Diagnostico, inicio));
         await AssertRechazadoAsync(sinIngreso, PostgresErrorCodes.CheckViolation);
 
         // Sin ninguna etapa.
-        var vacio = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var vacio = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         vacio.Servicio.Etapas.Clear();
         await AssertRechazadoAsync(vacio, PostgresErrorCodes.CheckViolation);
 
         // Diagnóstico con fecha anterior al ingreso.
-        var alReves = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var alReves = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         alReves.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Diagnostico, inicio.AddHours(-1)));
         await AssertRechazadoAsync(alReves, PostgresErrorCodes.CheckViolation);
 
         // La misma etapa dos veces.
-        var repetida = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var repetida = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         repetida.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Ingreso, inicio.AddHours(1)));
         await AssertRechazadoAsync(repetida, PostgresErrorCodes.UniqueViolation);
     }
@@ -214,17 +214,17 @@ public class HistorialModeloTests(ApiFixture api)
         var inicio = DateTimeOffset.UtcNow.AddHours(-5);
 
         // Ingreso con un diagnóstico.
-        var ingresoConDiagnostico = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var ingresoConDiagnostico = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         ingresoConDiagnostico.Servicio.Etapas.Single().Diagnostico = "No va aquí";
         await AssertRechazadoAsync(ingresoConDiagnostico, PostgresErrorCodes.CheckViolation);
 
         // Diagnóstico sin solución propuesta.
-        var sinSolucion = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Diagnostico, inicio);
+        var sinSolucion = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Diagnostico, inicio);
         sinSolucion.Servicio.Etapas.Single(e => e.Etapa == Etapa.Diagnostico).SolucionPropuesta = null;
         await AssertRechazadoAsync(sinSolucion, PostgresErrorCodes.CheckViolation);
 
         // Tratamiento con el porqué en blanco.
-        var porqueEnBlanco = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Tratamiento, inicio);
+        var porqueEnBlanco = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Tratamiento, inicio);
         porqueEnBlanco.Servicio.Etapas.Single(e => e.Etapa == Etapa.Tratamiento).Motivo = "   ";
         await AssertRechazadoAsync(porqueEnBlanco, PostgresErrorCodes.CheckViolation);
     }
@@ -237,7 +237,7 @@ public class HistorialModeloTests(ApiFixture api)
         await api.Datos.CrearServicioAsync(equipo, Etapa.Diagnostico, DateTimeOffset.UtcNow.AddDays(-2));
 
         // Otro abierto: rechazado.
-        await AssertRechazadoAsync(api.Datos.NuevoServicio(equipo.Id, Etapa.Ingreso, DateTimeOffset.UtcNow.AddHours(-1)),
+        await AssertRechazadoAsync(api.Datos.NuevoServicio(equipo, Etapa.Ingreso, DateTimeOffset.UtcNow.AddHours(-1)),
             PostgresErrorCodes.CheckViolation);
 
         // Uno ya entregado sí se puede registrar aunque haya otro abierto (el técnico anota después).
@@ -311,6 +311,7 @@ public class HistorialModeloTests(ApiFixture api)
             return new Adjunto
             {
                 EquipoId = equipo.Id,
+                EmpresaId = equipo.EmpresaId,
                 TipoContenido = tipo,
                 Codificacion = codificacion,
                 TamanoOriginal = contenido.Length,
@@ -358,6 +359,7 @@ public class HistorialModeloTests(ApiFixture api)
             db.Eventos.Add(new EventoCorreccion
             {
                 EquipoId = equipo.Id,
+                EmpresaId = equipo.EmpresaId,
                 Fecha = DateTimeOffset.UtcNow,
                 AutorId = api.Datos.Admin.Id,
                 RolAutor = Rol.Admin,

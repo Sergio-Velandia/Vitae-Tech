@@ -101,6 +101,10 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("creado_en");
 
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
                     b.Property<Guid>("EquipoId")
                         .HasColumnType("uuid")
                         .HasColumnName("equipo_id");
@@ -129,6 +133,9 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                     b.HasIndex("AutorId")
                         .HasDatabaseName("ix_adjunto_autor_id");
+
+                    b.HasIndex("EmpresaId")
+                        .HasDatabaseName("ix_adjunto_empresa_id");
 
                     b.HasIndex("EquipoId")
                         .HasDatabaseName("ix_adjunto_equipo_id");
@@ -514,6 +521,10 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .HasColumnType("uuid")
                         .HasColumnName("autor_id");
 
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
                     b.Property<Guid>("EquipoId")
                         .HasColumnType("uuid")
                         .HasColumnName("equipo_id");
@@ -539,6 +550,9 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                     b.HasIndex("AutorId")
                         .HasDatabaseName("ix_evento_autor_id");
+
+                    b.HasIndex("EmpresaId")
+                        .HasDatabaseName("ix_evento_empresa_id");
 
                     b.HasIndex("EquipoId", "Fecha")
                         .HasDatabaseName("ix_evento_equipo_id_fecha");
@@ -837,6 +851,10 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.Property<Guid>("ServicioId")
                         .HasColumnType("uuid")
                         .HasColumnName("servicio_id");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
 
                     b.Property<DateTimeOffset?>("Entrega")
                         .HasColumnType("timestamp with time zone")
@@ -1169,6 +1187,13 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .IsRequired()
                         .HasConstraintName("fk_adjunto_usuarios_autor_id");
 
+                    b.HasOne("VitaeTech.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_adjunto_empresas_empresa_id");
+
                     b.HasOne("VitaeTech.Api.Dominio.Equipo", "Equipo")
                         .WithMany()
                         .HasForeignKey("EquipoId")
@@ -1290,6 +1315,13 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_evento_usuarios_autor_id");
+
+                    b.HasOne("VitaeTech.Api.Dominio.Empresa", null)
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_evento_empresa_empresa_id");
 
                     b.HasOne("VitaeTech.Api.Dominio.Equipo", "Equipo")
                         .WithMany("Eventos")

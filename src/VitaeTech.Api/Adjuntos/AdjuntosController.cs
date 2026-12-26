@@ -60,8 +60,9 @@ public sealed class AdjuntosController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType)]
     public async Task<IActionResult> SubirEvidencia(Guid id, [FromForm] NuevaEvidencia datos, CancellationToken ct)
     {
-        var equipoId = await db.Servicios.Where(s => s.EventoId == id).Select(s => (Guid?)s.Evento.EquipoId).SingleOrDefaultAsync(ct);
-        if (equipoId is null)
+        var servicioDe = await db.Servicios.Where(s => s.EventoId == id)
+            .Select(s => new { s.Evento.EquipoId, s.Evento.EmpresaId }).SingleOrDefaultAsync(ct);
+        if (servicioDe is null)
         {
             return Problem(title: "Servicio no encontrado", detail: "No existe un servicio con ese id.", statusCode: StatusCodes.Status404NotFound);
         }
@@ -94,7 +95,7 @@ public sealed class AdjuntosController(
             ServicioId = id,
             Tipo = tipo,
             Descripcion = string.IsNullOrWhiteSpace(datos.Descripcion) ? null : datos.Descripcion.Trim(),
-            Adjunto = almacen.Agregar(equipoId.Value, archivo!, autor, ahora),
+            Adjunto = almacen.Agregar(servicioDe.EquipoId, servicioDe.EmpresaId, archivo!, autor, ahora),
             Fecha = ahora,
             AutorId = autor,
         };
@@ -178,11 +179,12 @@ public sealed class AdjuntosController(
         var ahora = reloj.GetUtcNow();
         var autor = contexto.UsuarioId!.Value;
         var anterior = equipo.Ficha.FotoAdjuntoId;
-        var adjunto = almacen.Agregar(equipo.Id, archivo!, autor, ahora);
+        var adjunto = almacen.Agregar(equipo.Id, equipo.EmpresaId, archivo!, autor, ahora);
         equipo.Ficha.FotoAdjuntoId = adjunto.Id;
         var evento = new EventoCorreccion
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = ahora,
             AutorId = autor,
             RolAutor = Rol.Admin,

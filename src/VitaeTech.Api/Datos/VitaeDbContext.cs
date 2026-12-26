@@ -86,61 +86,71 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
                 && ficha.Equipo.Empresa.Activa
                 && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == ficha.Equipo.EmpresaId)));
 
-        // Los eventos también siguen el criterio de su equipo.
+        // Lo que le pasó a un equipo es de la empresa que lo tenía. Un cliente lo ve si esa empresa sigue teniendo el equipo:
+        // al trasladarlo, la empresa nueva no recibe lo anterior y la anterior deja de verlo. Si vuelve, lo recupera.
         modelBuilder.Entity<Evento>().HasQueryFilter(evento =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && evento.EmpresaId == evento.Equipo.EmpresaId
                 && evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evento.EmpresaId)));
 
-        // Historial (Fase 3): cada tabla sigue el criterio del equipo al que pertenece.
+        // Historial (Fase 3): cada detalle sigue el criterio de su evento.
         modelBuilder.Entity<Servicio>().HasQueryFilter(servicio =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && servicio.Evento.EmpresaId == servicio.Evento.Equipo.EmpresaId
                 && servicio.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == servicio.Evento.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == servicio.Evento.EmpresaId)));
 
         modelBuilder.Entity<ResumenServicio>().HasQueryFilter(resumen =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && resumen.EmpresaId == resumen.Equipo.EmpresaId
                 && resumen.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == resumen.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == resumen.EmpresaId)));
 
         modelBuilder.Entity<EtapaServicio>().HasQueryFilter(etapa =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && etapa.Servicio.Evento.EmpresaId == etapa.Servicio.Evento.Equipo.EmpresaId
                 && etapa.Servicio.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == etapa.Servicio.Evento.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == etapa.Servicio.Evento.EmpresaId)));
 
         modelBuilder.Entity<CambioComponente>().HasQueryFilter(cambio =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && cambio.Evento.EmpresaId == cambio.Evento.Equipo.EmpresaId
                 && cambio.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == cambio.Evento.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == cambio.Evento.EmpresaId)));
 
         modelBuilder.Entity<Correccion>().HasQueryFilter(correccion =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && correccion.Evento.EmpresaId == correccion.Evento.Equipo.EmpresaId
                 && correccion.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == correccion.Evento.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == correccion.Evento.EmpresaId)));
 
         modelBuilder.Entity<CorreccionDatoPersonal>().HasQueryFilter(dato =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && dato.Correccion.Evento.EmpresaId == dato.Correccion.Evento.Equipo.EmpresaId
                 && dato.Correccion.Evento.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == dato.Correccion.Evento.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == dato.Correccion.Evento.EmpresaId)));
 
         modelBuilder.Entity<Evidencia>().HasQueryFilter(evidencia =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && evidencia.Adjunto.EmpresaId == evidencia.Adjunto.Equipo.EmpresaId
                 && evidencia.Adjunto.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evidencia.Adjunto.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == evidencia.Adjunto.EmpresaId)));
 
         modelBuilder.Entity<Adjunto>().HasQueryFilter(adjunto =>
             Alcance == AlcanceDatos.Total
             || (Alcance == AlcanceDatos.Empresas
+                && adjunto.EmpresaId == adjunto.Equipo.EmpresaId
                 && adjunto.Equipo.Empresa.Activa
-                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == adjunto.Equipo.EmpresaId)));
+                && Membresias.Any(m => m.UsuarioId == UsuarioActualId && m.EmpresaId == adjunto.EmpresaId)));
 
         // La parte interna no sigue a su equipo: solo el admin la ve, sin importar la empresa (RNF-02).
         modelBuilder.Entity<EventoInterno>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);

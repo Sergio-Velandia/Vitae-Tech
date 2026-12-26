@@ -106,12 +106,13 @@ public sealed class RevisionController(
         db.Eventos.Add(new EventoConfirmacion
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = ahora,
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = Rol.Admin,
             VersionAnterior = antes == despues ? null : antes,
         });
-        registroServicios.Abrir(equipo.Id, datos.LoQueBuscaCliente, ahora);
+        registroServicios.Abrir(equipo, datos.LoQueBuscaCliente, ahora);
 
         return await GuardarRevisionAsync(id, ct);
     }
@@ -152,6 +153,7 @@ public sealed class RevisionController(
         db.Eventos.Add(new EventoRechazo
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = reloj.GetUtcNow(),
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = Rol.Admin,
@@ -207,6 +209,7 @@ public sealed class RevisionController(
         db.Eventos.Add(new EventoBaja
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = reloj.GetUtcNow(),
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = EsAdmin ? Rol.Admin : Rol.Cliente,

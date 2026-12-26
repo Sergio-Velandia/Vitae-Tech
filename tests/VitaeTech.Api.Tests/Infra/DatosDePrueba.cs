@@ -100,7 +100,7 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
             },
         };
         ajustar?.Invoke(equipo);
-        equipo.Eventos.Add(new EventoAlta { Fecha = equipo.RegistradoEn, AutorId = autor.Id, RolAutor = autor.Rol });
+        equipo.Eventos.Add(new EventoAlta { EmpresaId = empresa.Id, Fecha = equipo.RegistradoEn, AutorId = autor.Id, RolAutor = autor.Rol });
         await using var db = crearContexto();
         db.Equipos.Add(equipo);
         await db.SaveChangesAsync();
@@ -145,7 +145,7 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
     /// <summary>Un servicio guardado, con sus etapas desde Ingreso hasta <paramref name="hasta"/>.</summary>
     public async Task<EventoServicio> CrearServicioAsync(Equipo equipo, Etapa hasta = Etapa.Ingreso, DateTimeOffset? inicio = null)
     {
-        var servicio = NuevoServicio(equipo.Id, hasta, inicio ?? DateTimeOffset.UtcNow.AddMinutes(-4));
+        var servicio = NuevoServicio(equipo, hasta, inicio ?? DateTimeOffset.UtcNow.AddMinutes(-4));
         await using var db = crearContexto();
         db.Eventos.Add(servicio);
         await db.SaveChangesAsync();
@@ -153,11 +153,12 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
     }
 
     /// <summary>Un servicio sin guardar, con sus etapas desde Ingreso hasta <paramref name="hasta"/>, una hora entre cada una.</summary>
-    public EventoServicio NuevoServicio(Guid equipoId, Etapa hasta, DateTimeOffset inicio)
+    public EventoServicio NuevoServicio(Equipo equipo, Etapa hasta, DateTimeOffset inicio)
     {
         var evento = new EventoServicio
         {
-            EquipoId = equipoId,
+            EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = inicio,
             AutorId = Admin.Id,
             RolAutor = Rol.Admin,
@@ -190,10 +191,11 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
     public async Task<HistorialDePrueba> CrearHistorialCompletoAsync(Equipo equipo)
     {
         var inicio = DateTimeOffset.UtcNow.AddHours(-6);
-        var servicio = NuevoServicio(equipo.Id, Etapa.Entrega, inicio);
+        var servicio = NuevoServicio(equipo, Etapa.Entrega, inicio);
         var cambio = new EventoCambioComponente
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = inicio.AddHours(2),
             AutorId = Admin.Id,
             RolAutor = Rol.Admin,
@@ -210,6 +212,7 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         var correccion = new EventoCorreccion
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = inicio.AddHours(4),
             AutorId = Admin.Id,
             RolAutor = Rol.Admin,
@@ -227,6 +230,7 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         var adjunto = new Adjunto
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             TipoContenido = Adjunto.Png,
             TamanoOriginal = contenido.Length,
             TamanoGuardado = contenido.Length,

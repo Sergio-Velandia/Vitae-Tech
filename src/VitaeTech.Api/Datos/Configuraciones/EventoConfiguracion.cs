@@ -34,6 +34,8 @@ internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
 
         builder.HasOne(e => e.Equipo).WithMany(eq => eq.Eventos)
             .HasForeignKey(e => e.EquipoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Empresa>().WithMany()
+            .HasForeignKey(e => e.EmpresaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Usuario>().WithMany()
             .HasForeignKey(e => e.AutorId).OnDelete(DeleteBehavior.Restrict);
     }

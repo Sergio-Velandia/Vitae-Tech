@@ -86,6 +86,10 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
         var evento = new EventoCorreccion
         {
             EquipoId = equipoId,
+            // Corregir un registro de antes de un traslado no lo pasa a la empresa nueva.
+            EmpresaId = resultado.EventoCorregidoId is { } corregido
+                ? await db.Eventos.Where(e => e.Id == corregido).Select(e => e.EmpresaId).SingleAsync(ct)
+                : equipo.EmpresaId,
             Fecha = reloj.GetUtcNow(),
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = Rol.Admin,

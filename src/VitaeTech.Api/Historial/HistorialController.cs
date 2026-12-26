@@ -91,7 +91,7 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
         }
 
         var fecha = datos.Fecha ?? registro.Ahora;
-        var evento = registro.Abrir(equipoId, datos.LoQueBuscaCliente, fecha);
+        var evento = registro.Abrir(equipo, datos.LoQueBuscaCliente, fecha);
         if (!await registro.AgregarEtapasAsync(evento.Servicio, equipo, fecha, datos.Diagnostico, datos.Tratamiento, datos.Entrega,
                 ModelState, ct))
         {
