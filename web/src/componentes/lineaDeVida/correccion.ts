@@ -41,6 +41,9 @@ export function queCorrige(correccion: Correccion, porId: Map<string, EventoHist
     : null
   const corregido = correccion.eventoCorregidoId ? porId.get(correccion.eventoCorregidoId) : undefined
   if (corregido?.servicio) return `${etapa ?? 'Datos'} ${del} ${numeroOrden(corregido.servicio.numeroOrden)}`
-  if (corregido?.cambio) return `Cambio de ${corregido.cambio.componente} ${del} ${numeroOrden(corregido.cambio.numeroOrden)}`
+  if (corregido?.cambio) {
+    const { componente, numeroOrden: numero } = corregido.cambio
+    return `Cambio de ${componente}${numero === null ? '' : ` ${del} ${numeroOrden(numero)}`}`
+  }
   return 'Un evento anterior'
 }

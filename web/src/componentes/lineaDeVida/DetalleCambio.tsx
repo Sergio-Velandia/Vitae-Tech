@@ -12,10 +12,17 @@ function PiezaMovida({ cambio, salio }: { cambio: CambioComponente; salio: boole
     <>
       <p className="mt-1">
         {cambio.componente}. {salio ? 'Pasó a' : 'Vino de'}{' '}
-        <Link to={rutaFicha({ codigoQr: cambio.equipoCodigo })} className="font-mono underline underline-offset-4">
-          {cambio.equipoCodigo}
-        </Link>{' '}
-        en el servicio N.º {numeroOrden(cambio.numeroOrden)} de ese equipo.
+        {/* Si el otro equipo hoy es de otra empresa, la API no dice cuál es. */}
+        {cambio.equipoCodigo !== null && cambio.numeroOrden !== null ? (
+          <>
+            <Link to={rutaFicha({ codigoQr: cambio.equipoCodigo })} className="font-mono underline underline-offset-4">
+              {cambio.equipoCodigo}
+            </Link>{' '}
+            en el servicio N.º {numeroOrden(cambio.numeroOrden)} de ese equipo.
+          </>
+        ) : (
+          'otro equipo, en un servicio de ese equipo.'
+        )}
       </p>
       <Texto nombre="Pieza">{salio ? cambio.despues : cambio.antes}</Texto>
     </>
@@ -31,8 +38,8 @@ export function DetalleCambio({ evento, cambio }: { evento: EventoHistorial; cam
   return (
     <>
       <p className="mt-1">
-        {cambio.componente} ({cambio.clase === 'hardware' ? 'hardware' : 'software'}), en el servicio N.º{' '}
-        {numeroOrden(cambio.numeroOrden)}.
+        {cambio.componente} ({cambio.clase === 'hardware' ? 'hardware' : 'software'})
+        {cambio.numeroOrden !== null && `, en el servicio N.º ${numeroOrden(cambio.numeroOrden)}`}.
         {cambio.corregido && ' Se corrigió después: la corrección está en la línea de vida.'}
       </p>
       <Texto nombre="Antes">{cambio.antes}</Texto>

@@ -3,10 +3,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
 import { descargarHistorialPdf, rutaEquipo, rutaEtiqueta, rutaFicha, rutaFoto } from '../api/equipos.ts'
-import type { Equipo, FichaTecnica } from '../api/tipos.ts'
+import type { Equipo, FichaTecnica, TrasladoReservado } from '../api/tipos.ts'
 import { CargaEnPagina, EquipoNoEncontrado, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import { Aviso } from '../componentes/Aviso.tsx'
 import { Boton, EnlaceBoton } from '../componentes/Boton.tsx'
+import { BotonPdfDelTraslado } from '../componentes/BotonPdfDelTraslado.tsx'
 import { ImagenProtegida } from '../componentes/ImagenProtegida.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { LineaDeVida } from '../componentes/LineaDeVida.tsx'
@@ -59,7 +60,7 @@ function Ficha({ equipo }: { equipo: Equipo }) {
   // Lo que se acaba de hacer en una página de acción ("Registraste el diagnóstico…").
   // Por debajo de 1024 px los datos van plegados: lo que se busca con el celular es el servicio y la línea de vida.
   const [conDatos, setConDatos] = useState(false)
-  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
+  const llegada = useLocation().state as { aviso?: string; traslado?: Pick<TrasladoReservado, 'id' | 'empresaOrigenNombre'> } | null
 
   // Al llegar desde la lista el foco quedó en el contenido mientras cargaba: pasa al título cuando aparece.
   useEffect(() => {
@@ -92,9 +93,10 @@ function Ficha({ equipo }: { equipo: Equipo }) {
         {(equipo.estado === 'activo' || equipo.estado === 'de_baja') && <BotonPdf equipo={equipo} principal={!esAdmin} />}
       </header>
 
-      {aviso && (
+      {llegada?.aviso && (
         <div className="mt-6 max-w-2xl">
-          <Aviso tipo="informacion">{aviso}</Aviso>
+          <Aviso tipo="informacion">{llegada.aviso}</Aviso>
+          {llegada.traslado && <BotonPdfDelTraslado traslado={llegada.traslado} className="mt-4" />}
         </div>
       )}
       <LoQueSigue equipo={equipo} esAdmin={esAdmin} />
@@ -154,6 +156,24 @@ function Ficha({ equipo }: { equipo: Equipo }) {
       </div>
 
       <LineaDeVida equipo={equipo} />
+
+      {esAdmin && equipo.estado === 'activo' && (
+        <section aria-labelledby="trasladar" className="mt-16 max-w-prose border-t border-borde/40 pt-6">
+          <h2 id="trasladar" className="text-xl font-semibold">
+            Trasladar a otra empresa
+          </h2>
+          {conServicioAbierto(equipo) ? (
+            <p className="mt-1 text-secundario">Tiene un servicio sin entregar: registra la entrega y después trasládalo.</p>
+          ) : (
+            <>
+              <p className="mt-1 text-secundario">Si el equipo cambia de dueño. La empresa nueva no recibe el historial de {equipo.empresaNombre}.</p>
+              <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/trasladar`} className="mt-3">
+                Trasladar el equipo
+              </EnlaceBoton>
+            </>
+          )}
+        </section>
+      )}
 
       {(equipo.estado === 'activo' || equipo.estado === 'pendiente') && (
         <section aria-labelledby="baja" className="mt-16 max-w-prose border-t border-borde/40 pt-6">

@@ -25,6 +25,7 @@ import { PaginaDesactivarUsuario, PaginaNuevoUsuario, PaginaUsuario, PaginaUsuar
 import { PaginaRegistrarEquipo } from './paginas/acciones/RegistrarEquipo.tsx'
 import { PaginaRegistrarEtapa } from './paginas/acciones/RegistrarEtapa.tsx'
 import { PaginaSubirEvidencia, PaginaSubirFoto } from './paginas/acciones/SubirArchivos.tsx'
+import { PaginaTrasladar } from './paginas/acciones/Trasladar.tsx'
 import { IrAlInicio } from './sesion/IrAlInicio.tsx'
 import { RutaProtegida } from './sesion/RutaProtegida.tsx'
 import { SoloSinSesion } from './sesion/SoloSinSesion.tsx'
@@ -69,6 +70,7 @@ export const rutas: RouteObject[] = [
               { path: 'equipos/:codigo/cambios/:cambioId/corregir', element: <PaginaCorregirCambio /> },
               { path: 'equipos/:codigo/rechazar', element: <PaginaRechazarEquipo /> },
               { path: 'equipos/:codigo/baja', element: <PaginaDarDeBaja /> },
+              { path: 'equipos/:codigo/trasladar', element: <PaginaTrasladar /> },
               { path: 'equipos/:codigo/foto', element: <PaginaSubirFoto /> },
               { path: 'equipos/:codigo/servicio', element: <PaginaAbrirServicio /> },
               { path: 'equipos/:codigo/servicio/etapa', element: <PaginaRegistrarEtapa /> },

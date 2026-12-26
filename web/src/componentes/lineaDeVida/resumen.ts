@@ -1,5 +1,5 @@
 // Cómo se lee un evento sin abrirlo.
-import { Archive, Ban, Camera, ClipboardCheck, Cpu, PenLine, Plus, Wrench, type LucideIcon } from 'lucide-react'
+import { Archive, ArrowRightLeft, Ban, Camera, ClipboardCheck, Cpu, PenLine, Plus, Wrench, type LucideIcon } from 'lucide-react'
 import type { CambioComponente, EventoHistorial, Servicio } from '../../api/tipos.ts'
 import { diaYMes, fecha, NOMBRE_ETAPA, numeroOrden, partesDeFecha } from '../../utilidades/formato.ts'
 import { queCorrige, tituloDeFoto } from './correccion.ts'
@@ -21,6 +21,8 @@ export function resumir(evento: EventoHistorial, codigo: string, porId: Map<stri
       return { icono: Ban, titulo: 'Rechazo', resumen: evento.motivo }
     case 'baja':
       return { icono: Archive, titulo: 'Baja', resumen: evento.motivo }
+    case 'traslado':
+      return { icono: ArrowRightLeft, titulo: 'Traslado', resumen: 'Cambió de empresa' }
     case 'servicio':
       return {
         icono: Wrench,
@@ -52,8 +54,8 @@ function resumirCambio(cambio: CambioComponente | null, codigo: string): Omit<Re
   if (!cambio) return { titulo: 'Cambio de componente', resumen: null }
   if (cambio.equipoCodigo !== codigo) {
     return cambio.equipoOrigenCodigo === codigo
-      ? { titulo: 'Pieza que salió de este equipo', resumen: `${cambio.componente}, pasó a ${cambio.equipoCodigo}` }
-      : { titulo: 'Pieza que llegó de otro equipo', resumen: `${cambio.componente}, vino de ${cambio.equipoCodigo}` }
+      ? { titulo: 'Pieza que salió de este equipo', resumen: `${cambio.componente}, pasó a ${cambio.equipoCodigo ?? 'otro equipo'}` }
+      : { titulo: 'Pieza que llegó de otro equipo', resumen: `${cambio.componente}, vino de ${cambio.equipoCodigo ?? 'otro equipo'}` }
   }
   const { antes, despues } = cambio
   const que = antes && despues ? `${antes} pasó a ${despues}` : despues ? `se instaló ${despues}` : `se retiró ${antes}`

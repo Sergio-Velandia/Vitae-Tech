@@ -241,6 +241,7 @@ export function vistoDelEquipo(equipo: Equipo): Visto {
   const servicio = equipo.ultimoServicio
   const { tipo, marca, modelo, serial, codigoInterno } = equipo
   return {
+    empresa: { nombre: 'Empresa', valor: equipo.empresaNombre },
     estado: { nombre: 'Estado', valor: NOMBRE_ESTADO[equipo.estado] },
     ...vistoDe({ tipo, marca, modelo, serial, codigoInterno }),
     ...vistoDe(equipo.ficha ?? {}),

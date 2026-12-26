@@ -538,7 +538,8 @@ function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & 
   return (
     <>
       <p className="mt-6 max-w-prose">
-        Cambio de {cambio.componente} en el servicio N.º {numeroOrden(cambio.numeroOrden)}. La clase, el dato de la ficha
+        Cambio de {cambio.componente}
+        {cambio.numeroOrden !== null && ` en el servicio N.º ${numeroOrden(cambio.numeroOrden)}`}. La clase, el dato de la ficha
         y los equipos relacionados no se corrigen.
       </p>
       <FormularioPorPasos

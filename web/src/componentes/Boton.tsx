@@ -26,7 +26,7 @@ export function Boton({ variante = 'principal', ocupado = false, textoOcupado, c
     <button
       {...resto}
       type={type}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 font-semibold ${VARIANTES[variante]} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 py-2 font-semibold ${VARIANTES[variante]} ${className}`}
     >
       {variante === 'delicada' && !ocupado && <IconoDelicado />}
       {ocupado && <LoaderCircle aria-hidden className="giro size-5 shrink-0" />}
@@ -37,7 +37,7 @@ export function Boton({ variante = 'principal', ocupado = false, textoOcupado, c
 
 const IconoDelicado = () => <TriangleAlert aria-hidden className="size-5 shrink-0" />
 
-const CLASES_BOTON = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 font-semibold'
+const CLASES_BOTON = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 py-2 font-semibold'
 
 /** Un enlace a otra página con aspecto de botón: abrir un formulario, registrar una etapa. */
 export function EnlaceBoton({ a, estado, variante = 'principal', children, className = '' }: {

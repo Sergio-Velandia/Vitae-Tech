@@ -111,7 +111,7 @@ export interface UltimoServicio {
 /** Los equipos por atender: con un servicio abierto, o activos sin servicio en más de seis meses. */
 export type Atencion = 'en_curso' | 'sin_servicio'
 
-export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion'
+export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion' | 'traslado'
 export type Etapa = 'ingreso' | 'diagnostico' | 'tratamiento' | 'entrega'
 export type TipoEvidencia = 'resultado_herramienta' | 'foto' | 'captura'
 
@@ -148,9 +148,12 @@ export interface Servicio {
 
 export interface CambioComponente {
   id: string
-  /** El equipo en el que se hizo: si movió una pieza, el cambio sale también en la línea de vida del otro. */
-  equipoCodigo: string
-  numeroOrden: number
+  /**
+   * El equipo en el que se hizo: si movió una pieza, el cambio sale también en la línea de vida del otro. null, igual que el número,
+   * si ese otro equipo hoy es de otra empresa.
+   */
+  equipoCodigo: string | null
+  numeroOrden: number | null
   clase: 'hardware' | 'software'
   componente: string
   antes: string | null
@@ -185,6 +188,26 @@ export interface EventoHistorial {
   servicio: Servicio | null
   cambio: CambioComponente | null
   correccion: Correccion | null
+  /** En un traslado: cómo llegó el equipo a la empresa. */
+  traslado: { diagnostico: string } | null
+}
+
+/** Un traslado con lo que solo ve el técnico. */
+export interface TrasladoReservado {
+  /** El id de su evento en la línea de vida. */
+  id: string
+  fecha: string
+  empresaOrigenNombre: string
+  empresaDestinoNombre: string
+  motivo: string
+}
+
+/** Un componente que se cambió, sin ningún texto escrito por alguien. */
+export interface ComponenteCambiado {
+  clase: 'hardware' | 'software'
+  /** El campo de la ficha que actualizó, en snake_case ("ram_gb"). */
+  campoFicha: string | null
+  fecha: string
 }
 
 /** GET /api/empresas (solo admin). */

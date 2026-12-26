@@ -29,9 +29,9 @@ export interface AvanceServicio {
 
 export interface CambioDto {
   id: string
-  equipoCodigo: string
-  servicioId: string
-  numeroOrden: number
+  equipoCodigo: string | null
+  servicioId: string | null
+  numeroOrden: number | null
   clase: ClaseCambio
   componente: string
   antes: string | null
@@ -47,6 +47,12 @@ export interface CambioDto {
 export type CampoFicha = 'procesador' | 'ram_gb' | 'almacenamiento_tipo' | 'almacenamiento_gb' | 'sistema_operativo' | 'version_so' | 'placa_base' | 'grafica' | 'fuente' | 'red' | 'perifericos' | 'software_principal' | 'antivirus'
 
 export type ClaseCambio = 'hardware' | 'software'
+
+export interface ComponenteCambiadoDto {
+  clase: ClaseCambio
+  campoFicha: CampoFicha | null
+  fecha: string
+}
 
 export interface ConfirmarEquipo {
   loQueBuscaCliente?: string
@@ -222,7 +228,6 @@ export interface EquipoDto {
   serial: string | null
   codigoInterno: string | null
   estado: EstadoEquipo
-  registradoPor: string
   registradoEn: string
   ficha: FichaTecnicaDto | null
   tieneFoto: boolean
@@ -271,6 +276,7 @@ export interface EventoHistorialDto {
   cambio: CambioDto | null
   correccion: CorreccionDto | null
   queLePasa: string | null
+  traslado: TrasladoDto | null
 }
 
 export interface EventoHistorialDtoListaPaginada {
@@ -342,6 +348,15 @@ export interface NuevoServicio {
   diagnostico?: DatosDiagnostico | null
   tratamiento?: DatosTratamiento | null
   entrega?: DatosEntrega | null
+}
+
+export interface NuevoTraslado {
+  empresaId?: string | null
+  motivo?: string
+  diagnostico?: string
+  ficha?: DatosFicha | null
+  codigoInterno?: string | null
+  versionEquipo?: number | null
 }
 
 export type ObjetivoCorreccion = 'evento' | 'equipo'
@@ -420,9 +435,23 @@ export type TipoEmpresa = 'empresa' | 'persona_natural'
 
 export type TipoEquipo = 'escritorio' | 'portatil' | 'todo_en_uno' | 'servidor'
 
-export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion'
+export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion' | 'traslado'
 
 export type TipoEvidencia = 'resultado_herramienta' | 'foto' | 'captura'
+
+export interface TrasladoDto {
+  diagnostico: string
+}
+
+export interface TrasladoReservadoDto {
+  id: string
+  fecha: string
+  empresaOrigenId: string
+  empresaOrigenNombre: string
+  empresaDestinoId: string
+  empresaDestinoNombre: string
+  motivo: string
+}
 
 export interface UltimoServicioDto {
   id: string
@@ -462,6 +491,7 @@ export interface ValidationProblemDetails {
 /** Todo lo que responde la API. contrato.ts debe decir con qué tipo de la app se compara cada uno. */
 export interface Respuestas {
   CambioDto: CambioDto
+  ComponenteCambiadoDto: ComponenteCambiadoDto
   CorreccionDto: CorreccionDto
   DatoPersonalCorregidoDto: DatoPersonalCorregidoDto
   EmpresaDelUsuario: EmpresaDelUsuario
@@ -481,6 +511,8 @@ export interface Respuestas {
   RespuestaMe: RespuestaMe
   RespuestaTokens: RespuestaTokens
   ServicioDto: ServicioDto
+  TrasladoDto: TrasladoDto
+  TrasladoReservadoDto: TrasladoReservadoDto
   UltimoServicioDto: UltimoServicioDto
   UsuarioDto: UsuarioDto
   UsuarioDtoListaPaginada: UsuarioDtoListaPaginada

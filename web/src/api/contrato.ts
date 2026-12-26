@@ -3,6 +3,7 @@
 import type { Respuestas } from './contrato.gen.ts'
 import type {
   CambioComponente,
+  ComponenteCambiado,
   Correccion,
   DetalleProblema,
   Empresa,
@@ -17,6 +18,7 @@ import type {
   ParteInterna,
   RespuestaTokens,
   Servicio,
+  TrasladoReservado,
   UltimoServicio,
   Usuario,
   UsuarioAdministrado,
@@ -25,6 +27,7 @@ import type {
 /** Con qué tipo de la app se compara cada respuesta. Una respuesta nueva de la API obliga a agregarla aquí. */
 interface TiposDeLaApp {
   CambioDto: CambioComponente
+  ComponenteCambiadoDto: ComponenteCambiado
   CorreccionDto: Correccion
   DatoPersonalCorregidoDto: Correccion['datosPersonales'][number]
   EmpresaDelUsuario: EmpresaDelUsuario
@@ -44,6 +47,8 @@ interface TiposDeLaApp {
   RespuestaMe: Usuario
   RespuestaTokens: RespuestaTokens
   ServicioDto: Servicio
+  TrasladoDto: NonNullable<EventoHistorial['traslado']>
+  TrasladoReservadoDto: TrasladoReservado
   UltimoServicioDto: UltimoServicio
   UsuarioDto: UsuarioAdministrado
   UsuarioDtoListaPaginada: ListaPaginada<UsuarioAdministrado>

@@ -4,6 +4,7 @@ import { esObjeto } from './correccion.ts'
 import { DetalleCambio } from './DetalleCambio.tsx'
 import { DetalleCorreccion } from './DetalleCorreccion.tsx'
 import { DetalleServicio } from './DetalleServicio.tsx'
+import { DetalleTraslado } from './DetalleTraslado.tsx'
 import { Texto } from './Texto.tsx'
 
 export function DetalleEvento({ evento, porId }: { evento: EventoHistorial; porId: Map<string, EventoHistorial> }) {
@@ -34,6 +35,8 @@ export function DetalleEvento({ evento, porId }: { evento: EventoHistorial; porI
       return evento.cambio ? <DetalleCambio evento={evento} cambio={evento.cambio} /> : null
     case 'correccion':
       return evento.correccion ? <DetalleCorreccion correccion={evento.correccion} porId={porId} /> : null
+    case 'traslado':
+      return <DetalleTraslado evento={evento} />
     default:
       return null
   }

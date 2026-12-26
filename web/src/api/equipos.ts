@@ -1,7 +1,7 @@
 // Rutas de consulta de equipos. El aislamiento por empresa lo pone la API: aquí no se filtra nada a mano.
 import { pedir, pedirArchivo, type Archivo } from './cliente.ts'
-import type { AvanceServicio, ConfirmarEquipo, CrearEquipo, DatosMotivo, NuevaCorreccion, NuevaVersionInterna } from './contrato.gen.ts'
-import type { Atencion, Equipo, EstadoEquipo, EventoHistorial, ListaPaginada, ParteInterna, Servicio } from './tipos.ts'
+import type { AvanceServicio, ConfirmarEquipo, CrearEquipo, DatosMotivo, NuevaCorreccion, NuevaVersionInterna, NuevoTraslado } from './contrato.gen.ts'
+import type { Atencion, Equipo, EstadoEquipo, EventoHistorial, ListaPaginada, ParteInterna, Servicio, TrasladoReservado } from './tipos.ts'
 
 export const TAMANO_LISTA = 20
 /** El máximo de la API: casi ningún equipo pasa de 100 eventos, y si pasa se piden más páginas. */
@@ -88,6 +88,19 @@ export const rechazarEquipo = (equipo: Pick<Equipo, 'id'>, motivo: string, versi
 
 export const darDeBaja = (equipo: Pick<Equipo, 'id'>, motivo: string, versionEquipo: number) =>
   pedir<Equipo>(`/api/equipos/${equipo.id}/baja`, { metodo: 'POST', cuerpo: { motivo, versionEquipo } satisfies DatosMotivo })
+
+// ---- Traslado a otra empresa (solo admin) ----
+
+/** Los traslados del equipo con su origen, su destino y su motivo. El cliente nunca pide esta ruta. */
+export const rutaTraslados = (equipoId: string) => `/api/equipos/${equipoId}/traslados`
+export const rutaComponentesCambiados = (equipoId: string) => `${rutaTraslados(equipoId)}/componentes-cambiados`
+
+export const trasladar = (equipo: Pick<Equipo, 'id'>, cuerpo: NuevoTraslado & ConVersion) =>
+  pedir<TrasladoReservado>(rutaTraslados(equipo.id), { metodo: 'POST', cuerpo })
+
+/** El historial de la empresa que tenía el equipo, como estaba el día del traslado. */
+export const descargarPdfDelTraslado = (traslado: Pick<TrasladoReservado, 'id'>): Promise<Archivo> =>
+  pedirArchivo(`/api/traslados/${traslado.id}/historial.pdf`)
 
 export const abrirServicio = (equipo: Pick<Equipo, 'id'>, loQueBuscaCliente: string) =>
   pedir<Servicio>(`/api/equipos/${equipo.id}/servicios`, { metodo: 'POST', cuerpo: { loQueBuscaCliente } })

@@ -47,7 +47,7 @@ export const equipoDePrueba: Equipo = {
   version: 7,
 }
 
-const base = { rolAutor: 'admin' as const, motivo: null, queLePasa: null, versionAnterior: null, servicio: null, cambio: null, correccion: null }
+const base = { rolAutor: 'admin' as const, motivo: null, queLePasa: null, versionAnterior: null, servicio: null, cambio: null, correccion: null, traslado: null }
 const etapaVacia = { diagnostico: null, solucionPropuesta: null, loQueSeHizo: null, motivo: null, observacion: null, corregida: false }
 
 const cronologico: EventoHistorial[] = [
