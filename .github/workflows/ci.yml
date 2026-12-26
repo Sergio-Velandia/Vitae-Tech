@@ -104,6 +104,9 @@ jobs:
       - name: Pruebas en el navegador
         run: npm run e2e
         working-directory: web
+        env:
+          # La de este trabajo, que ya se borra al terminar.
+          API_DESTINO: http://localhost:8080
 
       - name: Registro de la API si algo falla
         if: failure()

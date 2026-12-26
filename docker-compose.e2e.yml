@@ -1,0 +1,33 @@
+# La API y la base de las pruebas de punta a punta, aparte de las de desarrollo. Las levanta y las borra `npm run e2e`.
+# La base vive en memoria: cada corrida empieza con los datos ficticios del seed y no deja nada.
+name: vitae-e2e
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: vitae_e2e
+      POSTGRES_USER: vitae
+      # Sin contraseña porque no publica ningún puerto: solo la API de este archivo llega a ella.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitae -d vitae_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: src/VitaeTech.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=vitae_e2e;Username=vitae;Gss Encryption Mode=Disable
+      Jwt__Clave: ${E2E_JWT_CLAVE:?La crea web/scripts/e2e.mjs en cada corrida}
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy

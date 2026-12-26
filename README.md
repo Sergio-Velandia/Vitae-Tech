@@ -220,7 +220,7 @@ datos del técnico ya traen valores (los del técnico, ficticios). Con Docker Co
 ```bash
 dotnet test --solution VitaeTech.slnx   # levanta PostgreSQL 17 con Testcontainers: requiere Docker corriendo
 cd web && npm test && npm run lint && npm run build   # frontend: pruebas (la API se simula), lint y build
-cd web && npm run e2e                   # punta a punta y accesibilidad: requiere la API corriendo y Chrome
+cd web && npm run e2e                   # punta a punta y accesibilidad, con su propia API y base: requiere Docker y Chrome
 ```
 
 Qué requisito cubre cada prueba: [docs/trazabilidad.md](docs/trazabilidad.md).
