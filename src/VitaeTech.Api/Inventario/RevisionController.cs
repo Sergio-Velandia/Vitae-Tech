@@ -6,6 +6,7 @@ using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Inventario;
 
@@ -57,6 +58,11 @@ public sealed class RevisionController(
         if (equipo.Estado != EstadoEquipo.Pendiente)
         {
             return NoPendiente(equipo.Estado);
+        }
+
+        if (equipo.Version != datos.VersionEquipo)
+        {
+            return this.EquipoCambio();
         }
 
         if (equipo.Ficha is null && datos.Ficha is null)
@@ -137,6 +143,11 @@ public sealed class RevisionController(
             return NoPendiente(equipo.Estado);
         }
 
+        if (equipo.Version != datos.VersionEquipo)
+        {
+            return this.EquipoCambio();
+        }
+
         equipo.Estado = EstadoEquipo.Rechazado;
         db.Eventos.Add(new EventoRechazo
         {
@@ -187,6 +198,11 @@ public sealed class RevisionController(
                 statusCode: StatusCodes.Status409Conflict);
         }
 
+        if (equipo.Version != datos.VersionEquipo)
+        {
+            return this.EquipoCambio();
+        }
+
         equipo.Estado = EstadoEquipo.DeBaja;
         db.Eventos.Add(new EventoBaja
         {
@@ -208,9 +224,7 @@ public sealed class RevisionController(
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Problem(title: "El equipo cambió",
-                detail: "Alguien modificó este equipo al mismo tiempo. Vuelve a cargarlo y revisa su estado.",
-                statusCode: StatusCodes.Status409Conflict);
+            return this.EquipoCambio();
         }
 
         return Ok(await lector.PorIdAsync(id, ct));

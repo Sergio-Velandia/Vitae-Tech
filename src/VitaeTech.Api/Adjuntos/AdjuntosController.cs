@@ -11,6 +11,7 @@ using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Adjuntos;
 
@@ -163,6 +164,11 @@ public sealed class AdjuntosController(
                 statusCode: StatusCodes.Status409Conflict);
         }
 
+        if (equipo.Version != datos.VersionEquipo)
+        {
+            return this.EquipoCambio();
+        }
+
         var (archivo, rechazo) = await NormalizarAsync(datos.Archivo!, DestinoArchivo.Foto, ct);
         if (rechazo is not null)
         {
@@ -197,9 +203,7 @@ public sealed class AdjuntosController(
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Problem(title: "El equipo cambió",
-                detail: "Alguien cambió este equipo al mismo tiempo. Vuelve a cargarlo y sube la foto otra vez.",
-                statusCode: StatusCodes.Status409Conflict);
+            return this.EquipoCambio();
         }
 
         return CreatedAtAction(nameof(DescargarFoto), new { id }, await lector.EventoAsync(evento.Id, ct));

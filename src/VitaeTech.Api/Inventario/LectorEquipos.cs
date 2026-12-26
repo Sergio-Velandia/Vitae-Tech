@@ -44,7 +44,7 @@ public sealed class LectorEquipos(VitaeDbContext db)
                 e.Ficha.FechaCompra, e.Ficha.GarantiaHasta, e.Ficha.PlacaBase, e.Ficha.Grafica, e.Ficha.Fuente,
                 e.Ficha.Red, e.Ficha.Perifericos, e.Ficha.EstadoFisico, e.Ficha.SoftwarePrincipal, e.Ficha.Antivirus,
                 e.Ficha.LicenciasAlDia, e.Ficha.Ubicacion, e.Ficha.HorarioUso),
-            e.Ficha != null && e.Ficha.FotoAdjuntoId != null)
+            e.Ficha != null && e.Ficha.FotoAdjuntoId != null, e.Version)
         {
             QueLePasa = e.Eventos.OfType<EventoAlta>().Select(a => a.QueLePasa).FirstOrDefault(),
             MotivoRechazo = e.Eventos.OfType<EventoRechazo>().Select(r => r.Motivo).FirstOrDefault(),

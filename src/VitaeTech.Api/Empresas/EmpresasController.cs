@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Empresas;
 
@@ -24,7 +25,7 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<ListaPaginada<EmpresaDto>> Listar([FromQuery] Paginacion paginacion, CancellationToken ct) =>
         await db.Empresas.AsNoTracking().OrderBy(e => e.Nombre).ThenBy(e => e.Id)
-            .Select(e => new EmpresaDto(e.Id, e.Nombre, e.Tipo, e.Contacto, e.Activa))
+            .Select(e => new EmpresaDto(e.Id, e.Nombre, e.Tipo, e.Contacto, e.Activa, e.Version))
             .PaginarAsync(paginacion, ct);
 
     /// <summary>Obtiene una empresa por su id.</summary>
@@ -54,10 +55,12 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
 
     /// <summary>Actualiza una empresa (incluido activarla o desactivarla).</summary>
     /// <response code="404">No existe.</response>
+    /// <response code="409">Alguien la cambió después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<EmpresaDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Actualizar(Guid id, ActualizarEmpresa datos, CancellationToken ct)
     {
         var empresa = await db.Empresas.SingleOrDefaultAsync(e => e.Id == id, ct);
@@ -66,11 +69,24 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
             return NoEncontrada();
         }
 
+        if (empresa.Version != datos.Version)
+        {
+            return EmpresaCambio();
+        }
+
         empresa.Nombre = datos.Nombre.Trim();
         empresa.Tipo = datos.Tipo!.Value;
         empresa.Contacto = datos.Contacto.Trim();
         empresa.Activa = datos.Activa!.Value;
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return EmpresaCambio();
+        }
+
         return Ok(EmpresaDto.Desde(empresa));
     }
 
@@ -87,6 +103,8 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
             .ExecuteUpdateAsync(s => s.SetProperty(e => e.Activa, false), ct);
         return filas == 0 ? NoEncontrada() : NoContent();
     }
+
+    private ObjectResult EmpresaCambio() => this.CambioEntreTanto("La empresa cambió");
 
     private ObjectResult NoEncontrada() =>
         Problem(title: "Empresa no encontrada", detail: "No existe una empresa con ese id.", statusCode: StatusCodes.Status404NotFound);

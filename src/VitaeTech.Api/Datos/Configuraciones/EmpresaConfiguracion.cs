@@ -13,5 +13,6 @@ internal sealed class EmpresaConfiguracion : IEntityTypeConfiguration<Empresa>
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Nombre).HasMaxLength(200);
         builder.Property(e => e.Contacto).HasMaxLength(200);
+        builder.Property(e => e.Version).IsRowVersion();
     }
 }

@@ -9,6 +9,7 @@ using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Usuarios;
 
@@ -85,7 +86,7 @@ public sealed class UsuariosController(
         }
 
         var dto = new UsuarioDto(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, usuario.Activo, usuario.DatosBorradosEn, [],
-            usuario.HashContrasena.Length > 0);
+            usuario.HashContrasena.Length > 0, usuario.Version);
         return CreatedAtAction(nameof(Obtener), new { id = usuario.Id }, dto);
     }
 
@@ -149,7 +150,7 @@ public sealed class UsuariosController(
     /// <summary>Actualiza nombre, correo, estado o contraseña de un usuario.</summary>
     /// <remarks>Desactivar o cambiar la contraseña revoca todas sus sesiones abiertas.</remarks>
     /// <response code="404">No existe.</response>
-    /// <response code="409">Correo ya usado, o el admin intenta desactivarse a sí mismo.</response>
+    /// <response code="409">Correo ya usado, el admin intenta desactivarse a sí mismo, o alguien cambió la cuenta después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<UsuarioDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -168,6 +169,11 @@ public sealed class UsuariosController(
             return AutoDesactivacion();
         }
 
+        if (usuario.Version != datos.Version)
+        {
+            return UsuarioCambio();
+        }
+
         var cerrarSesiones = (usuario.Activo && datos.Activo == false) || datos.NuevaContrasena is not null;
         usuario.Nombre = datos.Nombre.Trim();
         usuario.Correo = ServicioAutenticacion.NormalizarCorreo(datos.Correo);
@@ -180,6 +186,10 @@ public sealed class UsuariosController(
         try
         {
             await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return UsuarioCambio();
         }
         catch (DbUpdateException ex) when (ex.EsViolacionUnica())
         {
@@ -225,10 +235,12 @@ public sealed class UsuariosController(
         consulta.Select(u => new UsuarioDto(
             u.Id, u.Nombre, u.Correo, u.Rol, u.Activo, u.DatosBorradosEn,
             u.Membresias.OrderBy(m => m.EmpresaId).Select(m => m.EmpresaId).ToList(),
-            u.HashContrasena != ""));
+            u.HashContrasena != "", u.Version));
 
     private ObjectResult NoEncontrado() =>
         Problem(title: "Usuario no encontrado", detail: "No existe un usuario con ese id.", statusCode: StatusCodes.Status404NotFound);
+
+    private ObjectResult UsuarioCambio() => this.CambioEntreTanto("La cuenta cambió");
 
     private ObjectResult CorreoDuplicado() =>
         Problem(title: "Correo en uso", detail: "Ya existe un usuario con ese correo. Usa otro.", statusCode: StatusCodes.Status409Conflict);

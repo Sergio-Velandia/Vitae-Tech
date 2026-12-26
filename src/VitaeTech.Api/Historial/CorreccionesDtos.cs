@@ -15,11 +15,13 @@ namespace VitaeTech.Api.Historial;
 /// <param name="Etapa">Corrige el texto de una etapa de un servicio.</param>
 /// <param name="Cambio">Corrige un cambio de componente o de software.</param>
 /// <param name="Equipo">Corrige la identificación o la ficha del equipo.</param>
+/// <param name="VersionEquipo" example="1042">La <c>version</c> del equipo que se estaba viendo. Si ya no es la vigente, 409.</param>
 public sealed record NuevaCorreccion(
     [Required(ErrorMessage = "Escribe por qué se corrige."), StringLength(LimitesHistorial.Medio, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos] string Motivo,
     CorreccionEtapa? Etapa = null,
     CorreccionCambio? Cambio = null,
-    CorreccionEquipo? Equipo = null) : IValidatableObject
+    CorreccionEquipo? Equipo = null,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? VersionEquipo = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

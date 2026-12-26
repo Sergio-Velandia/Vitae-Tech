@@ -90,12 +90,14 @@ public sealed record DatosDiagnostico(
 /// <param name="Motivo" example="Con 16 GB el programa contable deja de usar el archivo de paginación.">Por qué se hizo.</param>
 /// <param name="Observacion">Opcional.</param>
 /// <param name="Cambios">Opcional: componentes o software que cambiaron (máximo 20). Cada uno queda como evento.</param>
+/// <param name="VersionEquipo" example="1042">La <c>version</c> del equipo que se estaba viendo: sus piezas cambian la ficha. Si ya no es la vigente, 409.</param>
 public sealed record DatosTratamiento(
     DateTimeOffset? Fecha,
     [Required(ErrorMessage = "Escribe lo que se hizo."), StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que se hizo debe tener entre 5 y 4000 caracteres."), SinSecretos] string LoQueSeHizo,
     [Required(ErrorMessage = "Escribe por qué se hizo."), StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "El porqué debe tener entre 5 y 4000 caracteres."), SinSecretos] string Motivo,
     [StringLength(LimitesHistorial.Largo), SinSecretos] string? Observacion = null,
-    [MaxLength(20, ErrorMessage = "Registra como máximo 20 cambios por tratamiento.")] IReadOnlyList<DatosCambio>? Cambios = null) : IValidatableObject
+    [MaxLength(20, ErrorMessage = "Registra como máximo 20 cambios por tratamiento.")] IReadOnlyList<DatosCambio>? Cambios = null,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? VersionEquipo = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) => ValidacionFechas.NoFutura(Fecha, nameof(Fecha));
 }

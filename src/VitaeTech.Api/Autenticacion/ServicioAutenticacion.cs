@@ -39,7 +39,9 @@ public sealed class ServicioAutenticacion(
 
         if (resultado == PasswordVerificationResult.SuccessRehashNeeded)
         {
-            usuario.HashContrasena = hasher.HashPassword(usuario, contrasena);
+            // Sin comparar la versión del usuario: iniciar sesión dos veces a la vez no es un conflicto.
+            var nuevoHash = hasher.HashPassword(usuario, contrasena);
+            await db.Usuarios.Where(u => u.Id == usuario.Id).ExecuteUpdateAsync(s => s.SetProperty(u => u.HashContrasena, nuevoHash), ct);
         }
 
         var respuesta = EmitirSesion(usuario);

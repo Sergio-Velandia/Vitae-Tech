@@ -45,6 +45,8 @@ public sealed class RegistroServicios(VitaeDbContext db, IContextoUsuario contex
         DatosDiagnostico? diagnostico, DatosTratamiento? tratamiento, DatosEntrega? entrega, ModelStateDictionary errores,
         CancellationToken ct)
     {
+        // Todo lo que se registra cambia la versión del equipo: quien lo tenga abierto desde antes se entera al guardar.
+        db.Entry(equipo).Property(e => e.Estado).IsModified = true;
         var anterior = fechaAnterior;
 
         if (diagnostico is not null)

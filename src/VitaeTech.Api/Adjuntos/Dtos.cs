@@ -37,4 +37,9 @@ public sealed class NuevaFoto
     [FromForm(Name = "motivo")]
     [StringLength(LimitesHistorial.Medio, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos]
     public string? Motivo { get; init; }
+
+    /// <summary>La <c>version</c> del equipo que se estaba viendo. Si ya no es la vigente, 409.</summary>
+    /// <example>1042</example>
+    [FromForm(Name = "versionEquipo"), Required(ErrorMessage = VersionDesactualizada.Falta)]
+    public uint? VersionEquipo { get; init; }
 }

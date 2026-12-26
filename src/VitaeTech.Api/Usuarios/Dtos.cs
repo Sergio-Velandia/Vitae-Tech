@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Usuarios;
 
@@ -12,9 +13,10 @@ namespace VitaeTech.Api.Usuarios;
 /// <param name="DatosBorradosEn">Fecha de borrado de datos personales; null si no aplica.</param>
 /// <param name="EmpresaIds">Empresas a las que pertenece (solo clientes).</param>
 /// <param name="TieneContrasena" example="true">Si es false, aún no ha definido su contraseña: genera un enlace de invitación.</param>
+/// <param name="Version" example="1042">Cambia cada vez que cambia la cuenta. Se devuelve al actualizarla.</param>
 public sealed record UsuarioDto(
     Guid Id, string Nombre, string Correo, Rol Rol, bool Activo, DateTimeOffset? DatosBorradosEn, IReadOnlyList<Guid> EmpresaIds,
-    bool TieneContrasena);
+    bool TieneContrasena, uint Version);
 
 /// <summary>Datos para crear un usuario. No hay registro público: solo el admin crea cuentas.</summary>
 /// <param name="Nombre" example="Laura Gómez (ficticia)">Nombre completo.</param>
@@ -35,11 +37,13 @@ public sealed record CrearUsuario(
 /// <param name="Correo" example="laura@trebol.example">Correo de inicio de sesión (único).</param>
 /// <param name="Activo" example="true">Activo o inactivo. Al desactivar se cierran sus sesiones.</param>
 /// <param name="NuevaContrasena" example="otra-clave-larga-de-ejemplo">Opcional: nueva contraseña (mínimo 12). Cierra sus sesiones.</param>
+/// <param name="Version" example="1042">La que se estaba viendo. Si ya no es la vigente, 409.</param>
 public sealed record ActualizarUsuario(
     [Required, StringLength(200, MinimumLength = 2)] string Nombre,
     [Required, EmailAddress, MaxLength(254)] string Correo,
     [Required] bool? Activo,
-    [StringLength(200, MinimumLength = 12)] string? NuevaContrasena);
+    [StringLength(200, MinimumLength = 12)] string? NuevaContrasena,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? Version);
 
 /// <summary>Enlace de invitación recién generado. Cópialo y compártelo con el usuario: no se vuelve a mostrar.</summary>
 /// <param name="Enlace" example="https://app.vitaetech.example/invitacion#token=q8Zr4Yt0...">Enlace de un solo uso.</param>

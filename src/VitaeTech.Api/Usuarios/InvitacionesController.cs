@@ -58,8 +58,9 @@ public sealed class InvitacionesController(
             return EnlaceNoValido();
         }
 
-        usuario.HashContrasena = hasher.HashPassword(usuario, datos.Contrasena);
-        await db.SaveChangesAsync(ct);
+        // Solo la contraseña y sin comparar la versión: si el técnico edita la cuenta a la vez, el enlace no debe fallar.
+        var nuevoHash = hasher.HashPassword(usuario, datos.Contrasena);
+        await db.Usuarios.Where(u => u.Id == usuarioId).ExecuteUpdateAsync(s => s.SetProperty(u => u.HashContrasena, nuevoHash), ct);
         await auth.RevocarTodosAsync(usuario.Id, "contrasena_por_invitacion", ct);
         await transaccion.CommitAsync(ct);
         return NoContent();

@@ -88,6 +88,9 @@ public sealed class ApiFixture : IAsyncLifetime
 
     public HttpClient ClienteAnonimo() => Fabrica.CreateClient();
 
+    /// <summary>Un cliente que, como la app, envía la versión vigente de lo que edita (ver <see cref="VersionAlDia"/>).</summary>
+    public HttpClient ClienteAlDia() => Fabrica.CreateDefaultClient(new VersionAlDia(CadenaConexion));
+
     /// <summary>Un contexto directo contra la base con el alcance indicado, para probar los filtros globales.</summary>
     public VitaeDbContext ContextoCon(AlcanceDatos alcance, Guid? usuarioId = null) =>
         new(new DbContextOptionsBuilder<VitaeDbContext>().UseNpgsql(CadenaConexion).UseSnakeCaseNamingConvention().Options,

@@ -16,6 +16,9 @@ public class Usuario
     /// <summary>Fecha en que se borraron sus datos personales (Ley 1581). Si tiene valor, no puede entrar.</summary>
     public DateTimeOffset? DatosBorradosEn { get; set; }
 
+    /// <summary>Control de concurrencia (xmin de PostgreSQL), como en <see cref="Equipo"/>.</summary>
+    public uint Version { get; set; }
+
     public ICollection<Membresia> Membresias { get; } = [];
 
     public bool PuedeIniciarSesion => Activo && DatosBorradosEn is null;

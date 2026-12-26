@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Historial;
 
@@ -84,6 +85,11 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
             return ServicioAbierto();
         }
 
+        if (datos.Tratamiento is { } tratamiento && equipo.Version != tratamiento.VersionEquipo)
+        {
+            return this.EquipoCambio();
+        }
+
         var fecha = datos.Fecha ?? registro.Ahora;
         var evento = registro.Abrir(equipoId, datos.LoQueBuscaCliente, fecha);
         if (!await registro.AgregarEtapasAsync(evento.Servicio, equipo, fecha, datos.Diagnostico, datos.Tratamiento, datos.Entrega,
@@ -92,7 +98,7 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
             return ValidationProblem(ModelState);
         }
 
-        if (await GuardarAsync(ct) is { } conflicto)
+        if (await GuardarAsync(() => AperturaPerdidaAsync(equipoId, ct), ct) is { } conflicto)
         {
             return conflicto;
         }
@@ -155,13 +161,18 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
         }
 
         var equipo = await db.Equipos.Include(e => e.Ficha).SingleAsync(e => e.Id == servicio.Evento.EquipoId, ct);
+        if (datos.Tratamiento is { } tratamiento && equipo.Version != tratamiento.VersionEquipo)
+        {
+            return this.EquipoCambio();
+        }
+
         if (!await registro.AgregarEtapasAsync(servicio, equipo, ultima.Fecha, datos.Diagnostico, datos.Tratamiento, datos.Entrega,
                 ModelState, ct))
         {
             return ValidationProblem(ModelState);
         }
 
-        if (await GuardarAsync(ct) is { } conflicto)
+        if (await GuardarAsync(() => EtapaPerdidaAsync(id, siguiente, ct), ct) is { } conflicto)
         {
             return conflicto;
         }
@@ -170,12 +181,18 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
     }
 
     /// <summary>Guarda; traduce a 409 las reglas que la base revisa al confirmar (dos peticiones a la vez).</summary>
-    private async Task<IActionResult?> GuardarAsync(CancellationToken ct)
+    /// <param name="alPerder">Qué responder si otra petición cambió el equipo a la vez: el motivo exacto, si se sabe.</param>
+    /// <param name="ct">Cancelación.</param>
+    private async Task<IActionResult?> GuardarAsync(Func<Task<ObjectResult>> alPerder, CancellationToken ct)
     {
         try
         {
             await db.SaveChangesAsync(ct);
             return null;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return await alPerder();
         }
         catch (Exception ex) when (ex.EsRestriccion(NombresRestriccion.UnServicioAbierto))
         {
@@ -183,11 +200,20 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
         }
         catch (Exception ex) when (ex.EsRestriccion(NombresRestriccion.EtapaUnica))
         {
-            return Problem(title: "Etapa ya registrada",
-                detail: "Alguien registró esta etapa al mismo tiempo. Vuelve a cargar el servicio y revisa en qué etapa está.",
-                statusCode: StatusCodes.Status409Conflict);
+            return EtapaRegistrada();
         }
     }
+
+    private async Task<ObjectResult> AperturaPerdidaAsync(Guid equipoId, CancellationToken ct) =>
+        await registro.TieneServicioAbiertoAsync(equipoId, ct) ? ServicioAbierto() : this.EquipoCambio();
+
+    private async Task<ObjectResult> EtapaPerdidaAsync(Guid servicioId, Etapa etapa, CancellationToken ct) =>
+        await db.EtapasServicio.AnyAsync(e => e.ServicioId == servicioId && e.Etapa == etapa, ct) ? EtapaRegistrada() : this.EquipoCambio();
+
+    private ObjectResult EtapaRegistrada() =>
+        Problem(title: "Etapa ya registrada",
+            detail: "Alguien registró esta etapa al mismo tiempo. Vuelve a cargar el servicio y revisa en qué etapa está.",
+            statusCode: StatusCodes.Status409Conflict);
 
     private ObjectResult ServicioAbierto() =>
         Problem(title: "Servicio abierto",
