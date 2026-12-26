@@ -1,5 +1,6 @@
 // Rutas de consulta de equipos. El aislamiento por empresa lo pone la API: aquí no se filtra nada a mano.
 import { pedir, pedirArchivo, type Archivo } from './cliente.ts'
+import type { AvanceServicio, ConfirmarEquipo, CrearEquipo, NuevaCorreccion, NuevaVersionInterna } from './contrato.gen.ts'
 import type { Atencion, Equipo, EstadoEquipo, EventoHistorial, ListaPaginada, ParteInterna, Servicio } from './tipos.ts'
 
 export const TAMANO_LISTA = 20
@@ -48,28 +49,17 @@ export const rutaFicha = (equipo: Pick<Equipo, 'codigoQr'>) => `/equipos/${encod
 
 // ---- Acciones ----
 
-/** Cuerpo de POST /api/equipos. */
-export interface NuevoEquipo {
-  empresaId: string
-  tipo: string
-  marca: string
-  modelo: string
-  serial: string | null
-  codigoInterno?: string | null
-  /** La ficha y lo que busca el cliente los envía el técnico; qué le pasa al equipo, el cliente. */
-  ficha?: Record<string, unknown>
-  loQueBuscaCliente?: string
-  queLePasa?: string
-}
+// Los cuerpos usan los tipos generados de la API (contrato.gen.ts): si un campo cambia de nombre, falla el build.
 
-export const registrarEquipo = (cuerpo: NuevoEquipo) => pedir<Equipo>('/api/equipos', { metodo: 'POST', cuerpo })
+/** La ficha y lo que busca el cliente los envía el técnico; qué le pasa al equipo, el cliente. */
+export const registrarEquipo = (cuerpo: CrearEquipo) => pedir<Equipo>('/api/equipos', { metodo: 'POST', cuerpo })
 
 /** Corrección de una etapa, un cambio de componente o los datos del equipo (solo admin). */
-export const corregir = (equipo: Pick<Equipo, 'id'>, cuerpo: Record<string, unknown>) =>
+export const corregir = (equipo: Pick<Equipo, 'id'>, cuerpo: NuevaCorreccion) =>
   pedir<EventoHistorial>(`/api/equipos/${equipo.id}/correcciones`, { metodo: 'POST', cuerpo })
 
 /** Confirma un pendiente ajustando su identificación o su ficha (se envían completas, solo si cambian). */
-export const confirmarConAjustes = (equipo: Pick<Equipo, 'id'>, cuerpo: Record<string, unknown>) =>
+export const confirmarConAjustes = (equipo: Pick<Equipo, 'id'>, cuerpo: ConfirmarEquipo) =>
   pedir<Equipo>(`/api/equipos/${equipo.id}/confirmacion`, { metodo: 'POST', cuerpo })
 
 /** Un evento de la línea de vida por su id, recorriendo las páginas del historial. null si no está. */
@@ -95,7 +85,7 @@ export const abrirServicio = (equipo: Pick<Equipo, 'id'>, loQueBuscaCliente: str
   pedir<Servicio>(`/api/equipos/${equipo.id}/servicios`, { metodo: 'POST', cuerpo: { loQueBuscaCliente } })
 
 /** Registra la etapa que sigue: el cuerpo trae solo una de diagnostico, tratamiento o entrega. */
-export const registrarEtapa = (servicio: Pick<Servicio, 'id'>, cuerpo: Record<string, unknown>) =>
+export const registrarEtapa = (servicio: Pick<Servicio, 'id'>, cuerpo: AvanceServicio) =>
   pedir<Servicio>(`/api/servicios/${servicio.id}/etapas`, { metodo: 'POST', cuerpo })
 
 export const subirEvidencia = (servicioId: string, datos: FormData) =>
@@ -107,7 +97,7 @@ export const subirFoto = (equipo: Pick<Equipo, 'id'>, datos: FormData) =>
 export const rutaPartesInternas = (equipoId: string) => `/api/equipos/${equipoId}/interno?tamano=100`
 export const rutaVersionesInternas = (eventoId: string) => `/api/eventos/${eventoId}/interno`
 
-export const guardarParteInterna = (eventoId: string, cuerpo: Record<string, unknown>) =>
+export const guardarParteInterna = (eventoId: string, cuerpo: NuevaVersionInterna) =>
   pedir<ParteInterna>(rutaVersionesInternas(eventoId), { metodo: 'POST', cuerpo })
 
 export function descargarOrden(servicio: Pick<Servicio, 'id'>, copias: 'cliente' | 'todas'): Promise<Archivo> {

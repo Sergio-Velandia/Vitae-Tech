@@ -4,6 +4,7 @@ import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { registrarEtapa, rutaFicha, rutaLista, rutaServicio } from '../../api/equipos.ts'
+import type { ClaseCambio } from '../../api/contrato.gen.ts'
 import type { CampoFicha, Equipo, ListaPaginada, Servicio } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
@@ -275,11 +276,11 @@ function FormularioTratamiento({ equipo, servicio }: { equipo: Equipo; servicio:
           motivo: v.motivo.trim(),
           observacion: opcional(v.observacion),
           cambios: v.cambios.map((c) => ({
-            clase: c.clase,
+            clase: c.clase as ClaseCambio,
             componente: c.componente.trim(),
             antes: opcional(c.antes),
             despues: opcional(c.despues),
-            campoFicha: c.campoFicha || null,
+            campoFicha: (c.campoFicha as CampoFicha) || null,
             valorFicha: c.campoFicha ? c.valorFicha.trim() : null,
             // Solo una pieza se mueve entre equipos; un programa, no.
             equipoOrigenId: (c.clase === 'hardware' && c.equipoOrigenId) || null,

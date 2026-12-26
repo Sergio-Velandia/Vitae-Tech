@@ -95,6 +95,11 @@ jobs:
         run: npm ci
         working-directory: web
 
+      # web/src/api/contrato.gen.ts es una copia del swagger.json: si la API cambió y no se regeneró, falla aquí.
+      - name: La app y la API usan el mismo contrato
+        run: npm run contrato:comprobar
+        working-directory: web
+
       # Con el Chrome que ya trae el runner.
       - name: Pruebas en el navegador
         run: npm run e2e

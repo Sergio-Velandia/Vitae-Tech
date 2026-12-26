@@ -17,7 +17,7 @@ export class ErrorApi extends Error {
     this.name = 'ErrorApi'
     this.status = status
     this.titulo = problema.title ?? ''
-    this.detalle = problema.detail
+    this.detalle = problema.detail ?? undefined
     this.errores = problema.errors ?? {}
     this.reintentarEnSegundos = reintentarEnSegundos
   }

@@ -15,7 +15,9 @@
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "e2e": "playwright test",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "contrato": "node scripts/contrato-api.mjs",
+    "contrato:comprobar": "node scripts/contrato-api.mjs --comprobar"
   },
   "dependencies": {
     "lucide-react": "1.88.0",

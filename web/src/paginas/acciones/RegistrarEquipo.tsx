@@ -3,7 +3,7 @@
 // hasta que el técnico complete los datos y lo confirme.
 import { useLocation, useNavigate } from 'react-router'
 import { registrarEquipo, rutaFicha } from '../../api/equipos.ts'
-import type { Empresa, EmpresaDelUsuario, ListaPaginada } from '../../api/tipos.ts'
+import type { Empresa, EmpresaDelUsuario, ListaPaginada, TipoEquipo } from '../../api/tipos.ts'
 import { ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { AreaTexto, Seleccion } from '../../componentes/Controles.tsx'
@@ -107,7 +107,7 @@ function FormularioDelCliente({ empresas }: { empresas: readonly EmpresaDelUsuar
     const listo = await formulario.enviar(async (v) => {
       const equipo = await registrarEquipo({
         empresaId: v.empresaId,
-        tipo: v.tipo,
+        tipo: v.tipo as TipoEquipo,
         marca: v.marca.trim(),
         modelo: v.modelo.trim(),
         serial: v.serial.trim() || null,

@@ -24,14 +24,14 @@ export interface RespuestaTokens {
   tokenAcceso: string
   expiraEn: string
   refreshExpiraEn: string
-  tipoToken: 'Bearer'
+  tipoToken: string
 }
 
 /** Cuerpo de error de la API (RFC 9457). Los errores de validación traen `errors` por campo. */
 export interface DetalleProblema {
-  title?: string
-  detail?: string
-  status?: number
+  title?: string | null
+  detail?: string | null
+  status?: number | null
   errors?: Record<string, string[]>
 }
 

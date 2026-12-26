@@ -1,6 +1,7 @@
 // Identificación y ficha técnica de un equipo como valores de formulario: el alta, la corrección de los datos y el
 // ajuste al confirmar un pendiente usan los mismos campos, la misma validación y el mismo cuerpo para la API.
-import type { Equipo } from '../../api/tipos.ts'
+import type { DatosFicha, DatosIdentificacion } from '../../api/contrato.gen.ts'
+import type { Equipo, EstadoFisico, TipoAlmacenamiento, TipoEquipo } from '../../api/tipos.ts'
 import { nombreCampo, valorCampo } from '../../utilidades/formato.ts'
 import type { Errores } from '../../utilidades/useFormulario.ts'
 
@@ -177,10 +178,9 @@ export function validarDatos(v: DatosEquipo, conFicha = true): Errores {
 
 const nulo = (valor: string) => valor.trim() || null
 
-/** DatosIdentificacion de la API. */
-export function identificacionDe(v: DatosEquipo) {
+export function identificacionDe(v: DatosEquipo): DatosIdentificacion {
   return {
-    tipo: v.tipo,
+    tipo: v.tipo as TipoEquipo,
     marca: v.marca.trim(),
     modelo: v.modelo.trim(),
     serial: nulo(v.serial),
@@ -188,12 +188,11 @@ export function identificacionDe(v: DatosEquipo) {
   }
 }
 
-/** DatosFicha de la API. */
-export function fichaDe(v: DatosEquipo) {
+export function fichaDe(v: DatosEquipo): DatosFicha {
   return {
     procesador: v.procesador.trim(),
     ramGb: Number(v.ramGb),
-    almacenamientoTipo: v.almacenamientoTipo,
+    almacenamientoTipo: v.almacenamientoTipo as TipoAlmacenamiento,
     almacenamientoGb: Number(v.almacenamientoGb),
     sistemaOperativo: v.sistemaOperativo.trim(),
     versionSo: v.versionSo.trim(),
@@ -206,7 +205,7 @@ export function fichaDe(v: DatosEquipo) {
     fuente: nulo(v.fuente),
     red: nulo(v.red),
     perifericos: nulo(v.perifericos),
-    estadoFisico: v.estadoFisico || null,
+    estadoFisico: (v.estadoFisico as EstadoFisico) || null,
     softwarePrincipal: nulo(v.softwarePrincipal),
     antivirus: nulo(v.antivirus),
     licenciasAlDia: v.licenciasAlDia ? v.licenciasAlDia === 'si' : null,
@@ -223,7 +222,9 @@ export interface CampoCambiado {
 }
 
 /** Los campos que cambian entre dos objetos de la API (con los mismos nombres), escritos para quien lee. */
-export function camposCambiados(antes: Record<string, unknown>, ahora: Record<string, unknown>): CampoCambiado[] {
+export function camposCambiados(anterior: object, nuevo: object): CampoCambiado[] {
+  const antes = anterior as Record<string, unknown>
+  const ahora = nuevo as Record<string, unknown>
   return Object.keys(ahora)
     .filter((clave) => JSON.stringify(antes[clave] ?? null) !== JSON.stringify(ahora[clave] ?? null))
     .map((clave) => ({ clave, nombre: nombreCampo(clave), antes: valorCampo(clave, antes[clave]), ahora: valorCampo(clave, ahora[clave]) }))

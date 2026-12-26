@@ -48,6 +48,9 @@ public static class ConfiguracionSwagger
 
             o.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, $"{typeof(ConfiguracionSwagger).Assembly.GetName().Name}.xml"));
             o.SupportNonNullableReferenceTypes();
+            // Sin esto, un objeto anidado que puede venir vacío ("ficha") se documenta como si siempre viniera. El contrato
+            // del frontend (web/src/api/contrato.gen.ts) sale de aquí y necesita saberlo.
+            o.UseAllOfToExtendReferenceSchemas();
         });
         return services;
     }
