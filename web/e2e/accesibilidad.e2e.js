@@ -255,6 +255,18 @@ test('el pie está al final de la página, con la versión del proyecto, y la ma
   }
 })
 
+test('en el tema oscuro el pie es un gris apagado con texto claro; en el claro, el gris del banner con texto azul', async ({ page }) => {
+  await page.goto('/entrar')
+  await esperarContenido(page)
+  const pie = page.getByRole('contentinfo')
+  for (const [tema, fondo, texto] of [['oscuro', 'rgb(42, 46, 51)', 'rgb(192, 192, 192)'], ['claro', 'rgb(192, 192, 192)', 'rgb(0, 24, 168)']]) {
+    await page.evaluate((t) => (document.documentElement.dataset.tema = t), tema)
+    await expect(pie).toHaveCSS('background-color', fondo)
+    await expect(pie.getByText(/^Vitae Tech/).last()).toHaveCSS('color', texto)
+    expect(await page.evaluate(revisar)).toEqual([])
+  }
+})
+
 test('axe-core encuentra un error si lo hay', async ({ page }) => {
   await page.goto('/entrar')
   await esperarContenido(page)

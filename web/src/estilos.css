@@ -41,6 +41,7 @@
   --azul-vitae: #0018a8;
   --azul-vitae-oscuro: #8596ff;
   --bios-texto: #c0c0c0;
+  --pie-oscuro: #2a2e33;
   --bios-resaltado: #ffff55;
 
   /* Plata: la etiqueta de activo, la placa del código y la "VT" del encabezado. */
@@ -152,7 +153,7 @@
   }
 }
 
-/* Las dos barras de la aplicación, iguales en los dos temas: el encabezado azul y el pie gris, como los del banner. Cambian el
+/* Las dos barras de la aplicación, como las del banner: el encabezado azul, igual en los dos temas, y el pie gris. Cambian el
    valor de los tokens y lo de adentro se adapta solo. */
 .barra-azul {
   --panel: var(--azul-vitae);
@@ -167,6 +168,13 @@
   --panel: var(--bios-texto);
   --texto: var(--azul-vitae);
   --acento: var(--azul-vitae);
+}
+
+/* En el tema oscuro el gris del banner brilla de más. El azul no se lee sobre un gris apagado: por eso cambian los dos. */
+[data-tema="oscuro"] .barra-gris {
+  --panel: var(--pie-oscuro);
+  --texto: var(--bios-texto);
+  --acento: var(--azul-vitae-oscuro);
 }
 
 /* El código VT de un equipo en su tarjeta, como la placa que lleva pegada, y la "VT" de la marca: plateada, de esquinas
