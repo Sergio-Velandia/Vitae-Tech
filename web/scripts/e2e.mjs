@@ -22,19 +22,18 @@ const compose = (...argumentos) => correr('docker', ['compose', '-f', path.resol
 async function esperarApi() {
   for (let intento = 0; intento < 90; intento++) {
     const lista = await fetch(`${entorno.API_DESTINO}/swagger/v1/swagger.json`).then((r) => r.ok, () => false)
-    if (lista) return true
+    if (lista) return
     await new Promise((seguir) => setTimeout(seguir, 1000))
   }
-  console.error(`La API no respondió en ${entorno.API_DESTINO}.`)
-  return false
+  if (propia) compose('logs', '--tail', '40', 'api')
+  throw new Error(`La API no respondió en ${entorno.API_DESTINO}.`)
 }
 
 let salida = 1
 try {
   if (propia && compose('up', '--build', '-d', '--quiet-pull') !== 0) throw new Error('No se pudo levantar la API de las pruebas.')
-  if (await esperarApi()) {
-    salida = correr(process.execPath, [path.join(web, 'node_modules/@playwright/test/cli.js'), 'test', ...process.argv.slice(2)])
-  }
+  await esperarApi()
+  salida = correr(process.execPath, [path.join(web, 'node_modules/@playwright/test/cli.js'), 'test', ...process.argv.slice(2)])
   if (propia && salida !== 0) compose('logs', '--tail', '40', 'api')
 } finally {
   if (propia) compose('down', '--volumes')
