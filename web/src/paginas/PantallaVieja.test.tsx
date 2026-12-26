@@ -63,7 +63,7 @@ async function hastaElFinal(usuario: Persona, siguientes: RegExp[]) {
 
 const PASOS_EQUIPO = [/^Siguiente: ficha/, /^Siguiente: más datos/, /^Siguiente: revisa/]
 
-describe('corregir los datos de un equipo que cambió entre tanto', { timeout: 20_000 }, () => {
+describe('corregir los datos de un equipo que cambió entre tanto', () => {
   it('muestra qué cambió, conserva lo escrito, actualiza lo demás y no reenvía nada solo', async () => {
     const compartido = equipoCompartido(CORRECCIONES)
     const { usuario, direccion } = renderizarApp(`${FICHA}/corregir`)
@@ -178,7 +178,7 @@ describe('corregir los datos de un equipo que cambió entre tanto', { timeout: 2
   })
 })
 
-describe('corregir una etapa que alguien corrigió antes', { timeout: 15_000 }, () => {
+describe('corregir una etapa que alguien corrigió antes', () => {
   it('compara contra el texto nuevo, no contra el que se cargó', async () => {
     let servicio: Servicio = historialDePrueba.find((e) => e.id === 'e2')!.servicio!
     const compartido = equipoCompartido(CORRECCIONES, { extra: { 'GET /api/servicios/e2': () => json(servicio) } })
@@ -206,7 +206,7 @@ describe('corregir una etapa que alguien corrigió antes', { timeout: 15_000 }, 
   })
 })
 
-describe('otras acciones sobre un equipo que cambió', { timeout: 15_000 }, () => {
+describe('otras acciones sobre un equipo que cambió', () => {
   it('la foto elegida y su motivo no se pierden', async () => {
     const compartido = equipoCompartido(`/api/equipos/${ID_EQUIPO}/foto`)
     const { usuario, direccion } = renderizarApp(`${FICHA}/foto`)

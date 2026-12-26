@@ -207,7 +207,7 @@ describe('corregir los datos del equipo', () => {
         ficha: null,
       },
     })
-  }, 15_000)
+  })
 
   it('un equipo pendiente se ajusta al confirmarlo, no se corrige', async () => {
     apiDelEquipo({ usuario: usuarioAdmin, equipo: pendiente })
@@ -265,7 +265,7 @@ describe('ajustar y confirmar', () => {
       identificacion: { serial: 'SN-HALLADO-01' },
       ficha: { procesador: 'Procesador de prueba', ramGb: 8, almacenamientoTipo: 'ssd', almacenamientoGb: 256 },
     })
-  }, 15_000)
+  })
 
   it('la confirmación directa no se abre si faltan datos, y si no faltan propone lo que contó el cliente', async () => {
     apiDelEquipo({ usuario: usuarioAdmin, equipo: { ...pendiente, ficha: null } })
@@ -305,5 +305,5 @@ describe('ajustar y confirmar', () => {
       loQueBuscaCliente: 'Revisar la batería.',
       identificacion: { tipo: 'portatil', marca: 'Marca Ficticia', modelo: 'Modelo X1 Pro', serial: 'SN-PRUE-0001', codigoInterno: null },
     })
-  }, 15_000)
+  })
 })

@@ -46,6 +46,9 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/pruebas/configuracion.ts'],
       restoreMocks: true,
+      // Un tope para lo que se cuelga, no una medida de velocidad: con el computador ocupado, una prueba larga tarda mucho más.
+      // Una que se pasa del tope sigue corriendo de fondo y daña a la siguiente.
+      testTimeout: 60_000,
       unstubGlobals: true,
       // Sin esto Vitest entrega vacío el CSS, y src/diseno.test.ts necesita leer estilos.css tal cual (?raw).
       css: { include: [/estilos\.css/] },
