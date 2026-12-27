@@ -69,7 +69,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/api/contrato.gen.ts`, `contrato.ts`, `web/scripts/contrato-api.mjs` | SPA | Los tipos de la API generados desde `swagger.json` y su comparación con `tipos.ts` al compilar. La CI falla si el generado quedó viejo |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (el detalle de cada tipo de evento en `lineaDeVida/`, con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
-| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio). Las del admin no existen para el cliente |
+| `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio; `periodoAnterior.ts`: avisa si el registro es de cuando el equipo era de otra empresa). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
@@ -240,7 +240,7 @@ vieja.
 
 Tanda B, terminada en `feat/fase-5-tanda-b` (sale de la A) y sin unir: cada evento sabe de qué empresa es, y el traslado (RF-20). La
 base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (2026-12-26, con su OK y una copia fuera del repo).
-`Traslado` está ensayada en una copia y se aplica sola la próxima vez que se levante la API de esta rama.
+`Traslado`, aplicada el mismo día con otra copia. El dueño confirmó las tres reglas del traslado y pidió dos avisos en la app, ya hechos.
 
 **Siguiente:** la revisión de la tanda B por el dueño. Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
 

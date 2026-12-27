@@ -1181,8 +1181,11 @@ Construye RF-20 con las condiciones del plan. Lo que el plan no decía:
 - **Los nombres de personas** de la empresa anterior no llegan a la nueva: `registradoPor` sale de `EquipoDto`. La app no revisa lo que
   el técnico escribe a mano en el diagnóstico o en la ficha; se lo recuerda junto al campo.
 
-**Por confirmar** (elegido por ser lo más seguro):
+Confirmado por el dueño el 2026-12-26, con dos avisos en la app: en el primer paso del traslado, que los trabajos sin anotar se
+registran antes; y al corregir un registro de un periodo anterior, que el PDF para esa empresa no incluirá la corrección. En ese caso
+la app tampoco dice que el cliente la verá, porque solo la ve el técnico.
 
+- **Ninguna fecha cruza el traslado**, como quedó arriba.
 - El PDF para la empresa anterior se arma como estaba el día del traslado. Si después se corrige uno de sus registros o se le agrega
   una evidencia, ese PDF no lo muestra, porque el plan pide que no traiga nada posterior.
 - Si el equipo vuelve, su PDF junta los dos periodos de esa empresa y dice que hay registros de otra.
