@@ -42,7 +42,7 @@ export function PaginaPanel() {
           ruta={rutaLista({ estado: 'pendiente', tamano: EN_PANEL })}
           completa="/revision"
           vacia="Ningún registro de cliente espera tu revisión."
-          detalle={(equipo) => `Lo registraron el ${fecha(equipo.registradoEn)}.`}
+          detalle={(equipo) => `Lo registraron el ${fecha(equipo.enLaEmpresaDesde)}.`}
           // La ficha de un pendiente empieza por confirmarlo o rechazarlo.
           accion={(equipo) => ({ a: rutaFicha(equipo), texto: 'Revisar registro' })}
         />

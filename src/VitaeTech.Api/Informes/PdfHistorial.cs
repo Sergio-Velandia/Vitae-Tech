@@ -186,7 +186,8 @@ internal static class PdfHistorial
         maqueta.Fila("Serial", equipo.Serial, Estilos.Mono);
         maqueta.Fila("Código interno", equipo.CodigoInterno, Estilos.Mono);
         maqueta.Fila("Estado", conEstado ? TextosPdf.Nombre(equipo.Estado) : null);
-        maqueta.Fila("Registrado el", TextosPdf.Fecha(equipo.RegistradoEn));
+        // El documento es de una sola empresa: si el equipo le llegó de otra, no dice cuándo se registró, ni siquiera si lo saca el técnico.
+        maqueta.Fila(equipo.EnLaEmpresaDesde == equipo.RegistradoEn ? "Registrado el" : "En esta empresa desde", TextosPdf.Fecha(equipo.EnLaEmpresaDesde));
         maqueta.Espacio(12);
     }
 

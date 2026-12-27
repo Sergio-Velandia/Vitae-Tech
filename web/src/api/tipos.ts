@@ -87,7 +87,10 @@ export interface Equipo {
   serial: string | null
   codigoInterno: string | null
   estado: EstadoEquipo
-  registradoEn: string
+  /** null para un cliente si lo registró otra empresa, antes de un traslado. */
+  registradoEn: string | null
+  /** El último traslado o, si no hubo, el registro. */
+  enLaEmpresaDesde: string
   /** null mientras el técnico no confirme un equipo que registró un cliente. */
   ficha: FichaTecnica | null
   tieneFoto: boolean

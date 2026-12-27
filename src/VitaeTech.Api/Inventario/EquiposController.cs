@@ -300,8 +300,9 @@ public sealed class EquiposController(
             {
                 Equipo = e,
                 Abiertos = (int?)s!.Abiertos ?? 0,
-                // La última entrega o, si nunca tuvo servicio, el alta.
-                Desde = s!.Entrega ?? e.RegistradoEn,
+                // La última entrega o, si nunca tuvo servicio, desde que es de la empresa: con el alta, un equipo recién trasladado
+                // saldría aquí y le diría a su empresa que es más viejo.
+                Desde = s!.Entrega ?? e.Eventos.OfType<EventoTraslado>().Max(t => (DateTimeOffset?)t.Fecha) ?? e.RegistradoEn,
             })
             .Where(f => f.Abiertos == 0 && f.Desde < limite)
             .OrderBy(f => f.Desde).ThenBy(f => f.Equipo.CodigoQr)

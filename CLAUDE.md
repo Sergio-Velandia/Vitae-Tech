@@ -238,11 +238,13 @@ la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está a
 reporta. Tanda A, aprobada en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
 vieja.
 
-Tanda B, terminada en `feat/fase-5-tanda-b` (sale de la A) y sin unir: cada evento sabe de qué empresa es, y el traslado (RF-20). La
+Tanda B, aprobada por el dueño el 2026-12-26 en `feat/fase-5-tanda-b` (sale de la A) y sin unir: cada evento sabe de qué empresa es, y el traslado (RF-20). La
 base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (2026-12-26, con su OK y una copia fuera del repo).
 `Traslado`, aplicada el mismo día con otra copia. El dueño confirmó las tres reglas del traslado y pidió dos avisos en la app, ya hechos.
 
-**Siguiente:** la revisión de la tanda B por el dueño. Después, C (aviso, autorización y borrado de datos) y D (demo y cierre).
+De su prueba salieron tres arreglos, ya hechos en la misma rama. Le falta escanear la etiqueta del equipo trasladado con el celular.
+
+**Siguiente:** C (aviso, autorización y borrado de datos) en `feat/fase-5-tanda-c`, y D (demo y cierre).
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 

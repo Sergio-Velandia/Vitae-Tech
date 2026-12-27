@@ -33,11 +33,16 @@ public sealed class LectorEquipos(VitaeDbContext db)
     public async Task<EquipoDto?> BuscarUnoAsync(IQueryable<Equipo> consulta, CancellationToken ct) =>
         await Proyectar(consulta).SingleOrDefaultAsync(ct) is { } equipo ? (await ConUltimoServicioAsync([equipo], ct))[0] : null;
 
-    /// <summary>El equipo como lo ve la API. También lo usan los informes en PDF.</summary>
+    /// <summary>
+    /// El equipo como lo ve la API. También lo usan los informes en PDF. La fecha de registro sale solo si se ve el evento de alta: el
+    /// filtro global lo esconde a la empresa que recibió el equipo en un traslado, y con él, desde cuándo lo tenía la anterior.
+    /// </summary>
     internal static IQueryable<EquipoDto> Proyectar(IQueryable<Equipo> consulta) =>
         consulta.Select(e => new EquipoDto(
             e.Id, e.EmpresaId, e.Empresa.Nombre, e.CodigoQr, e.Tipo, e.Marca, e.Modelo,
-            e.Serial, e.CodigoInterno, e.Estado, e.RegistradoEn,
+            e.Serial, e.CodigoInterno, e.Estado,
+            e.Eventos.OfType<EventoAlta>().Any() ? e.RegistradoEn : null,
+            e.Eventos.OfType<EventoTraslado>().Max(t => (DateTimeOffset?)t.Fecha) ?? e.RegistradoEn,
             e.Ficha == null ? null : new FichaTecnicaDto(
                 e.Ficha.Procesador, e.Ficha.RamGb, e.Ficha.AlmacenamientoTipo, e.Ficha.AlmacenamientoGb,
                 e.Ficha.SistemaOperativo, e.Ficha.VersionSo, e.Ficha.UsoPrincipal, e.Ficha.AsignadoA,

@@ -1189,3 +1189,16 @@ la app tampoco dice que el cliente la verá, porque solo la ve el técnico.
 - El PDF para la empresa anterior se arma como estaba el día del traslado. Si después se corrige uno de sus registros o se le agrega
   una evidencia, ese PDF no lo muestra, porque el plan pide que no traiga nada posterior.
 - Si el equipo vuelve, su PDF junta los dos periodos de esa empresa y dice que hay registros de otra.
+
+Ajustes de la prueba del dueño, el mismo día:
+
+- **La empresa nueva no recibe la fecha en que se registró el equipo.** `registradoEn` solo llega a quien puede ver el evento de
+  alta, y `enLaEmpresaDesde` dice desde cuándo está en su empresa. Lo mismo en la lista, el panel, el PDF y el filtro "sin servicio
+  hace más de seis meses", que para ella cuenta desde la llegada.
+- **Sí le llegan** la fecha de compra y la de garantía: son del aparato, y el técnico las revisa al trasladar. También las de la lista de
+  componentes cambiados, si el técnico decide dejarla en el diagnóstico.
+- **Límite conocido:** el identificador interno del equipo es un UUID v7, que lleva dentro el instante en que se creó. No se muestra,
+  pero alguien con conocimientos técnicos podría sacarlo de la respuesta de la API. Quitarlo pide cambiar el identificador de todos
+  los equipos. Por confirmar si vale la pena antes de publicar (Fase 6).
+- **Formularios por pasos:** el foco va al título del paso al avanzar y, al volver, al control desde el que se salió. La página solo se
+  mueve si el título no se ve.

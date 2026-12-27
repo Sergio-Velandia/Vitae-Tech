@@ -47,10 +47,14 @@ public sealed class LectorTraslados(VitaeDbContext db)
 
         var hoy = await LectorEquipos.Proyectar(db.Equipos.AsNoTracking().Where(e => e.Id == fila.EquipoId)).SingleAsync(ct);
         var antes = JsonSerializer.Deserialize<DatosGuardados>(fila.DatosAnteriores, DatosEquipo.Json)!;
+        // Si esa empresa también lo había recibido, su periodo empieza ahí: el registro es de otra.
+        var llegada = await db.Eventos.Where(e => e.EquipoId == fila.EquipoId && e.Tipo == TipoEvento.Traslado && e.Fecha < fila.Fecha)
+            .MaxAsync(e => (DateTimeOffset?)e.Fecha, ct);
         // Solo el código VT y la fecha de registro son los de siempre; lo demás sale de lo guardado ese día.
         var equipo = new EquipoDto(hoy.Id, fila.EmpresaOrigenId, fila.Empresa, hoy.CodigoQr, antes.Identificacion.Tipo,
             antes.Identificacion.Marca, antes.Identificacion.Modelo, antes.Identificacion.Serial, antes.Identificacion.CodigoInterno,
-            EstadoEquipo.Activo, hoy.RegistradoEn, antes.Ficha is null ? null : antes.Ficha with { AsignadoA = string.Empty },
+            EstadoEquipo.Activo, llegada is null ? hoy.RegistradoEn : null, llegada ?? hoy.RegistradoEn!.Value,
+            antes.Ficha is null ? null : antes.Ficha with { AsignadoA = string.Empty },
             TieneFoto: false, hoy.Version);
         return (equipo, fila.Fecha);
     }

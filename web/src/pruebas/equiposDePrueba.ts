@@ -17,6 +17,7 @@ export const equipoDePrueba: Equipo = {
   codigoInterno: null,
   estado: 'activo',
   registradoEn: '2026-11-20T18:38:00+00:00',
+  enLaEmpresaDesde: '2026-11-20T18:38:00+00:00',
   ficha: {
     procesador: 'Procesador de prueba',
     ramGb: 16,

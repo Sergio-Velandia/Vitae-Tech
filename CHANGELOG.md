@@ -16,6 +16,8 @@ saca una copia de tu base antes de actualizar.
   vigente, 409 con `codigo: "version_desactualizada"`.
 - Los equipos ya no traen `registradoPor`. En un cambio de componente que movió una pieza, `equipoCodigo`, `servicioId` y
   `numeroOrden` llegan vacíos si el otro equipo hoy es de otra empresa.
+- `registradoEn` llega vacío a la empresa que recibió el equipo en un traslado: es de cuando era de otra. Para todos,
+  `enLaEmpresaDesde` dice desde cuándo está en su empresa.
 - Un equipo trasladado no admite un servicio con fecha anterior a su llegada, ni corregir una fecha para que cruce el traslado.
 
 ### Agregado
@@ -41,6 +43,9 @@ saca una copia de tu base antes de actualizar.
 - El PDF del historial trae solo lo de la empresa que hoy tiene el equipo, también si lo saca el técnico: ese documento es para
   ella. Si hay registros de otra, lo dice sin contarlos.
 - La orden de un servicio anterior a un traslado sigue a nombre de la empresa que lo llevó, con los datos de entonces.
+- En los formularios por pasos, al avanzar queda a la vista el título del paso, y al volver, el punto y el botón donde estabas.
+  Antes la página subía hasta el encabezado.
+- El último paso del traslado avisa, antes del botón, que no se puede deshacer.
 - En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
   cambia.
 - Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.
@@ -49,6 +54,8 @@ saca una copia de tu base antes de actualizar.
 
 ### Corregido
 
+- La empresa que recibía un equipo veía cuándo se registró con la anterior, en la ficha, la lista y el PDF. Ahora ve desde cuándo
+  está en la suya.
 - Un formulario abierto desde antes, o un borrador recuperado, podía devolver a su valor viejo lo que otra persona ya había
   corregido, sin avisar.
 - Guardar los datos de una empresa abierta desde antes la reactivaba si alguien la había desactivado.

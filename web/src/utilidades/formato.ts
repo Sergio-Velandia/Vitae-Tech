@@ -135,8 +135,8 @@ export const conServicioAbierto = ({ ultimoServicio }: Pick<Equipo, 'ultimoServi
   ultimoServicio !== null && ultimoServicio.etapa !== 'entrega'
 
 /** El último servicio de un equipo, en una frase. */
-export function textoUltimoServicio({ ultimoServicio, registradoEn }: Pick<Equipo, 'ultimoServicio' | 'registradoEn'>): string {
-  if (!ultimoServicio) return `Sin servicios todavía. Registrado el ${fecha(registradoEn)}.`
+export function textoUltimoServicio({ ultimoServicio, registradoEn, enLaEmpresaDesde }: Pick<Equipo, 'ultimoServicio' | 'registradoEn' | 'enLaEmpresaDesde'>): string {
+  if (!ultimoServicio) return `Sin servicios todavía. ${registradoEn === enLaEmpresaDesde ? 'Registrado' : 'En esta empresa desde'} el ${fecha(enLaEmpresaDesde)}.`
   if (ultimoServicio.etapa === 'entrega') return `Último servicio: entregado el ${fecha(ultimoServicio.fecha)}.`
   return `Servicio en curso desde el ${fecha(ultimoServicio.fecha)}, en ${NOMBRE_ETAPA[ultimoServicio.etapa]}.`
 }

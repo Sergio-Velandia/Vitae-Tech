@@ -228,7 +228,8 @@ export interface EquipoDto {
   serial: string | null
   codigoInterno: string | null
   estado: EstadoEquipo
-  registradoEn: string
+  registradoEn: string | null
+  enLaEmpresaDesde: string
   ficha: FichaTecnicaDto | null
   tieneFoto: boolean
   version: number

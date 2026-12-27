@@ -201,6 +201,9 @@ function FormularioTrasladar({ equipo, recargar, destinos, propuesta }: Props) {
               rows={10}
             />
             <Consecuencias equipo={equipo} destino={destino ?? 'La empresa nueva'} />
+            <Aviso tipo="informacion">
+              <strong>El traslado no se puede deshacer.</strong> Antes de seguir, comprueba que el equipo sí pasa a {destino ?? 'la empresa nueva'}.
+            </Aviso>
           </div>,
         ]}
       </FormularioPorPasos>

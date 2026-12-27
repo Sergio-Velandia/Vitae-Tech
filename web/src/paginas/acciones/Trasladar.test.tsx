@@ -84,6 +84,10 @@ describe('trasladar un equipo', () => {
     await llenar(usuario)
     const diagnostico = screen.getByLabelText('Cómo se entrega el equipo') as HTMLTextAreaElement
     expect(diagnostico.value.trim()).toBe(PROPUESTA)
+    const definitivo = screen.getByText('El traslado no se puede deshacer.')
+    expect(definitivo.closest('[hidden]')).toBeNull()
+    expect(definitivo.parentElement!.textContent).toContain('pasa a Veterinaria de Prueba')
+    expect(definitivo.compareDocumentPosition(screen.getByRole('button', { name: 'Trasladar equipo' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // La lista sola no dice cómo está el equipo.
     await usuario.click(screen.getByRole('button', { name: 'Trasladar equipo' }))
     expect(await screen.findByText(/Escribe también cómo se entrega el equipo/)).toBeTruthy()
@@ -174,6 +178,21 @@ describe('el traslado en la línea de vida', () => {
     expect(screen.getByText('Enciende y funciona bien.')).toBeTruthy()
     expect(screen.getByText(/cuando estuvo en otra, no se muestra/)).toBeTruthy()
     expect(simulada.peticiones.some((p) => p.ruta.includes('traslados'))).toBe(false)
+  })
+
+  it('dice desde cuándo es de su empresa, y la fecha de registro solo al técnico', async () => {
+    const llegada = '2026-12-26T15:00:00+00:00'
+    api({ ...libre, registradoEn: null, enLaEmpresaDesde: llegada }, conTraslado, usuarioCliente)
+    renderizarApp(FICHA)
+    const dato = await screen.findByText('En tu empresa desde')
+    expect(dato.nextElementSibling!.textContent).toBe('26 de diciembre de 2026')
+    expect(screen.queryByText('Registrado el')).toBeNull()
+
+    document.body.innerHTML = ''
+    api({ ...libre, enLaEmpresaDesde: llegada }, { ...conTraslado, [`GET ${TRASLADOS}`]: () => json([reservado]) })
+    renderizarApp(FICHA)
+    expect((await screen.findByText('En esta empresa desde')).nextElementSibling!.textContent).toBe('26 de diciembre de 2026')
+    expect(screen.getByText('Registrado el').nextElementSibling!.textContent).toBe('20 de noviembre de 2026')
   })
 
   it('el técnico ve además el origen, el destino, el motivo y el PDF', async () => {

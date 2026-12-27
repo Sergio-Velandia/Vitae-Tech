@@ -136,7 +136,10 @@ function Ficha({ equipo }: { equipo: Equipo }) {
                 {equipo.codigoInterno}
               </Dato>
               <Dato nombre="Empresa">{equipo.empresaNombre}</Dato>
-              <Dato nombre="Registrado el">{fecha(equipo.registradoEn)}</Dato>
+              <Dato nombre="Registrado el">{equipo.registradoEn && fecha(equipo.registradoEn)}</Dato>
+              {equipo.registradoEn !== equipo.enLaEmpresaDesde && (
+                <Dato nombre={esAdmin ? 'En esta empresa desde' : 'En tu empresa desde'}>{fecha(equipo.enLaEmpresaDesde)}</Dato>
+              )}
             </Datos>
           </Seccion>
           <Seccion titulo="Ficha técnica" enTarjeta>

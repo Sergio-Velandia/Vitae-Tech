@@ -1,7 +1,7 @@
 // Un formulario largo en pasos, igual en el celular y en el escritorio: "Paso 2 de 3", el título del paso y los
 // botones "Paso anterior" y "Siguiente: …". Todos los pasos quedan montados (ocultos), así el borrador y los errores
 // de la API los alcanzan a todos.
-import { useRef, useState, type ReactNode, type SyntheticEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react'
 import type { Pasos } from '../utilidades/usePasos.ts'
 import { Aviso } from './Aviso.tsx'
 import { Boton } from './Boton.tsx'
@@ -36,15 +36,58 @@ interface Props {
 
 export function FormularioPorPasos(props: Props) {
   const { formulario, pasos, titulos, children, textoFinal, textoOcupado, cancelar, alAvanzar, alTerminar } = props
-  const { paso, irA, titulo, total, campos } = pasos
+  const { paso, irA, total, campos } = pasos
   const ultimo = paso === total - 1
   const [detenido, setDetenido] = useState<string | null>(null)
 
   const cambioDePaso = useRef(-Infinity)
 
+  const marco = useRef<HTMLDivElement>(null)
+  const inicio = useRef<HTMLParagraphElement>(null)
+  const titulo = useRef<HTMLHeadingElement>(null)
+  /** Lo que se hace con la página cuando el paso nuevo ya está pintado. */
+  const alPintar = useRef<(() => void) | null>(null)
+  /** Dónde estaba la página, y qué tenía el foco, al dejar cada paso. */
+  const salidas = useRef(new Map<number, { altura: number; foco: HTMLElement | null }>())
+  /** El campo en el que se pulsó Enter. Con el dedo no se guarda: devolverle el foco abriría el teclado del celular. */
+  const conEnter = useRef<HTMLElement | null>(null)
+
+  // Sin dependencias: lo pendiente se deja en el mismo instante en que se cambia de paso, y se hace una sola vez.
+  useLayoutEffect(() => {
+    alPintar.current?.()
+    alPintar.current = null
+  })
+
+  function avanzar() {
+    salidas.current.set(paso, { altura: window.scrollY, foco: conEnter.current })
+    conEnter.current = null
+    // El foco va sin mover la página: el navegador centra el título y deja a la vista el encabezado de arriba.
+    alPintar.current = () => {
+      titulo.current?.focus({ preventScroll: true })
+      const { top } = inicio.current!.getBoundingClientRect()
+      if (top < 0 || titulo.current!.getBoundingClientRect().bottom > window.innerHeight) inicio.current!.scrollIntoView({ block: 'start' })
+    }
+    cambiarDePaso(paso + 1)
+  }
+
+  function volver() {
+    const salida = salidas.current.get(paso - 1)
+    // Al punto donde se dejó: la misma altura y el foco en lo que se usó para avanzar, casi siempre el botón "Siguiente".
+    alPintar.current = () => {
+      const foco = salida?.foco ?? marco.current?.querySelector<HTMLElement>('button[type="submit"]')
+      foco?.focus({ preventScroll: true })
+      if (salida && salida.altura !== window.scrollY) window.scrollTo(0, salida.altura)
+    }
+    cambiarDePaso(paso - 1)
+  }
+
   function cambiarDePaso(nuevo: number) {
     cambioDePaso.current = performance.now()
     irA(nuevo)
+  }
+
+  function recordarEnter(evento: KeyboardEvent) {
+    conEnter.current = evento.key === 'Enter' && (evento.target as Element).matches('input, select') ? (evento.target as HTMLElement) : null
   }
 
   function frenarToqueDoble(evento: SyntheticEvent) {
@@ -67,11 +110,14 @@ export function FormularioPorPasos(props: Props) {
       setDetenido(razon)
       return
     }
-    cambiarDePaso(paso + 1)
+    avanzar()
   }
 
   return (
     <div
+      ref={marco}
+      onKeyDownCapture={recordarEnter}
+      onPointerDownCapture={() => (conEnter.current = null)}
       onClickCapture={frenarToqueDoble}
       onSubmitCapture={frenarToqueDoble}
       // Quien ya escribe en el paso nuevo no está repitiendo un toque.
@@ -89,7 +135,7 @@ export function FormularioPorPasos(props: Props) {
               variante="secundario"
               onClick={() => {
                 setDetenido(null)
-                cambiarDePaso(paso - 1)
+                volver()
               }}
             >
               Paso anterior
@@ -97,7 +143,7 @@ export function FormularioPorPasos(props: Props) {
           )
         }
       >
-        <p className="text-secundario" aria-live="polite">
+        <p ref={inicio} className="scroll-mt-4 text-secundario" aria-live="polite">
           Paso {paso + 1} de {total}
         </p>
         <h2 ref={titulo} tabIndex={-1} className="text-2xl font-semibold outline-none">

@@ -127,6 +127,67 @@ public sealed class TrasladosTests(ApiFixture api)
         }
     }
 
+    /// <summary>
+    /// Desde cuándo lo tenía la anterior también es dato suyo. Todo lo de antes es de 2019: ese año no puede llegarle a la nueva.
+    /// </summary>
+    [Fact]
+    public async Task La_empresa_nueva_no_recibe_ninguna_fecha_de_antes_del_traslado()
+    {
+        var registro = new DateTimeOffset(2019, 3, 7, 15, 0, 0, TimeSpan.Zero);
+        var (anterior, nueva, tercera) = (await api.Datos.CrearEmpresaAsync(), await api.Datos.CrearEmpresaAsync(), await api.Datos.CrearEmpresaAsync());
+        var (ana, bruno) = (await api.Datos.CrearUsuarioAsync(), await api.Datos.CrearUsuarioAsync());
+        await api.Datos.AsignarAsync(ana, anterior);
+        await api.Datos.AsignarAsync(bruno, nueva);
+        // Uno con un servicio terminado y otro que nunca tuvo: sin servicios, la fecha de registro era la que se mostraba.
+        var equipo = await api.Datos.CrearEquipoAsync(anterior, ajustar: q => q.RegistradoEn = registro);
+        var sinServicios = await api.Datos.CrearEquipoAsync(anterior, ajustar: q => q.RegistradoEn = registro);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var servicio = await (await admin.PostAsJsonAsync($"/api/equipos/{equipo.Id}/servicios", new
+        {
+            loQueBuscaCliente = "Revisar el equipo (prueba)",
+            fecha = registro.AddDays(1),
+            diagnostico = new { diagnostico = "Sin novedad", solucionPropuesta = "Ninguna", fecha = registro.AddDays(1) },
+            tratamiento = new { loQueSeHizo = "Limpieza", motivo = "Tenía polvo", fecha = registro.AddDays(1) },
+            entrega = new { fecha = registro.AddDays(1) },
+        }, Http.Json)).LeerAsync<ServicioDto>();
+        var e = new Escena(anterior, nueva, ana, bruno, bruno, admin, equipo.Id, equipo.CodigoQr, sinServicios.Id, sinServicios.CodigoQr, servicio.Id, Guid.Empty, equipo.Serial!);
+        static List<string> DeAntes(IEnumerable<(string Plantilla, string Ruta, HttpStatusCode Estado, string Texto)> respuestas) =>
+            [.. respuestas.Where(r => r.Texto.Contains("2019-03", StringComparison.Ordinal) || r.Texto.Contains("marzo de 2019", StringComparison.Ordinal)).Select(r => r.Ruta)];
+        async Task<List<Guid>> SinServicioAsync(Usuario cliente) =>
+            [.. (await (await (await api.ClienteComoAsync(cliente)).GetAsync("/api/equipos?atencion=sin_servicio&tamano=100")).LeerAsync<ListaDeEquipos>()).Elementos.Select(q => q.Id)];
+        // Control: a su primera empresa sí le llegan, y el recorrido las encuentra.
+        var antes = DeAntes(await RecorrerAsync(await api.ClienteComoAsync(ana), e));
+        Assert.Contains(antes, r => r.StartsWith("/api/equipos?", StringComparison.Ordinal));
+        Assert.Contains(antes, r => r.Contains("historial.pdf", StringComparison.Ordinal));
+        Assert.Equal([equipo.Id, sinServicios.Id], (await SinServicioAsync(ana)).Order());
+
+        await TrasladarAsync(e);
+        await TrasladarAsync(e with { EquipoId = sinServicios.Id });
+
+        Assert.Empty(DeAntes(await RecorrerAsync(await api.ClienteComoAsync(bruno), e)));
+        Assert.Empty(await SinServicioAsync(bruno));
+        // Lo que dice en su lugar: desde cuándo es de su empresa.
+        var paraBruno = await (await (await api.ClienteComoAsync(bruno)).GetAsync($"/api/equipos/{sinServicios.Id}")).LeerAsync<EquipoDto>();
+        Assert.Null(paraBruno.RegistradoEn);
+        Assert.InRange(paraBruno.EnLaEmpresaDesde, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow);
+        // El técnico conserva las dos; el PDF que saca es para la empresa y no trae la primera.
+        var paraElTecnico = await (await admin.GetAsync($"/api/equipos/{equipo.Id}")).LeerAsync<EquipoDto>();
+        Assert.Equal(registro, paraElTecnico.RegistradoEn);
+        var pdf = await PdfAsync(admin, $"/api/equipos/{equipo.Id}/historial.pdf");
+        Assert.Contains("En esta empresa desde", pdf);
+        Assert.DoesNotContain("2019", pdf);
+
+        // Si sigue a una tercera, el PDF para la segunda tampoco la trae; el de la primera sí, porque es suya.
+        var segundo = await TrasladarAsync(e, Cuerpo(tercera.Id));
+        var deLaSegunda = await PdfAsync(admin, $"/api/traslados/{segundo.Id}/historial.pdf");
+        Assert.Contains("En esta empresa desde", deLaSegunda);
+        Assert.DoesNotContain("2019", deLaSegunda);
+        var primero = (await (await admin.GetAsync($"/api/equipos/{equipo.Id}/traslados")).LeerAsync<List<TrasladoReservadoDto>>())[^1];
+        var deLaPrimera = await PdfAsync(admin, $"/api/traslados/{primero.Id}/historial.pdf");
+        Assert.Contains("Registrado el", deLaPrimera);
+        Assert.Contains("7 de marzo de 2019", deLaPrimera);
+    }
+
     [Fact]
     public async Task La_empresa_anterior_pierde_el_acceso_por_todas_las_rutas()
     {

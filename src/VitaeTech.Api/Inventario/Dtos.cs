@@ -16,13 +16,14 @@ namespace VitaeTech.Api.Inventario;
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante, si tiene uno visible.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, si no tiene serial visible.</param>
 /// <param name="Estado" example="activo">"pendiente", "activo", "de_baja" o "rechazado".</param>
-/// <param name="RegistradoEn">Fecha de registro (UTC).</param>
+/// <param name="RegistradoEn">Fecha de registro (UTC). Vacía para un cliente si lo registró otra empresa, antes de un traslado.</param>
+/// <param name="EnLaEmpresaDesde">Desde cuándo es de su empresa actual (UTC): el último traslado o, si no hubo, el registro.</param>
 /// <param name="Ficha">Ficha técnica. Vacía mientras el técnico no confirme un equipo que registró un cliente.</param>
 /// <param name="TieneFoto">Si la ficha tiene foto: se descarga en <c>GET /api/equipos/{id}/foto</c>.</param>
 /// <param name="Version" example="1042">Cambia cada vez que cambia el equipo. Se devuelve como <c>versionEquipo</c> al editarlo.</param>
 public sealed record EquipoDto(
     Guid Id, Guid EmpresaId, string EmpresaNombre, string CodigoQr, TipoEquipo Tipo, string Marca, string Modelo,
-    string? Serial, string? CodigoInterno, EstadoEquipo Estado, DateTimeOffset RegistradoEn,
+    string? Serial, string? CodigoInterno, EstadoEquipo Estado, DateTimeOffset? RegistradoEn, DateTimeOffset EnLaEmpresaDesde,
     FichaTecnicaDto? Ficha, bool TieneFoto, uint Version)
 {
     /// <summary>El servicio en curso o, si no hay, el último entregado (RF-15). Vacío si nunca tuvo uno.</summary>
@@ -48,7 +49,7 @@ public enum Atencion
     /// <summary>Con un servicio sin entregar.</summary>
     EnCurso,
 
-    /// <summary>Activos, sin servicio abierto y con más de seis meses desde la última entrega (o desde el alta).</summary>
+    /// <summary>Activos, sin servicio abierto y con más de seis meses desde la última entrega (o desde que el equipo es de la empresa).</summary>
     SinServicio,
 }
 
