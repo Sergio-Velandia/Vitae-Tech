@@ -432,7 +432,7 @@ function FotoEquipo({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
       {equipo.tieneFoto ? (
         <ImagenProtegida
           archivo={archivo}
-          alt={`Foto del equipo ${equipo.marca} ${equipo.modelo}.`}
+          alt={equipo.fotoBorrada ? 'La foto se borró porque tenía datos personales.' : `Foto del equipo ${equipo.marca} ${equipo.modelo}.`}
           cargando="Cargando la foto…"
           fallo="No se pudo cargar la foto. Recarga la página para intentarlo de nuevo."
           className="w-full max-w-80 rounded-md"

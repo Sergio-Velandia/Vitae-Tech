@@ -11,7 +11,7 @@ const PAGINAS = {
   tecnico: [
     '/panel', '/equipos', '/equipos?buscar=no-existe', '/revision', '/equipos/nuevo', FICHA, `${FICHA}/corregir`, `${FICHA}/servicio/etapa`,
     `${FICHA}/foto`, `${FICHA}/baja`, '/equipos/VT-TREB0002/trasladar', '/equipos/VT-TREB0003', '/equipos/VT-TREB0003/confirmar/ajustar', '/equipos/VT-TREB0003/rechazar',
-    '/administracion/empresas', '/administracion/empresas/nueva', '/administracion/usuarios', '/administracion/usuarios/nuevo',
+    '/administracion/empresas', '/administracion/empresas/nueva', '/administracion/usuarios', '/administracion/usuarios/nuevo', '/administracion/borrados', '/administracion/borrados/nueva',
   ],
   laura: ['/equipos', '/equipos/nuevo', FICHA, '/equipos/VT-TREB0003', '/equipos/VT-NOEXISTE', '/administracion'],
   // Un registro rechazado, con su aviso.
@@ -34,6 +34,9 @@ async function recorrerConTeclado(p) {
       const el = document.activeElement
       if (!el || el === document.body) return null
       window.visitadosConTab ??= new WeakSet()
+      // Un campo de fecha tiene varias paradas por dentro: día, mes, año y calendario.
+      if (window.ultimoConTab === el && el.type === 'date') return 'sigue'
+      window.ultimoConTab = el
       if (window.visitadosConTab.has(el)) return null
       window.visitadosConTab.add(el)
       const e = getComputedStyle(el)
@@ -45,6 +48,7 @@ async function recorrerConTeclado(p) {
       }
     })
     if (!actual) break
+    if (actual === 'sigue') continue
     vistos.push(actual.que)
     if (!actual.seVe) problemas.push(`foco que no se ve: ${actual.que}`)
     if (!actual.enPantalla) problemas.push(`foco fuera de la pantalla: ${actual.que}`)

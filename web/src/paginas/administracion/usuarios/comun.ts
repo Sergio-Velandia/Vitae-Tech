@@ -9,6 +9,7 @@ export const rutaDe = (usuario: Pick<UsuarioAdministrado, 'id'>) => `${LISTA}/${
 
 /** El estado de una cuenta, en palabras. */
 export function estadoDeCuenta(usuario: UsuarioAdministrado): string {
+  if (usuario.datosBorradosEn) return 'Datos borrados: no puede volver a entrar'
   if (!usuario.activo) return 'Inactiva: no puede iniciar sesión'
   if (!usuario.tieneContrasena) return 'Sin contraseña: falta el enlace de invitación'
   return 'Activa'

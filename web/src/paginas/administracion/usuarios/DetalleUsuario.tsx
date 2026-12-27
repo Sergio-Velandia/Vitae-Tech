@@ -11,6 +11,7 @@ import { Boton, EnlaceBoton } from '../../../componentes/Boton.tsx'
 import { Campo } from '../../../componentes/Campo.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
 import { useUsuario } from '../../../sesion/contexto.ts'
+import { fecha } from '../../../utilidades/formato.ts'
 import { useFormulario } from '../../../utilidades/useFormulario.ts'
 import type { Visto } from '../../../utilidades/vigencia.ts'
 import { EncabezadoDetalle, Seccion } from '../comun.tsx'
@@ -24,7 +25,22 @@ export function PaginaUsuario() {
   const consulta = useUsuariosYEmpresas<UsuarioAdministrado>(rutaUsuario(usuarioId))
   if (consulta.estado === 'cargando') return <CargaEnPagina texto="Cargando el usuario" />
   if (consulta.estado === 'error') return <ErrorEnPagina error={consulta.error} alReintentar={consulta.reintentar} nivel={1} />
+  if (consulta.datos.datosBorradosEn) return <CuentaBorrada usuario={consulta.datos} borradaEn={consulta.datos.datosBorradosEn} />
   return <DetalleUsuario key={consulta.datos.id} inicial={consulta.datos} empresas={consulta.empresas} />
+}
+
+/** No se edita, no se invita y no recibe empresas: solo queda la prueba de que autorizó. */
+function CuentaBorrada({ usuario, borradaEn }: { usuario: UsuarioAdministrado; borradaEn: string }) {
+  return (
+    <>
+      <EncabezadoDetalle volver={LISTA} textoVolver="Usuarios" titulo={usuario.nombre}>
+        Sus datos se borraron el {fecha(borradaEn)}. Esta cuenta no se puede editar, invitar ni reactivar. Lo que registró sigue en el historial.
+      </EncabezadoDetalle>
+      <Seccion titulo="Autorización de datos">
+        <AutorizacionDeDatos autorizaciones={usuario.autorizaciones} borrada />
+      </Seccion>
+    </>
+  )
 }
 
 function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; empresas: Empresa[] }) {
@@ -98,6 +114,14 @@ function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; e
           ) : (
             <Reactivar usuario={usuario} alReactivar={(nuevo) => alGuardar(nuevo, null)} recargar={recargar} />
           )}
+        </Seccion>
+      )}
+      {esCliente && (
+        <Seccion titulo="Borrar sus datos">
+          <p className="text-secundario">Si esta persona te lo pidió. Primero se registra la solicitud; todavía no se borra nada.</p>
+          <EnlaceBoton variante="secundario" a={`/administracion/borrados/nueva?cuenta=${usuario.id}`} className="mt-3">
+            Registrar su solicitud
+          </EnlaceBoton>
         </Seccion>
       )}
     </>

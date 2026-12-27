@@ -21,6 +21,9 @@ import {
 } from './paginas/acciones/Correcciones.tsx'
 import { PaginaParteInterna } from './paginas/acciones/ParteInterna.tsx'
 import { SoloAdministrador } from './paginas/administracion/comun.tsx'
+import { PaginaBorrado } from './paginas/administracion/borrados/DetalleBorrado.tsx'
+import { PaginaBorrados } from './paginas/administracion/borrados/ListaDeBorrados.tsx'
+import { PaginaNuevoBorrado } from './paginas/administracion/borrados/NuevoBorrado.tsx'
 import { PaginaDesactivarEmpresa, PaginaEmpresa, PaginaEmpresas, PaginaNuevaEmpresa } from './paginas/administracion/Empresas.tsx'
 import { PaginaDesactivarUsuario } from './paginas/administracion/usuarios/DesactivarUsuario.tsx'
 import { PaginaUsuario } from './paginas/administracion/usuarios/DetalleUsuario.tsx'
@@ -94,6 +97,9 @@ export const rutas: RouteObject[] = [
                   { path: 'usuarios/nuevo', element: <PaginaNuevoUsuario /> },
                   { path: 'usuarios/:usuarioId', element: <PaginaUsuario /> },
                   { path: 'usuarios/:usuarioId/desactivar', element: <PaginaDesactivarUsuario /> },
+                  { path: 'borrados', element: <PaginaBorrados /> },
+                  { path: 'borrados/nueva', element: <PaginaNuevoBorrado /> },
+                  { path: 'borrados/:solicitudId', element: <PaginaBorrado /> },
                 ],
               },
             ],

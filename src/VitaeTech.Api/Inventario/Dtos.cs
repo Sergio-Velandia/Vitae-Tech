@@ -34,6 +34,9 @@ public sealed record EquipoDto(
 
     /// <summary>Por qué se rechazó el registro. Vacío si no se rechazó.</summary>
     public string? MotivoRechazo { get; init; }
+
+    /// <summary>Si la foto se borró porque tenía datos personales. Solo al pedir un equipo; en las listas es siempre false.</summary>
+    public bool FotoBorrada { get; init; }
 }
 
 /// <summary>El servicio más reciente de un equipo (RF-15).</summary>

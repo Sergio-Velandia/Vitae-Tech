@@ -9,11 +9,17 @@ const COMO: Record<Autorizacion['medio'], string> = {
 }
 
 /** La prueba de que autorizó, por si la pide la persona o la SIC. No se puede cambiar ni borrar. */
-export function AutorizacionDeDatos({ autorizaciones }: { autorizaciones: Autorizacion[] }) {
+export function AutorizacionDeDatos({ autorizaciones, borrada = false }: { autorizaciones: Autorizacion[]; borrada?: boolean }) {
   const propia = autorizaciones.some((a) => a.medio !== 'declarada_por_tecnico')
   return (
     <>
-      {!propia && <p>Todavía no ha autorizado el uso de sus datos. La aplicación se lo pide al entrar, y hasta entonces no ve ningún equipo.</p>}
+      {!propia && (
+        <p>
+          {borrada
+            ? 'Nunca llegó a autorizar el uso de sus datos en la aplicación.'
+            : 'Todavía no ha autorizado el uso de sus datos. La aplicación se lo pide al entrar, y hasta entonces no ve ningún equipo.'}
+        </p>
+      )}
       {autorizaciones.length > 0 && (
         <ul className={`grid gap-3 ${propia ? '' : 'mt-3'}`}>
           {autorizaciones.map((a) => (

@@ -278,6 +278,28 @@ public class SupresionesTests(ApiFixture api)
         Assert.Equal(ServicioSupresiones.ArchivoBorrado, await imagen.Content.ReadAsByteArrayAsync(Ct));
     }
 
+    /// <summary>La ficha dice que la foto se borró: quien usa un lector de pantalla no lee lo que hay en la imagen.</summary>
+    [Fact]
+    public async Task La_ficha_dice_que_la_foto_se_borro()
+    {
+        var e = await PrepararAsync();
+        await using (var db = api.Datos.NuevoContexto())
+        {
+            await db.Set<FichaTecnica>().Where(f => f.EquipoId == e.Equipo.Id).ExecuteUpdateAsync(s => s.SetProperty(f => f.FotoAdjuntoId, e.AdjuntoId), Ct);
+        }
+
+        async Task<(bool, bool)> FotoAsync()
+        {
+            var equipo = await (await e.Admin.GetAsync($"/api/equipos/{e.Equipo.Id}", Ct)).LeerAsync<EquipoDto>();
+            return (equipo.TieneFoto, equipo.FotoBorrada);
+        }
+
+        Assert.Equal((true, false), await FotoAsync());
+        var solicitud = await SolicitarAsync(e.Admin);
+        await e.Admin.PostAsJsonAsync($"/api/supresiones/{solicitud}/archivos/{e.AdjuntoId}/borrar", new { confirmo = true }, Ct);
+        Assert.Equal((true, true), await FotoAsync());
+    }
+
     /// <summary>Aun con acceso directo a la base, lo único que se puede cambiar es el fragmento, y solo con una solicitud abierta.</summary>
     [Fact]
     public async Task La_base_solo_acepta_el_tachado_con_una_solicitud_abierta()

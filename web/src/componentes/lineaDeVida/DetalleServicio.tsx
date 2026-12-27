@@ -105,6 +105,7 @@ function ElementoEvidencia({ evidencia }: { evidencia: Evidencia }) {
         {NOMBRE_EVIDENCIA[evidencia.tipo]}, {tamanoArchivo(evidencia.tamano)}. Subida el{' '}
         <time dateTime={evidencia.fecha}>{fechaHora(evidencia.fecha)}</time>.
       </p>
+      {evidencia.borrada && <p className="mt-2">Este archivo se borró porque tenía datos personales. En su lugar hay una imagen que lo dice.</p>}
       <div className="mt-3 flex flex-wrap gap-3">
         {esImagen(evidencia) && (
           <Boton variante="secundario" aria-expanded={viendo} onClick={() => setViendo((valor) => !valor)}>
@@ -127,7 +128,7 @@ function VistaEvidencia({ evidencia, descripcion }: { evidencia: Evidencia; desc
     <div className="mt-3">
       <ImagenProtegida
         archivo={archivo}
-        alt={descripcion}
+        alt={evidencia.borrada ? 'Archivo borrado: tenía datos personales.' : descripcion}
         cargando="Cargando la imagen…"
         fallo="No se pudo cargar la imagen. Vuelve a intentarlo."
         className="max-h-80 w-auto max-w-full rounded-md"

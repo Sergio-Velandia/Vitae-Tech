@@ -54,11 +54,11 @@ function ListaUsuarios({ lista, empresas }: { lista: ListaPaginada<UsuarioAdmini
           <li key={usuario.id}>
             <Link to={rutaDe(usuario)} className={`flex h-full flex-col gap-1 p-4 hover:border-texto ${TARJETA}`}>
               <span className="text-lg font-semibold">{usuario.nombre}</span>
-              <span className="text-sm break-all text-secundario">{usuario.correo}</span>
+              {!usuario.datosBorradosEn && <span className="text-sm break-all text-secundario">{usuario.correo}</span>}
               <span className="text-sm text-secundario">
                 {rolDe(usuario)}. {estadoDeCuenta(usuario)}.
               </span>
-              {usuario.rol === 'cliente' && (
+              {usuario.rol === 'cliente' && !usuario.datosBorradosEn && (
                 <span className="text-sm text-secundario">
                   {usuario.empresaIds.length === 0
                     ? 'Sin empresa asignada.'

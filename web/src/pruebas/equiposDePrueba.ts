@@ -42,6 +42,7 @@ export const equipoDePrueba: Equipo = {
     horarioUso: null,
   },
   tieneFoto: true,
+  fotoBorrada: false,
   queLePasa: null,
   motivoRechazo: null,
   ultimoServicio: { id: 'e5', numeroOrden: 2, etapa: 'diagnostico', fecha: '2026-12-18T18:38:00+00:00' },
@@ -72,8 +73,8 @@ const cronologico: EventoHistorial[] = [
         { ...etapaVacia, etapa: 'entrega', fecha: '2026-12-02T18:38:00+00:00', observacion: 'Se entrega funcionando.' },
       ],
       evidencias: [
-        { id: ID_EVIDENCIA_IMAGEN, tipo: 'foto', descripcion: 'Módulo instalado', tipoContenido: 'image/jpeg', tamano: 204_800, fecha: '2026-12-01T19:00:00+00:00' },
-        { id: ID_EVIDENCIA_PDF, tipo: 'resultado_herramienta', descripcion: 'Prueba de memoria', tipoContenido: 'application/pdf', tamano: 3_145_728, fecha: '2026-12-01T19:05:00+00:00' },
+        { id: ID_EVIDENCIA_IMAGEN, tipo: 'foto', descripcion: 'Módulo instalado', tipoContenido: 'image/jpeg', tamano: 204_800, fecha: '2026-12-01T19:00:00+00:00', borrada: false },
+        { id: ID_EVIDENCIA_PDF, tipo: 'resultado_herramienta', descripcion: 'Prueba de memoria', tipoContenido: 'application/pdf', tamano: 3_145_728, fecha: '2026-12-01T19:05:00+00:00', borrada: false },
       ],
     },
   },

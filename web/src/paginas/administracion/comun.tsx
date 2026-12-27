@@ -25,7 +25,7 @@ function Pestana({ a, children }: { a: string; children: string }) {
   )
 }
 
-/** Encabezado de una lista de administración: título, explicación y las pestañas Empresas y Usuarios. */
+/** Encabezado de una lista de administración: título, explicación y las pestañas. */
 export function EncabezadoAdministracion({ titulo, accion, children }: { titulo: string; accion?: ReactNode; children: ReactNode }) {
   useTitulo(titulo)
   return (
@@ -33,6 +33,7 @@ export function EncabezadoAdministracion({ titulo, accion, children }: { titulo:
       <nav aria-label="Administración" className="flex gap-6 border-b border-borde/40">
         <Pestana a="/administracion/empresas">Empresas</Pestana>
         <Pestana a="/administracion/usuarios">Usuarios</Pestana>
+        <Pestana a="/administracion/borrados">Borrado de datos</Pestana>
       </nav>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <TituloPagina>{titulo}</TituloPagina>

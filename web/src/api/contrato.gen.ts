@@ -23,6 +23,18 @@ export interface ActualizarUsuario {
   version?: number | null
 }
 
+export interface ArchivoDeEquipoDto {
+  id: string
+  tipoContenido: string
+  tamano: number
+  creadoEn: string
+  empresa: string
+  numeroOrden: number | null
+  descripcion: string | null
+  esFotoActual: boolean
+  borrado: boolean
+}
+
 export interface AutorizacionDto {
   versionAviso: number
   fecha: string
@@ -38,6 +50,19 @@ export interface AvanceServicio {
   diagnostico?: DatosDiagnostico | null
   tratamiento?: DatosTratamiento | null
   entrega?: DatosEntrega | null
+}
+
+export interface BorrarCuenta {
+  usuarioId?: string
+  confirmo?: boolean
+}
+
+export interface BuscarDatos {
+  fragmento?: string
+}
+
+export interface CambiarMotivo {
+  motivo?: string
 }
 
 export interface CambioDto {
@@ -61,10 +86,28 @@ export type CampoFicha = 'procesador' | 'ram_gb' | 'almacenamiento_tipo' | 'alma
 
 export type ClaseCambio = 'hardware' | 'software'
 
+export interface CoincidenciaDto {
+  tabla: string
+  registroId: string
+  campo: string
+  lugar: string
+  antes: string
+  despues: string
+  equipoCodigo: string | null
+  equipo: string | null
+  tipoEvento: string | null
+  fecha: string | null
+  empresa: string | null
+}
+
 export interface ComponenteCambiadoDto {
   clase: ClaseCambio
   campoFicha: CampoFicha | null
   fecha: string
+}
+
+export interface ConfirmarBorrado {
+  confirmo?: boolean
 }
 
 export interface ConfirmarEquipo {
@@ -72,6 +115,13 @@ export interface ConfirmarEquipo {
   identificacion?: DatosIdentificacion | null
   ficha?: DatosFicha | null
   versionEquipo?: number | null
+}
+
+export interface ConstanciaDto {
+  fecha: string
+  autorNombre: string
+  lugar: string
+  registroId: string
 }
 
 export interface ConsultarInvitacion {
@@ -136,6 +186,12 @@ export interface CrearUsuario {
   contrasena?: string | null
   rol?: Rol
   personaAutorizo?: boolean
+}
+
+export interface CuentaCoincidenteDto {
+  id: string
+  nombre: string
+  correo: string
 }
 
 export interface DatoPersonalCorregidoDto {
@@ -254,6 +310,7 @@ export interface EquipoDto {
   ultimoServicio: UltimoServicioDto | null
   queLePasa: string | null
   motivoRechazo: string | null
+  fotoBorrada: boolean
 }
 
 export interface EquipoDtoListaPaginada {
@@ -314,6 +371,7 @@ export interface EvidenciaDto {
   fecha: string
   autorId: string
   autorNombre: string
+  borrada: boolean
 }
 
 export interface FichaTecnicaDto {
@@ -357,6 +415,12 @@ export interface NuevaCorreccion {
   cambio?: CorreccionCambio | null
   equipo?: CorreccionEquipo | null
   versionEquipo?: number | null
+}
+
+export interface NuevaSupresion {
+  solicitadaEn?: string | null
+  motivo?: string
+  usuarioId?: string | null
 }
 
 export interface NuevaVersionInterna {
@@ -427,6 +491,12 @@ export interface ProblemDetails {
   instance: string | null
 }
 
+export interface RegistroElegido {
+  tabla?: string
+  registroId?: string
+  campo?: string
+}
+
 export interface RespuestaMe {
   id: string
   nombre: string
@@ -441,6 +511,12 @@ export interface RespuestaTokens {
   expiraEn: string
   refreshExpiraEn: string
   tipoToken: string
+}
+
+export interface ResultadoBusqueda {
+  coincidencias: CoincidenciaDto[]
+  hayMas: boolean
+  cuentas: CuentaCoincidenteDto[]
 }
 
 export type Rol = 'admin' | 'cliente'
@@ -463,6 +539,37 @@ export interface ServicioDto {
 export interface SolicitudLogin {
   correo?: string
   contrasena?: string
+}
+
+export interface SupresionDetalleDto {
+  solicitud: SupresionDto
+  constancia: ConstanciaDto[]
+}
+
+export interface SupresionDto {
+  id: string
+  usuarioId: string | null
+  usuarioNombre: string | null
+  cuentaBorrada: boolean
+  solicitadaEn: string
+  limite: string
+  motivo: string
+  registradaEn: string
+  atendidaEn: string | null
+  borrados: number
+}
+
+export interface SupresionDtoListaPaginada {
+  elementos: SupresionDto[]
+  pagina: number
+  tamano: number
+  total: number
+}
+
+export interface TacharDatos {
+  fragmento?: string
+  registros?: RegistroElegido[]
+  confirmo?: boolean
 }
 
 export type TipoAlmacenamiento = 'hdd' | 'ssd' | 'nvme' | 'emmc' | 'otro'
@@ -527,10 +634,14 @@ export interface ValidationProblemDetails {
 
 /** Todo lo que responde la API. contrato.ts debe decir con qué tipo de la app se compara cada uno. */
 export interface Respuestas {
+  ArchivoDeEquipoDto: ArchivoDeEquipoDto
   AutorizacionDto: AutorizacionDto
   CambioDto: CambioDto
+  CoincidenciaDto: CoincidenciaDto
   ComponenteCambiadoDto: ComponenteCambiadoDto
+  ConstanciaDto: ConstanciaDto
   CorreccionDto: CorreccionDto
+  CuentaCoincidenteDto: CuentaCoincidenteDto
   DatoPersonalCorregidoDto: DatoPersonalCorregidoDto
   EmpresaDelUsuario: EmpresaDelUsuario
   EmpresaDto: EmpresaDto
@@ -550,7 +661,11 @@ export interface Respuestas {
   ProblemDetails: ProblemDetails
   RespuestaMe: RespuestaMe
   RespuestaTokens: RespuestaTokens
+  ResultadoBusqueda: ResultadoBusqueda
   ServicioDto: ServicioDto
+  SupresionDetalleDto: SupresionDetalleDto
+  SupresionDto: SupresionDto
+  SupresionDtoListaPaginada: SupresionDtoListaPaginada
   TrasladoDto: TrasladoDto
   TrasladoReservadoDto: TrasladoReservadoDto
   UltimoServicioDto: UltimoServicioDto

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Inventario;
 
@@ -31,7 +32,15 @@ public sealed class LectorEquipos(VitaeDbContext db)
     }
 
     public async Task<EquipoDto?> BuscarUnoAsync(IQueryable<Equipo> consulta, CancellationToken ct) =>
-        await Proyectar(consulta).SingleOrDefaultAsync(ct) is { } equipo ? (await ConUltimoServicioAsync([equipo], ct))[0] : null;
+        await Proyectar(consulta).SingleOrDefaultAsync(ct) is { } equipo
+            ? (await ConUltimoServicioAsync([equipo with { FotoBorrada = equipo.TieneFoto && await FotoBorradaAsync(equipo.Id, ct) }], ct))[0]
+            : null;
+
+    private Task<bool> FotoBorradaAsync(Guid equipoId, CancellationToken ct)
+    {
+        var huella = ServicioSupresiones.HuellaArchivoBorrado;
+        return db.Adjuntos.AnyAsync(a => a.Sha256 == huella && db.Equipos.Any(e => e.Id == equipoId && e.Ficha!.FotoAdjuntoId == a.Id), ct);
+    }
 
     /// <summary>
     /// El equipo como lo ve la API. También lo usan los informes en PDF. La fecha de registro sale solo si se ve el evento de alta: el

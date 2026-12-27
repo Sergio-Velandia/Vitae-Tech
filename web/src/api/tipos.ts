@@ -96,6 +96,8 @@ export interface Equipo {
   /** null mientras el técnico no confirme un equipo que registró un cliente. */
   ficha: FichaTecnica | null
   tieneFoto: boolean
+  /** La foto se borró porque tenía datos personales. Solo se sabe al pedir un equipo, no en la lista. */
+  fotoBorrada: boolean
   /** Lo que contó el cliente al registrarlo; null si lo registró el técnico. */
   queLePasa: string | null
   motivoRechazo: string | null
@@ -138,6 +140,8 @@ export interface Evidencia {
   tipoContenido: string
   tamano: number
   fecha: string
+  /** Se borró porque tenía datos personales: el archivo es una imagen que lo dice. */
+  borrada: boolean
 }
 
 export interface Servicio {
@@ -298,4 +302,70 @@ export interface InvitacionConsultada {
 export interface Invitacion {
   enlace: string
   expiraEn: string
+}
+
+/** GET /api/supresiones: una solicitud de borrado de datos personales. */
+export interface SolicitudDeBorrado {
+  id: string
+  usuarioId: string | null
+  usuarioNombre: string | null
+  cuentaBorrada: boolean
+  /** Días sin hora: "2026-12-28". */
+  solicitadaEn: string
+  limite: string
+  motivo: string
+  atendidaEn: string | null
+  borrados: number
+}
+
+/** Qué se borró: dónde, cuándo y quién, nunca qué. */
+export interface Constancia {
+  fecha: string
+  autorNombre: string
+  lugar: string
+  registroId: string
+}
+
+export interface SolicitudConConstancia {
+  solicitud: SolicitudDeBorrado
+  constancia: Constancia[]
+}
+
+/** Un texto que contiene el dato buscado, y cómo quedaría. */
+export interface Coincidencia {
+  tabla: string
+  registroId: string
+  campo: string
+  lugar: string
+  antes: string
+  despues: string
+  equipoCodigo: string | null
+  equipo: string | null
+  tipoEvento: string | null
+  fecha: string | null
+  empresa: string | null
+}
+
+export interface CuentaCoincidente {
+  id: string
+  nombre: string
+  correo: string
+}
+
+export interface ResultadoBusqueda {
+  coincidencias: Coincidencia[]
+  hayMas: boolean
+  cuentas: CuentaCoincidente[]
+}
+
+export interface ArchivoDeEquipo {
+  id: string
+  tipoContenido: string
+  tamano: number
+  creadoEn: string
+  empresa: string
+  numeroOrden: number | null
+  descripcion: string | null
+  esFotoActual: boolean
+  borrado: boolean
 }

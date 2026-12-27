@@ -2,10 +2,14 @@
 // app espera su tipo. Son solo tipos: si algo no coincide, falla npm run build y dice en qué campo.
 import type { Respuestas } from './contrato.gen.ts'
 import type {
+  ArchivoDeEquipo,
   Autorizacion,
   CambioComponente,
+  Coincidencia,
   ComponenteCambiado,
+  Constancia,
   Correccion,
+  CuentaCoincidente,
   DetalleProblema,
   Empresa,
   EmpresaDelUsuario,
@@ -20,7 +24,10 @@ import type {
   ParteInterna,
   Privacidad,
   RespuestaTokens,
+  ResultadoBusqueda,
   Servicio,
+  SolicitudConConstancia,
+  SolicitudDeBorrado,
   TrasladoReservado,
   UltimoServicio,
   Usuario,
@@ -29,10 +36,14 @@ import type {
 
 /** Con qué tipo de la app se compara cada respuesta. Una respuesta nueva de la API obliga a agregarla aquí. */
 interface TiposDeLaApp {
+  ArchivoDeEquipoDto: ArchivoDeEquipo
   AutorizacionDto: Autorizacion
   CambioDto: CambioComponente
+  CoincidenciaDto: Coincidencia
   ComponenteCambiadoDto: ComponenteCambiado
+  ConstanciaDto: Constancia
   CorreccionDto: Correccion
+  CuentaCoincidenteDto: CuentaCoincidente
   DatoPersonalCorregidoDto: Correccion['datosPersonales'][number]
   EmpresaDelUsuario: EmpresaDelUsuario
   EmpresaDto: Empresa
@@ -52,7 +63,11 @@ interface TiposDeLaApp {
   ProblemDetails: DetalleProblema
   RespuestaMe: Usuario
   RespuestaTokens: RespuestaTokens
+  ResultadoBusqueda: ResultadoBusqueda
   ServicioDto: Servicio
+  SupresionDetalleDto: SolicitudConConstancia
+  SupresionDto: SolicitudDeBorrado
+  SupresionDtoListaPaginada: ListaPaginada<SolicitudDeBorrado>
   TrasladoDto: NonNullable<EventoHistorial['traslado']>
   TrasladoReservadoDto: TrasladoReservado
   UltimoServicioDto: UltimoServicio
