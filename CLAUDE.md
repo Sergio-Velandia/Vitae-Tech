@@ -56,7 +56,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
-| `src/VitaeTech.Api/Privacidad` | — | Aviso y política (`Textos/*.md`, borradores), `EdicionesPrivacidad` (huella de cada edición y si se vuelve a pedir), `PublicadorAvisos`, `ServicioAutorizaciones` y `ExigirAutorizacion` (403 al cliente que no ha autorizado) |
+| `src/VitaeTech.Api/Privacidad` | — | Aviso y política (`Textos/*.md`, borradores), `EdicionesPrivacidad` (huella de cada edición y si se vuelve a pedir), `PublicadorAvisos`, `ServicioAutorizaciones` y `ExigirAutorizacion` (403 al cliente que no ha autorizado). Borrado de datos: `SupresionesController`, `ServicioSupresiones` y `CamposConTexto` (cada columna de texto donde se busca y se tacha) |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`). `VersionDesactualizada`: el 409 de quien edita con datos viejos |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio y el PDF del historial, validados al arrancar |
@@ -72,11 +72,13 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (el detalle de cada tipo de evento en `lineaDeVida/`, con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio; `periodoAnterior.ts`: avisa si el registro es de cuando el equipo era de otra empresa). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (una página por archivo en `usuarios/`; la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
+| `web/src/paginas/administracion/borrados` | SPA | Borrar los datos de una persona: solicitud, búsqueda, archivos, cuenta y constancia. Lo buscado vive solo en memoria |
 | `web/src/paginas/Autorizar.tsx`, `Privacidad.tsx` | SPA | Lo que ve un cliente sin autorización, en la dirección a la que iba, y la política pública en `/privacidad`. `TextoLegal.tsx` pinta los textos sin interpretar HTML |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con una API y una base propias (`scripts/e2e.mjs`, `docker-compose.e2e.yml`), que se borran al terminar (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
 | `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
+| `docs/borrar-los-datos-de-una-persona.md` | — | Qué hace el técnico cuando alguien pide borrar sus datos, también fuera de la app |
 | `docs/guia-de-estudio.md` | — | Guía para explicar el proyecto (entrevista y sustentación): si cambia algo que describe, se actualiza |
 | `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
 | `web/src/diseno.test.ts` | — | Reglas de diseño con prueba: sin colores sueltos, capa C solo en `arranque`, sin rojo, movimiento reducido |
@@ -100,6 +102,9 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   nueva se agrega a `RecorridoDeRutasTests`, que falla si alguna no tiene llamada o si un cliente ve un centinela.
 - **Lo registrado no se edita ni se borra**: los triggers de PostgreSQL lo impiden. Un error se arregla con una
   corrección con motivo, que guarda la versión anterior y la nueva. "Asignado a" nunca va en las versiones (Ley 1581).
+- **La única excepción es borrar un dato personal**, con una solicitud abierta (tabla `supresion`). El trigger `vitae_solo_tachar` solo acepta
+  cambiar el fragmento por `Supresion.Marca` y escribe la constancia. Una columna de texto nueva va en `CamposConTexto` y en su trigger, o
+  `SupresionesTests` falla. El fragmento va siempre como parámetro: nunca en el SQL, la URL, un mensaje ni un registro.
 - **Lo que reemplaza o decide algo exige la versión que se estaba viendo** (`versionEquipo`, o `version` en empresas y usuarios):
   400 si falta, 409 `version_desactualizada` si es vieja. `PantallaViejaTests` obliga a declarar cada ruta que escribe. En la app,
   el formulario pasa `vigencia` a `useFormulario` y compara contra `formulario.partida`, nunca contra lo recién cargado.
@@ -249,7 +254,10 @@ base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (20
 
 De su prueba salieron tres arreglos, ya hechos en la misma rama. Le falta escanear la etiqueta del equipo trasladado con el celular.
 
-**Siguiente:** C (aviso, autorización y borrado de datos) en `feat/fase-5-tanda-c`, y D (demo y cierre).
+Tanda C (aviso, autorización y borrado de datos), hecha el 2026-12-26 en `feat/fase-5-tanda-c` (sale de la B), sin unir y pendiente de su
+revisión. Trae las migraciones `AvisosYAutorizaciones` y `Supresiones`.
+
+**Siguiente:** D (demo y cierre), cuando el dueño apruebe la C.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 

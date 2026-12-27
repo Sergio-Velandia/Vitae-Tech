@@ -54,6 +54,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-19: [el traslado entre empresas va en la Fase 5](#2026-12-19-el-traslado-entre-empresas-va-en-la-fase-5)
 - 2026-12-26: [el traslado (bloque 4 de la Fase 5)](#2026-12-26-el-traslado-bloque-4-de-la-fase-5)
 - 2026-12-26: [aviso, política y autorización (bloque 5 de la Fase 5)](#2026-12-26-aviso-política-y-autorización-bloque-5-de-la-fase-5)
+- 2026-12-26: [borrado de datos personales (bloque 6 de la Fase 5)](#2026-12-26-borrado-de-datos-personales-bloque-6-de-la-fase-5)
 
 **Diseño**
 
@@ -300,7 +301,7 @@ evento de alta, y los que ya estaban de baja, un evento de baja que dice que no 
 
 ## 2026-12-16: pendiente para la Fase 5, borrado de datos personales
 
-> En parte reemplazada: un dato personal dentro de un evento se tacha por un camino controlado. Ver [plan de la Fase 5](#2026-12-26-plan-de-la-fase-5-y-sus-seis-decisiones).
+> En parte reemplazada: un dato personal dentro de un evento se tacha por un camino controlado. Ver [borrado de datos personales](#2026-12-26-borrado-de-datos-personales-bloque-6-de-la-fase-5).
 
 El borrado de datos personales a solicitud del titular (RF-21, Ley 1581) debe **anonimizar** al usuario: reemplazar su
 nombre, correo y demás datos personales, y marcar `datos_borrados_en`. No borra la fila del usuario ni toca sus
@@ -1224,3 +1225,34 @@ revise una persona calificada. Lo que el plan no decía:
 
 Por confirmar: qué se escribe en la política sobre el lugar donde se guardan los datos y el plazo de conservación (los dos dicen
 "pendiente"), y si basta el nombre comercial como nombre del responsable.
+
+## 2026-12-26: borrado de datos personales (bloque 6 de la Fase 5)
+
+Construye RF-21 con las condiciones del plan. **Tampoco aquí se afirma que con esto se cumpla la ley.** Lo que el plan no decía:
+
+- **El trigger hace el control y escribe la constancia.** Recibe la solicitud, quién borra y el fragmento como valores de la transacción,
+  enviados como parámetros. Repite él mismo el tachado y lo compara: si hay otra diferencia, lo rechaza. Así no hay borrado sin constancia.
+- **Las columnas de texto libre ya no tienen un largo máximo en la base.** "[dato personal borrado]" puede ser más largo que lo que reemplaza y
+  no cabría. El límite lo sigue poniendo la API al escribir.
+- **Se buscan palabras completas, sin distinguir mayúsculas, tildes ni espacios dobles, y desde 3 caracteres.** "Ana" no toca "ventana". A
+  cambio, un nombre mal escrito no aparece: la app lo dice.
+- **Una columna de texto nueva obliga a decidir.** Una prueba falla si no está en `CamposConTexto` ni en la lista de las que no llevan datos
+  personales, con su razón.
+- **PostgreSQL escribía datos en sus registros.** Se comprobó: un correo repetido, o cualquier fila que incumpliera una regla, quedaba
+  escrita ahí. Los dos `docker-compose` usan ahora `log_error_verbosity=terse`.
+- **La API también podía hacerlo** con el registro en su nivel más detallado, que no es el normal: ASP.NET escribe ahí los argumentos de cada
+  petición. Los de este bloque ya no dicen su contenido. En los demás, como el inicio de sesión, sigue siendo así: ese nivel no se debe
+  activar con datos reales.
+- **Borrar algo de un equipo cambia su versión.** Un formulario abierto desde antes recibe el 409 y no puede devolver el dato.
+- **El archivo borrado se reemplaza por una imagen fija**, `archivo-borrado.png`. Su huella está en el trigger, que no acepta otra. Se hizo una
+  sola vez, con una captura de Chrome, y no se genera al compilar.
+- **La cuenta del técnico no se borra desde aquí:** responde por los datos y firma el historial.
+- **El motivo se puede corregir mientras la solicitud está abierta.** Es la salida cuando repite el dato que se va a borrar.
+
+Por confirmar:
+
+- Una solicitud cerrada no se reabre; si falta algo, se registra otra.
+- La constancia guarda el identificador del registro. Sirve para repetir los borrados si se restaura una copia.
+
+Para la Fase 6: comprobar que el proveedor de la base no escriba consultas ni filas en sus registros (`log_error_verbosity`,
+`log_statement`, `log_min_duration_statement` y `log_parameter_max_length`), y cómo repetir los borrados al restaurar una copia.

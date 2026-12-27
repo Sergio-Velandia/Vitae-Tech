@@ -6,8 +6,8 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
-Trae cuatro migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado` y `AvisosYAutorizaciones`. En Development se aplican al arrancar:
-saca una copia de tu base antes de actualizar.
+Trae cinco migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado`, `AvisosYAutorizaciones` y `Supresiones`. En
+Development se aplican al arrancar: saca una copia de tu base antes de actualizar.
 
 ### Cambios incompatibles
 
@@ -26,6 +26,12 @@ saca una copia de tu base antes de actualizar.
 
 ### Agregado
 
+- **Borrar los datos de una persona (RF-21), solo el técnico.** Registra la solicitud, con su fecha límite, busca el dato en todos los textos,
+  ve cómo quedaría cada uno y borra solo los que elige. En su lugar queda "[dato personal borrado]", también en el PDF. Una foto o un archivo
+  se reemplaza completo, y una cuenta pasa a "Persona eliminada". Sirve para quien no tiene cuenta. No se puede deshacer.
+- Constancia de cada borrado: quién, cuándo y dónde, nunca qué decía. Lo demás del historial no cambia, y PostgreSQL rechaza cualquier otra
+  modificación.
+- Guía para lo que queda fuera de la app: `docs/borrar-los-datos-de-una-persona.md`.
 - **Aviso de privacidad, política y autorización.** Un cliente lee un aviso corto y lo autoriza, con una casilla que nunca viene
   marcada, al crear su contraseña o al entrar. Queda guardado qué versión autorizó, cuándo y cómo. Si cambia algo importante, se le
   vuelve a pedir; si es una corrección de redacción, no. Los dos textos son borradores, pendientes de revisión por una persona
@@ -49,6 +55,8 @@ saca una copia de tu base antes de actualizar.
 
 ### Cambiado
 
+- PostgreSQL ya no escribe en sus registros el contenido de la fila cuando falla una operación (`log_error_verbosity=terse`). Antes, un correo
+  repetido quedaba escrito ahí.
 - Cada evento y cada archivo guarda la empresa que tenía el equipo cuando pasó, y un cliente solo ve los de su empresa.
 - El PDF del historial trae solo lo de la empresa que hoy tiene el equipo, también si lo saca el técnico: ese documento es para
   ella. Si hay registros de otra, lo dice sin contarlos.

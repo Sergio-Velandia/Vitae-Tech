@@ -326,7 +326,7 @@ de Vitae Tech hacen dos trabajos:
 
 | Tabla | ¿Se puede cambiar? | ¿Se puede borrar? |
 |---|---|---|
-| `evento`, `servicio`, `etapa_servicio`, `cambio_componente`, `correccion`, `correccion_dato_personal`, `evento_interno`, `evidencia`, `adjunto` | No | No |
+| `evento`, `servicio`, `etapa_servicio`, `cambio_componente`, `correccion`, `correccion_dato_personal`, `evento_interno`, `evidencia`, `adjunto` | No, salvo borrar un dato personal (pregunta 3) | No |
 | `equipo`, `ficha_tecnica` | Sí, porque muestran el estado actual | No |
 
 Si el técnico se equivoca, registra una **corrección** con su motivo. El original queda intacto, la corrección guarda la
@@ -358,15 +358,19 @@ La API tampoco la ofrece, pero eso solo protege el camino que pasa por ella. El 
 quién llegue: un script, una consola de SQL o un error mío. Son dos capas.
 
 **2. ¿Entonces es imposible alterar el historial?**
-No, y conviene decirlo. Quien es dueño de la base puede desactivar un trigger; tres migraciones lo hacen un momento para
+No, y conviene decirlo. Quien es dueño de la base puede desactivar un trigger; algunas migraciones lo hacen un momento para
 completar datos. Además son triggers por fila, que no se activan con `TRUNCATE`. Protegen contra errores y contra la
 aplicación, no contra un administrador de la base con malas intenciones. Para eso harían falta un usuario de base con
 menos permisos y copias de seguridad externas.
 
 **3. ¿Cómo combinas "nada se borra" con el derecho a que borren mis datos personales?**
-La idea es separar lo personal del historial. El campo "asignado a" nunca va en las versiones de una corrección: se guarda
-aparte, en `correccion_dato_personal`. El borrado que pide la Ley 1581 está planeado para la Fase 5: anonimizar al
-usuario sin tocar los eventos. Todavía no está hecho.
+Se borra el dato, no el registro. La cuenta pasa a "Persona eliminada" y sus eventos siguen siendo de ese mismo usuario. Dentro de un texto,
+solo el fragmento se cambia por "[dato personal borrado]". El trigger lo permite si se cumplen tres cosas: hay una solicitud abierta en esa
+transacción, la columna es de texto libre y lo único distinto es ese fragmento. Cambiar una fecha o un autor sigue prohibido. La constancia la
+escribe el mismo trigger: dice quién, cuándo y dónde, nunca qué. Está en
+[20261227033022_Supresiones.cs](../src/VitaeTech.Api/Datos/Migraciones/20261227033022_Supresiones.cs) y lo prueba
+[SupresionesTests.cs](../tests/VitaeTech.Api.Tests/SupresionesTests.cs). Los PDF ya entregados y las copias de seguridad quedan fuera: hay un
+[procedimiento escrito](borrar-los-datos-de-una-persona.md).
 
 **4. ¿Cómo pides la autorización para usar los datos?**
 Con un aviso corto y una casilla sin marcar, al crear la contraseña o al entrar. Mientras falte, la API responde 403 a todo lo demás:

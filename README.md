@@ -110,7 +110,7 @@ El historial: todo lo que le pasa a un equipo queda en su línea de vida, en ord
   del evento más antiguo al más reciente.
 - **Correcciones con motivo.** Lo registrado no se edita: una corrección guarda la versión anterior y la nueva del
   texto o la fecha de una etapa, de un cambio de componente o de los datos del equipo. El cliente ve qué se corrigió y
-  por qué. "Asignado a" se guarda aparte, para poder anonimizarlo en la Fase 5.
+  por qué. "Asignado a" se guarda aparte, nunca dentro de las versiones.
 - **Evidencias y foto.** Resultados de herramientas (PDF o texto), fotos y capturas en cada servicio, y una foto del
   equipo en su ficha. El tipo se comprueba por el contenido del archivo; las imágenes se reducen y pierden sus
   metadatos, incluido el GPS. Hasta 10 MB por archivo y 20 evidencias por servicio.
