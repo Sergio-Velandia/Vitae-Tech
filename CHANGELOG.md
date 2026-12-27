@@ -6,7 +6,7 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
-Trae tres migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial` y `Traslado`. En Development se aplican al arrancar:
+Trae cuatro migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado` y `AvisosYAutorizaciones`. En Development se aplican al arrancar:
 saca una copia de tu base antes de actualizar.
 
 ### Cambios incompatibles
@@ -19,9 +19,19 @@ saca una copia de tu base antes de actualizar.
 - `registradoEn` llega vacío a la empresa que recibió el equipo en un traslado: es de cuando era de otra. Para todos,
   `enLaEmpresaDesde` dice desde cuándo está en su empresa.
 - Un equipo trasladado no admite un servicio con fecha anterior a su llegada, ni corregir una fecha para que cruce el traslado.
+- Un cliente que no ha autorizado el uso de sus datos recibe 403 con `codigo: "autorizacion_pendiente"` en todas las rutas con
+  sesión, menos `GET /api/auth/me` y `POST /api/privacidad/autorizacion`. Los clientes que ya existían lo verán una vez.
+- Crear un cliente exige `personaAutorizo: true`, y aceptar una invitación, `versionAviso` y `acepto` si la persona no ha autorizado.
+- Fuera de Development, la API no arranca sin `App__Tecnico__Domicilio` y `App__Tecnico__Direccion`: los pide la política.
 
 ### Agregado
 
+- **Aviso de privacidad, política y autorización.** Un cliente lee un aviso corto y lo autoriza, con una casilla que nunca viene
+  marcada, al crear su contraseña o al entrar. Queda guardado qué versión autorizó, cuándo y cómo. Si cambia algo importante, se le
+  vuelve a pedir; si es una corrección de redacción, no. Los dos textos son borradores, pendientes de revisión por una persona
+  calificada.
+- Página `/privacidad`, con la política y cómo pedir que se borren los datos. Se abre sin cuenta, desde el pie de cada página.
+- Un enlace de invitación vencido se avisa al abrirlo, antes de escribir la contraseña.
 - **Trasladar un equipo a otra empresa (RF-20), solo el técnico.** La empresa nueva ve cómo llegó, la ficha revisada y lo que pase
   después; la anterior deja de verlo. A quién está asignado, para qué, dónde y a qué horas se usa, el código interno, las licencias,
   el antivirus y la foto no pasan. La app propone en el diagnóstico los componentes cambiados, con su tipo y su fecha. La etiqueta

@@ -53,6 +53,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-19: ["asignado a" sale de las versiones guardadas](#2026-12-19-asignado-a-sale-de-las-versiones-guardadas)
 - 2026-12-19: [el traslado entre empresas va en la Fase 5](#2026-12-19-el-traslado-entre-empresas-va-en-la-fase-5)
 - 2026-12-26: [el traslado (bloque 4 de la Fase 5)](#2026-12-26-el-traslado-bloque-4-de-la-fase-5)
+- 2026-12-26: [aviso, política y autorización (bloque 5 de la Fase 5)](#2026-12-26-aviso-política-y-autorización-bloque-5-de-la-fase-5)
 
 **Diseño**
 
@@ -1202,3 +1203,24 @@ Ajustes de la prueba del dueño, el mismo día:
   los equipos. Por confirmar si vale la pena antes de publicar (Fase 6).
 - **Formularios por pasos:** el foco va al título del paso al avanzar y, al volver, al control desde el que se salió. La página solo se
   mueve si el título no se ve.
+
+## 2026-12-26: aviso, política y autorización (bloque 5 de la Fase 5)
+
+Construye lo aprobado en el plan. **No se afirma que con esto se cumpla la ley:** los textos dicen que son borradores hasta que los
+revise una persona calificada. Lo que el plan no decía:
+
+- **La API es la que no deja pasar.** Un cliente sin autorización vigente recibe 403 en toda ruta con sesión, menos dos: saber quién es
+  y autorizar. Una ruta nueva queda cerrada sin hacer nada, porque lo que se declara es la excepción (`[SirveSinAutorizacion]`).
+- **Los textos viven en el código y se publican en la base.** Están en `Privacidad/Textos/`. La primera vez que hacen falta, la API guarda
+  una versión con los datos del responsable ya puestos, y un trigger impide cambiarla. Así se sabe qué leyó cada persona.
+- **Cambiar un texto obliga a decir si se vuelve a pedir la autorización.** Cada edición lleva su huella en `EdicionesPrivacidad.cs`. Si el
+  texto cambia y la edición no, la API no publica nada y una prueba falla.
+- **Los datos del responsable también cuentan.** Si cambia el nombre o el NIT, es otro responsable y se vuelve a pedir. Si cambia el
+  teléfono, el correo o la dirección, se publica otra versión sin pedirla.
+- **Lo que declara el técnico no reemplaza a la persona.** Al crear la cuenta marca que ella le permitió usar su nombre y su correo, y queda
+  guardado con ese medio. Para entrar tiene que autorizar ella.
+- **No se guarda la IP** de quien autoriza: no hace falta y sería otro dato personal.
+- **Los datos de ejemplo no traen la autorización puesta:** también en Development los clientes la dan una vez.
+
+Por confirmar: qué se escribe en la política sobre el lugar donde se guardan los datos y el plazo de conservación (los dos dicen
+"pendiente"), y si basta el nombre comercial como nombre del responsable.

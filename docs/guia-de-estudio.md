@@ -368,6 +368,12 @@ La idea es separar lo personal del historial. El campo "asignado a" nunca va en 
 aparte, en `correccion_dato_personal`. El borrado que pide la Ley 1581 está planeado para la Fase 5: anonimizar al
 usuario sin tocar los eventos. Todavía no está hecho.
 
+**4. ¿Cómo pides la autorización para usar los datos?**
+Con un aviso corto y una casilla sin marcar, al crear la contraseña o al entrar. Mientras falte, la API responde 403 a todo lo demás:
+tapar la pantalla no bastaría, porque alguien puede llamar a la API sin la app. Se guarda qué versión del texto autorizó cada persona, y
+ese texto no se puede cambiar después. Al técnico no se le pide, porque es el responsable de los datos. Los textos son borradores hasta
+que los revise una persona calificada.
+
 ---
 
 ## 7. Concurrencia y 409

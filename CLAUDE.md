@@ -56,6 +56,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
+| `src/VitaeTech.Api/Privacidad` | — | Aviso y política (`Textos/*.md`, borradores), `EdicionesPrivacidad` (huella de cada edición y si se vuelve a pedir), `PublicadorAvisos`, `ServicioAutorizaciones` y `ExigirAutorizacion` (403 al cliente que no ha autorizado) |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`). `VersionDesactualizada`: el 409 de quien edita con datos viejos |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio y el PDF del historial, validados al arrancar |
@@ -71,6 +72,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (el detalle de cada tipo de evento en `lineaDeVida/`, con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio; `periodoAnterior.ts`: avisa si el registro es de cuando el equipo era de otra empresa). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (una página por archivo en `usuarios/`; la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
+| `web/src/paginas/Autorizar.tsx`, `Privacidad.tsx` | SPA | Lo que ve un cliente sin autorización, en la dirección a la que iba, y la política pública en `/privacidad`. `TextoLegal.tsx` pinta los textos sin interpretar HTML |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con una API y una base propias (`scripts/e2e.mjs`, `docker-compose.e2e.yml`), que se borran al terminar (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
@@ -101,6 +103,9 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 - **Lo que reemplaza o decide algo exige la versión que se estaba viendo** (`versionEquipo`, o `version` en empresas y usuarios):
   400 si falta, 409 `version_desactualizada` si es vieja. `PantallaViejaTests` obliga a declarar cada ruta que escribe. En la app,
   el formulario pasa `vigencia` a `useFormulario` y compara contra `formulario.partida`, nunca contra lo recién cargado.
+- **Un cliente sin autorización vigente no recibe nada:** 403 `autorizacion_pendiente` en toda ruta con sesión que no lleve
+  `[SirveSinAutorizacion]`. Al técnico no se le pide. Si cambia un texto de `Privacidad/Textos`, va una edición nueva en
+  `EdicionesPrivacidad.cs`, que dice si se vuelve a pedir. Lo publicado no se cambia.
 - Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
   llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
 - Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
@@ -211,8 +216,8 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 - **Encabezado:** barra en azul Vitae en los dos temas, con la placa "VT", el nombre de la marca y la navegación en Instrument
   Sans. La sección activa va en negrita y con la línea y el punto de la línea de vida, en blanco. Sin doble borde, que es de C.
   Es la misma barra en el inicio de sesión.
-- **Pie:** barra gris delgada al final de cada página, no fija (gris del banner en el tema claro, `--pie-oscuro` en el oscuro), con "Vitae Tech v" y la versión de `package.json`. A la derecha
-  irá el enlace de privacidad (Fase 5), en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
+- **Pie:** barra gris delgada al final de cada página, no fija (gris del banner en el tema claro, `--pie-oscuro` en el oscuro), con "Vitae Tech v" y la versión de `package.json`. A la derecha,
+  el enlace "Privacidad", en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
   ni pie.
 - **Panel:** cada sección empieza con su título (borde a la izquierda, icono, nombre y cuántos hay), que en el celular se queda
   arriba al bajar. Un título no se rellena, porque parecería un botón. "Por revisar", que pide una acción, se destaca con borde
