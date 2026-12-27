@@ -78,6 +78,14 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["POST api/invitaciones/aceptar"] = new(HttpMethod.Post, "/api/invitaciones/aceptar", HttpStatusCode.BadRequest,
                 new { token = "enlace-que-no-existe", contrasena = "contrasena-larga-de-prueba" }, Anonima: true),
 
+            ["POST api/invitaciones/consulta"] = new(HttpMethod.Post, "/api/invitaciones/consulta", HttpStatusCode.BadRequest,
+                new { token = "enlace-que-no-existe" }, Anonima: true),
+
+            // Privacidad: el aviso es público y autorizarlo otra vez no cambia nada.
+            ["GET api/privacidad"] = new(HttpMethod.Get, "/api/privacidad", HttpStatusCode.OK, Anonima: true),
+            ["POST api/privacidad/autorizacion"] = new(HttpMethod.Post, "/api/privacidad/autorizacion", HttpStatusCode.NoContent,
+                new { versionAviso = await api.Datos.VersionDelAvisoAsync(), acepto = true }),
+
             // Inventario: lo que el cliente puede leer de su empresa, y sus dos escrituras (alta y baja).
             ["GET api/equipos"] = new(HttpMethod.Get, "/api/equipos?tamano=100", HttpStatusCode.OK),
             ["GET api/equipos/{id:guid}"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}", HttpStatusCode.OK),

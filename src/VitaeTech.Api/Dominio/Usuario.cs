@@ -20,6 +20,7 @@ public class Usuario
     public uint Version { get; set; }
 
     public ICollection<Membresia> Membresias { get; } = [];
+    public ICollection<Autorizacion> Autorizaciones { get; } = [];
 
     public bool PuedeIniciarSesion => Activo && DatosBorradosEn is null;
 }

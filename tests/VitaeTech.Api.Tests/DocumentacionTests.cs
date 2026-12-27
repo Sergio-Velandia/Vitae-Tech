@@ -22,7 +22,7 @@ public sealed class DocumentacionTests(ApiFixture api)
         Assert.Contains("**Fase 4 de 8:**", descripcion);
 
         var grupos = raiz.GetProperty("tags").EnumerateArray().Select(t => t.GetProperty("name").GetString()).ToList();
-        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial", "Informes", "Parte interna"], grupos);
+        Assert.Equal(["Autenticación", "Empresas y usuarios", "Inventario", "Historial", "Informes", "Privacidad", "Parte interna"], grupos);
 
         var bearer = raiz.GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
         Assert.Equal("bearer", bearer.GetProperty("scheme").GetString());

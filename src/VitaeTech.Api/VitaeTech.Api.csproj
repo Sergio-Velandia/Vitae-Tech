@@ -28,6 +28,8 @@
     <EmbeddedResource Include="wwwroot/swagger-ui/fuentes/ibm-plex-mono-500.woff2" LogicalName="VitaeTech.Api.ibm-plex-mono-500.woff2" />
     <!-- Instrument Sans e IBM Plex Mono en TTF estático (OFL), para los informes en PDF. -->
     <EmbeddedResource Include="Informes/Fuentes/*.ttf" LogicalName="VitaeTech.Api.Fuentes.%(Filename)%(Extension)" />
+    <!-- El aviso de privacidad y la política (EdicionesPrivacidad). -->
+    <EmbeddedResource Include="Privacidad/Textos/*.md" LogicalName="VitaeTech.Api.Privacidad.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

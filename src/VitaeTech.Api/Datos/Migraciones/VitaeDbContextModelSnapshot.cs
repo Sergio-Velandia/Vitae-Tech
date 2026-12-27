@@ -152,6 +152,100 @@ namespace VitaeTech.Api.Datos.Migraciones
                         });
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.Autorizacion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<string>("Medio")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("medio");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("usuario_id");
+
+                    b.Property<int>("VersionAviso")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_aviso");
+
+                    b.HasKey("Id")
+                        .HasName("pk_autorizacion");
+
+                    b.HasIndex("VersionAviso")
+                        .HasDatabaseName("ix_autorizacion_version_aviso");
+
+                    b.HasIndex("UsuarioId", "VersionAviso", "Medio")
+                        .IsUnique()
+                        .HasDatabaseName("ix_autorizacion_usuario_id_version_aviso_medio");
+
+                    b.ToTable("autorizacion", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_autorizacion_medio", "medio IN ('invitacion', 'al_entrar', 'declarada_por_tecnico')");
+                        });
+                });
+
+            modelBuilder.Entity("VitaeTech.Api.Dominio.AvisoPublicado", b =>
+                {
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<string>("Aviso")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("aviso");
+
+                    b.Property<int>("Edicion")
+                        .HasColumnType("integer")
+                        .HasColumnName("edicion");
+
+                    b.Property<string>("Huella")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("huella");
+
+                    b.Property<bool>("PideAceptar")
+                        .HasColumnType("boolean")
+                        .HasColumnName("pide_aceptar");
+
+                    b.Property<string>("Politica")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("politica");
+
+                    b.Property<DateTimeOffset>("PublicadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("publicado_en");
+
+                    b.Property<string>("Responsable")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("responsable");
+
+                    b.HasKey("Version")
+                        .HasName("pk_aviso_publicado");
+
+                    b.ToTable("aviso_publicado", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_aviso_publicado_huella", "huella = encode(sha256(convert_to(aviso || E'\\n' || politica, 'UTF8')), 'hex')");
+
+                            t.HasCheckConstraint("ck_aviso_publicado_primero", "version > 1 OR pide_aceptar");
+
+                            t.HasCheckConstraint("ck_aviso_publicado_version", "version >= 1 AND edicion >= 1");
+                        });
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.CambioComponente", b =>
                 {
                     b.Property<Guid>("EventoId")
@@ -1304,6 +1398,23 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.Navigation("Equipo");
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Dominio.Autorizacion", b =>
+                {
+                    b.HasOne("VitaeTech.Api.Dominio.Usuario", null)
+                        .WithMany("Autorizaciones")
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_autorizacion_usuarios_usuario_id");
+
+                    b.HasOne("VitaeTech.Api.Dominio.AvisoPublicado", null)
+                        .WithMany()
+                        .HasForeignKey("VersionAviso")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_autorizacion_aviso_publicado_version_aviso");
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.CambioComponente", b =>
                 {
                     b.HasOne("VitaeTech.Api.Dominio.Equipo", null)
@@ -1624,6 +1735,8 @@ namespace VitaeTech.Api.Datos.Migraciones
 
             modelBuilder.Entity("VitaeTech.Api.Dominio.Usuario", b =>
                 {
+                    b.Navigation("Autorizaciones");
+
                     b.Navigation("Membresias");
                 });
 

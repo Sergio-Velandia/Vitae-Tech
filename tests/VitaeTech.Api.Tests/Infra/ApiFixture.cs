@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Tests.Infra;
 
@@ -28,6 +29,8 @@ public sealed class ApiFixture : IAsyncLifetime
         Telefono = "601 555 0100",
         Correo = "tecnico@pruebas.test",
         Nit = "900123456-7",
+        Domicilio = "Ciudad de Pruebas",
+        Direccion = "Calle 0 # 0-01",
     };
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
@@ -61,6 +64,8 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("App:Tecnico:Telefono", Tecnico.Telefono);
             web.UseSetting("App:Tecnico:Correo", Tecnico.Correo);
             web.UseSetting("App:Tecnico:Nit", Tecnico.Nit);
+            web.UseSetting("App:Tecnico:Domicilio", Tecnico.Domicilio);
+            web.UseSetting("App:Tecnico:Direccion", Tecnico.Direccion);
             // Todas las pruebas comparten "IP" (TestServer no tiene); el límite real se prueba en LimiteIntentosTests.
             foreach (var cupo in new[] { "LoginPorCorreoEIp", "LoginPorIp", "RenovacionPorIp", "InvitacionPorIp", "AltasPorHora" })
             {
@@ -71,6 +76,8 @@ public sealed class ApiFixture : IAsyncLifetime
 
         // Arranca la API (aplica las migraciones) antes de la primera prueba.
         _ = Fabrica.Server;
+        // Y publica el aviso de privacidad: los clientes de prueba se crean ya autorizados.
+        await Fabrica.Services.GetRequiredService<PublicadorAvisos>().AsegurarAsync(CancellationToken.None);
 
         var opciones = new DbContextOptionsBuilder<VitaeDbContext>()
             .UseNpgsql(cadena)

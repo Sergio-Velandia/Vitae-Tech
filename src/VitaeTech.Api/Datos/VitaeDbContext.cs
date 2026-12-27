@@ -58,6 +58,12 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<Invitacion> Invitaciones => Set<Invitacion>();
 
+    /// <summary>El aviso de privacidad y la política, por versiones. Son públicos: no llevan filtro.</summary>
+    public DbSet<AvisoPublicado> AvisosPublicados => Set<AvisoPublicado>();
+
+    /// <summary>Quién autorizó qué versión. La leen la validación de la sesión y el técnico.</summary>
+    public DbSet<Autorizacion> Autorizaciones => Set<Autorizacion>();
+
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
     private AlcanceDatos Alcance => contextoUsuario.Alcance;
     private Guid UsuarioActualId => contextoUsuario.UsuarioId ?? Guid.Empty;
@@ -191,6 +197,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         configurationBuilder.Properties<ClaseCambio>().HaveConversion<ConvertidorEnumSnakeCase<ClaseCambio>>().HaveMaxLength(20);
         configurationBuilder.Properties<CampoFicha>().HaveConversion<ConvertidorEnumSnakeCase<CampoFicha>>().HaveMaxLength(30);
         configurationBuilder.Properties<ObjetivoCorreccion>().HaveConversion<ConvertidorEnumSnakeCase<ObjetivoCorreccion>>().HaveMaxLength(20);
+        configurationBuilder.Properties<MedioAutorizacion>().HaveConversion<ConvertidorEnumSnakeCase<MedioAutorizacion>>().HaveMaxLength(30);
         configurationBuilder.Properties<TipoEvidencia>().HaveConversion<ConvertidorEnumSnakeCase<TipoEvidencia>>().HaveMaxLength(30);
     }
 }

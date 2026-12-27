@@ -26,7 +26,7 @@ public sealed class CrudAdminTests(ApiFixture api)
 
         var correo = $"Nuevo-{Guid.NewGuid():N}@Pruebas.Test";
         var cliente = await (await admin.PostAsJsonAsync("/api/usuarios",
-            new { nombre = "Cliente Ficticio", correo, contrasena = "una-clave-larga-de-prueba" }, Http.Json))
+            new { nombre = "Cliente Ficticio", correo, contrasena = "una-clave-larga-de-prueba", personaAutorizo = true }, Http.Json))
             .LeerAsync<UsuarioDto>();
         Assert.Equal(Rol.Cliente, cliente.Rol);
         Assert.Equal(correo.ToLowerInvariant(), cliente.Correo);
@@ -53,7 +53,10 @@ public sealed class CrudAdminTests(ApiFixture api)
         // El cliente entra con la contraseña que le puso el admin y ve el equipo.
         var login = await api.LoginAsync(correo, "una-clave-larga-de-prueba");
         var tokens = await login.LeerAsync<VitaeTech.Api.Autenticacion.RespuestaTokens>();
-        var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>();
+        var comoCliente = api.ClienteConToken(tokens.TokenAcceso);
+        Assert.Equal(HttpStatusCode.NoContent, (await comoCliente.PostAsJsonAsync("/api/privacidad/autorizacion",
+            new { versionAviso = await api.Datos.VersionDelAvisoAsync(), acepto = true }, Http.Json)).StatusCode);
+        var vistos = await (await comoCliente.GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>();
         Assert.Equal(equipo.Id, Assert.Single(vistos).Id);
 
         // Ningún equipo se borra (RNF-03): ni siquiera el admin tiene un DELETE.
@@ -67,7 +70,7 @@ public sealed class CrudAdminTests(ApiFixture api)
         var admin = await api.ClienteComoAsync(api.Datos.Admin);
         var existente = await api.Datos.CrearUsuarioAsync();
         var duplicado = await admin.PostAsJsonAsync("/api/usuarios",
-            new { nombre = "Otro", correo = existente.Correo.ToUpperInvariant(), contrasena = "una-clave-larga-de-prueba" }, Http.Json);
+            new { nombre = "Otro", correo = existente.Correo.ToUpperInvariant(), contrasena = "una-clave-larga-de-prueba", personaAutorizo = true }, Http.Json);
         Assert.Equal(HttpStatusCode.Conflict, duplicado.StatusCode);
 
         var (empresa, equipos) = await api.Datos.CrearEmpresaConEquiposAsync(1);
@@ -83,7 +86,7 @@ public sealed class CrudAdminTests(ApiFixture api)
 
         var empresaSinTipo = await admin.PostAsJsonAsync("/api/empresas", new { nombre = "Sin tipo", contacto = "x@pruebas.test" }, Http.Json);
         var claveCorta = await admin.PostAsJsonAsync("/api/usuarios",
-            new { nombre = "Corta", correo = $"c-{Guid.NewGuid():N}@pruebas.test", contrasena = "corta" }, Http.Json);
+            new { nombre = "Corta", correo = $"c-{Guid.NewGuid():N}@pruebas.test", contrasena = "corta", personaAutorizo = true }, Http.Json);
         var empresaInexistente = await admin.PostAsJsonAsync("/api/equipos",
             Cuerpos.Equipo(Guid.NewGuid()), Http.Json);
 

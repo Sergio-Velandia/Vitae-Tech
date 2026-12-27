@@ -9,6 +9,7 @@ using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Privacidad;
 using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Usuarios;
@@ -25,6 +26,7 @@ public sealed class UsuariosController(
     VitaeDbContext db,
     IPasswordHasher<Usuario> hasher,
     ServicioAutenticacion auth,
+    ServicioAutorizaciones autorizaciones,
     IContextoUsuario contexto,
     IOptions<OpcionesInvitacion> opcionesInvitacion,
     IOptions<OpcionesApp> opcionesApp,
@@ -52,7 +54,8 @@ public sealed class UsuariosController(
     /// <summary>Crea un usuario (por defecto, cliente).</summary>
     /// <remarks>
     /// La contraseña es opcional. Sin ella, el usuario no puede entrar hasta que defina la suya con un enlace de
-    /// invitación (POST /api/usuarios/{id}/invitacion).
+    /// invitación (POST /api/usuarios/{id}/invitacion). Para crear un cliente hay que declarar que la persona autorizó usar su
+    /// nombre y su correo (<c>personaAutorizo</c>); al entrar, la persona lee el aviso y autoriza por su cuenta.
     /// </remarks>
     /// <response code="201">Creado.</response>
     /// <response code="400">Datos no válidos.</response>
@@ -63,6 +66,12 @@ public sealed class UsuariosController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Crear(CrearUsuario datos, CancellationToken ct)
     {
+        if (datos is { Rol: Rol.Cliente, PersonaAutorizo: false })
+        {
+            ModelState.AddModelError(nameof(datos.PersonaAutorizo), "Confirma que la persona te autorizó a usar su nombre y su correo. Si no, no crees la cuenta.");
+            return ValidationProblem(ModelState);
+        }
+
         var usuario = new Usuario
         {
             Nombre = datos.Nombre.Trim(),
@@ -75,6 +84,16 @@ public sealed class UsuariosController(
         }
 
         db.Usuarios.Add(usuario);
+        if (usuario.Rol == Rol.Cliente)
+        {
+            // Con el usuario y en la misma transacción: no puede quedar una cuenta sin su constancia.
+            usuario.Autorizaciones.Add(new Autorizacion
+            {
+                VersionAviso = (await autorizaciones.VigenteAsync(ct)).Version,
+                Fecha = reloj.GetUtcNow(),
+                Medio = MedioAutorizacion.DeclaradaPorTecnico,
+            });
+        }
 
         try
         {
@@ -86,7 +105,8 @@ public sealed class UsuariosController(
         }
 
         var dto = new UsuarioDto(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, usuario.Activo, usuario.DatosBorradosEn, [],
-            usuario.HashContrasena.Length > 0, usuario.Version);
+            usuario.HashContrasena.Length > 0, [.. usuario.Autorizaciones.Select(a => new AutorizacionDto(a.VersionAviso, a.Fecha, a.Medio))],
+            usuario.Version);
         return CreatedAtAction(nameof(Obtener), new { id = usuario.Id }, dto);
     }
 
@@ -235,7 +255,9 @@ public sealed class UsuariosController(
         consulta.Select(u => new UsuarioDto(
             u.Id, u.Nombre, u.Correo, u.Rol, u.Activo, u.DatosBorradosEn,
             u.Membresias.OrderBy(m => m.EmpresaId).Select(m => m.EmpresaId).ToList(),
-            u.HashContrasena != "", u.Version));
+            u.HashContrasena != "",
+            u.Autorizaciones.OrderByDescending(a => a.Fecha).Select(a => new AutorizacionDto(a.VersionAviso, a.Fecha, a.Medio)).ToList(),
+            u.Version));
 
     private ObjectResult NoEncontrado() =>
         Problem(title: "Usuario no encontrado", detail: "No existe un usuario con ese id.", statusCode: StatusCodes.Status404NotFound);

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Autenticacion;
 
@@ -111,6 +112,7 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// <response code="200">Usuario actual.</response>
     /// <response code="401">Falta el token o no es válido.</response>
     [HttpGet("me")]
+    [SirveSinAutorizacion]
     [ProducesResponseType<RespuestaMe>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Yo(CancellationToken ct)
@@ -126,12 +128,18 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
             return Unauthorized();
         }
 
+        // Sin su autorización, solo quién es: lo mínimo para mostrarle el aviso.
+        if (ExigirAutorizacion.EstaPendiente(HttpContext))
+        {
+            return Ok(new RespuestaMe(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, [], AutorizacionPendiente: true));
+        }
+
         var empresas = await db.Membresias.AsNoTracking()
             .Where(m => m.UsuarioId == usuario.Id && m.Empresa.Activa)
             .OrderBy(m => m.Empresa.Nombre)
             .Select(m => new EmpresaDelUsuario(m.Empresa.Id, m.Empresa.Nombre, m.Empresa.Tipo))
             .ToListAsync(ct);
 
-        return Ok(new RespuestaMe(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, empresas));
+        return Ok(new RespuestaMe(usuario.Id, usuario.Nombre, usuario.Correo, usuario.Rol, empresas, AutorizacionPendiente: false));
     }
 }

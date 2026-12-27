@@ -44,11 +44,13 @@ public sealed class ConfiguracionTests
     [InlineData("NombreComercial", "", "Falta App:Tecnico:NombreComercial")]
     [InlineData("Telefono", "", "Falta App:Tecnico:Telefono")]
     [InlineData("Correo", "", "Falta App:Tecnico:Correo")]
+    [InlineData("Domicilio", "", "Falta App:Tecnico:Domicilio")]
+    [InlineData("Direccion", "", "Falta App:Tecnico:Direccion")]
     [InlineData("NombreComercial", "X", "entre 2 y 100 caracteres")]
     [InlineData("Telefono", "llamar al 3000", "solo admite números")]
     [InlineData("Correo", "contacto-sin-arroba", "no es un correo válido")]
     [InlineData("Nit", "900 123 456", "App__Tecnico__Nit")]
-    public void No_arranca_sin_los_datos_del_tecnico_que_encabezan_la_orden(string campo, string valor, string mensaje)
+    public void No_arranca_sin_los_datos_del_tecnico_que_van_en_la_orden_y_en_la_politica(string campo, string valor, string mensaje)
     {
         using var fabrica = Fabrica("Production", "https://app.vitae.test", (campo, valor));
 
@@ -91,6 +93,8 @@ public sealed class ConfiguracionTests
                     ["Telefono"] = ApiFixture.Tecnico.Telefono,
                     ["Correo"] = ApiFixture.Tecnico.Correo,
                     ["Nit"] = ApiFixture.Tecnico.Nit,
+                    ["Domicilio"] = ApiFixture.Tecnico.Domicilio,
+                    ["Direccion"] = ApiFixture.Tecnico.Direccion,
                 };
                 if (cambio is { } c)
                 {

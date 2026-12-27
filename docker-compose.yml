@@ -33,6 +33,9 @@ services:
       App__Tecnico__Telefono: ${App__Tecnico__Telefono:-300 000 0000}
       App__Tecnico__Correo: ${App__Tecnico__Correo:-contacto@vitaetech.test}
       App__Tecnico__Nit: ${App__Tecnico__Nit:-900000000-0}
+      # Solo salen en la política de privacidad. Vacíos, la política dice que están pendientes.
+      App__Tecnico__Domicilio: ${App__Tecnico__Domicilio:-}
+      App__Tecnico__Direccion: ${App__Tecnico__Direccion:-}
       # Equipos que un cliente puede registrar por hora. El técnico no tiene límite.
       LimiteIntentos__AltasPorHora: ${LimiteIntentos__AltasPorHora:-20}
     ports:

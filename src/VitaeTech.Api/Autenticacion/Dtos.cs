@@ -33,4 +33,13 @@ public sealed record SesionEmitida(RespuestaTokens Respuesta, string RefreshToke
 public sealed record EmpresaDelUsuario(Guid Id, string Nombre, TipoEmpresa Tipo);
 
 /// <summary>Usuario autenticado y sus empresas (vacío para el admin, que no pertenece a ninguna).</summary>
-public sealed record RespuestaMe(Guid Id, string Nombre, string Correo, Rol Rol, IReadOnlyList<EmpresaDelUsuario> Empresas);
+/// <param name="Id">Identificador.</param>
+/// <param name="Nombre">Nombre completo.</param>
+/// <param name="Correo">Correo de inicio de sesión.</param>
+/// <param name="Rol">"admin" o "cliente".</param>
+/// <param name="Empresas">Sus empresas activas. Vacío mientras falte su autorización.</param>
+/// <param name="AutorizacionPendiente">
+/// true si le falta autorizar el tratamiento de sus datos: hasta entonces, las demás rutas responden 403.
+/// </param>
+public sealed record RespuestaMe(
+    Guid Id, string Nombre, string Correo, Rol Rol, IReadOnlyList<EmpresaDelUsuario> Empresas, bool AutorizacionPendiente);

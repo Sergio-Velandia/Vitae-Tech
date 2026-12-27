@@ -9,6 +9,7 @@ using VitaeTech.Api.Datos;
 using VitaeTech.Api.Documentacion;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
+using VitaeTech.Api.Privacidad;
 using VitaeTech.Api.Usuarios;
 using VitaeTech.Api.Validacion;
 
@@ -20,6 +21,8 @@ builder.Services.AddScoped<RegistroServicios>();
 builder.Services.AddScoped<LectorHistorial>();
 builder.Services.AddScoped<LectorEquipos>();
 builder.Services.AddScoped<LectorTraslados>();
+builder.Services.AddSingleton<PublicadorAvisos>();
+builder.Services.AddScoped<ServicioAutorizaciones>();
 builder.Services.AddScoped<IAlmacenAdjuntos, AlmacenAdjuntosPostgres>();
 builder.Services.AddSingleton<NormalizadorArchivos>();
 builder.Services.AddOptions<OpcionesAdjuntos>()
@@ -68,6 +71,7 @@ app.UseCors(PoliticaCors.Nombre);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseExigirAutorizacion();
 app.MapControllers();
 
 await app.PrepararBaseDatosAsync();

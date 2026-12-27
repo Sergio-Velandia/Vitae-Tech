@@ -24,7 +24,8 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         Admin = await CrearUsuarioAsync(Rol.Admin);
     }
 
-    public async Task<Usuario> CrearUsuarioAsync(Rol rol = Rol.Cliente, bool activo = true, DateTimeOffset? datosBorradosEn = null)
+    /// <summary>Un cliente ya autorizó el aviso vigente, salvo que se pida lo contrario: sin eso, la API no le responde nada.</summary>
+    public async Task<Usuario> CrearUsuarioAsync(Rol rol = Rol.Cliente, bool activo = true, DateTimeOffset? datosBorradosEn = null, bool autorizado = true)
     {
         var id = Guid.NewGuid().ToString("N")[..10];
         var usuario = new Usuario
@@ -38,8 +39,20 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
         };
         await using var db = crearContexto();
         db.Usuarios.Add(usuario);
+        if (autorizado && rol == Rol.Cliente)
+        {
+            usuario.Autorizaciones.Add(new Autorizacion { VersionAviso = await VersionDelAvisoAsync(), Fecha = DateTimeOffset.UtcNow, Medio = MedioAutorizacion.AlEntrar });
+        }
+
         await db.SaveChangesAsync();
         return usuario;
+    }
+
+    /// <summary>La versión vigente del aviso de privacidad.</summary>
+    public async Task<int> VersionDelAvisoAsync()
+    {
+        await using var db = crearContexto();
+        return await db.AvisosPublicados.MaxAsync(a => a.Version);
     }
 
     public async Task<Empresa> CrearEmpresaAsync(bool activa = true)

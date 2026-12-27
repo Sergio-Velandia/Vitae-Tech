@@ -257,6 +257,7 @@ public class PantallaViejaTests(ApiFixture api)
         string[] noLaNecesitan =
         [
             "POST api/auth/login", "POST api/auth/refresh", "POST api/auth/logout", "POST api/invitaciones/aceptar", // No editan datos.
+            "POST api/invitaciones/consulta", "POST api/privacidad/autorizacion", // La segunda lleva la versión del aviso: PrivacidadTests.
             "POST api/equipos", "POST api/empresas", "POST api/usuarios", "POST api/servicios/{id:guid}/evidencias", // Solo agregan.
             "POST api/usuarios/{id:guid}/invitacion", // Anula los enlaces anteriores a propósito.
             "DELETE api/empresas/{id:guid}", "DELETE api/usuarios/{id:guid}", // Desactivar dos veces da lo mismo.
