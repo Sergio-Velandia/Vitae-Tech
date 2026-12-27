@@ -42,19 +42,26 @@ public sealed class MembresiasController(VitaeDbContext db) : ControllerBase
     /// <response code="204">Asignado.</response>
     /// <response code="400">El usuario es admin (el admin no pertenece a empresas).</response>
     /// <response code="404">El usuario o la empresa no existen.</response>
+    /// <response code="409">Los datos de esa cuenta se borraron.</response>
     [HttpPut("{empresaId:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Asignar(Guid usuarioId, Guid empresaId, CancellationToken ct)
     {
-        var rol = await db.Usuarios.Where(u => u.Id == usuarioId).Select(u => (Rol?)u.Rol).SingleOrDefaultAsync(ct);
-        if (rol is null)
+        var usuario = await db.Usuarios.Where(u => u.Id == usuarioId).Select(u => new { u.Rol, u.DatosBorradosEn }).SingleOrDefaultAsync(ct);
+        if (usuario is null)
         {
             return NoEncontrado("Usuario no encontrado");
         }
 
-        if (rol == Rol.Admin)
+        if (usuario.DatosBorradosEn is not null)
+        {
+            return this.DatosBorrados();
+        }
+
+        if (usuario.Rol == Rol.Admin)
         {
             return Problem(title: "Membresía no válida", detail: "El admin ve todas las empresas y no necesita membresías.",
                 statusCode: StatusCodes.Status400BadRequest);

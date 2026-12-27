@@ -5,6 +5,8 @@ name: vitae-e2e
 services:
   postgres:
     image: postgres:17-alpine
+    # Cuando algo falla, PostgreSQL escribe en sus registros la fila completa. Con terse, solo el error: ahí hay datos personales.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_DB: vitae_e2e
       POSTGRES_USER: vitae

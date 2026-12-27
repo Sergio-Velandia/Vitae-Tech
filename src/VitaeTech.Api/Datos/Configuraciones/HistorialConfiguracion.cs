@@ -35,7 +35,6 @@ internal sealed class ServicioConfiguracion : IEntityTypeConfiguration<Servicio>
 
         builder.Property(s => s.NumeroOrden).HasDefaultValueSql($"nextval('{LimitesHistorial.SecuenciaNumeroOrden}')");
         builder.HasIndex(s => s.NumeroOrden).IsUnique();
-        builder.Property(s => s.LoQueBuscaCliente).HasMaxLength(LimitesHistorial.Largo);
 
         builder.HasOne(s => s.Evento).WithOne(e => e.Servicio)
             .HasForeignKey<Servicio>(s => s.EventoId).OnDelete(DeleteBehavior.Restrict);
@@ -71,11 +70,6 @@ internal sealed class EtapaServicioConfiguracion : IEntityTypeConfiguration<Etap
         builder.HasKey(e => e.Id);
         builder.HasIndex(e => new { e.ServicioId, e.Etapa }).IsUnique();
 
-        builder.Property(e => e.Diagnostico).HasMaxLength(LimitesHistorial.Largo);
-        builder.Property(e => e.SolucionPropuesta).HasMaxLength(LimitesHistorial.Largo);
-        builder.Property(e => e.LoQueSeHizo).HasMaxLength(LimitesHistorial.Largo);
-        builder.Property(e => e.Motivo).HasMaxLength(LimitesHistorial.Largo);
-        builder.Property(e => e.Observacion).HasMaxLength(LimitesHistorial.Largo);
 
         builder.HasOne(e => e.Servicio).WithMany(s => s.Etapas)
             .HasForeignKey(e => e.ServicioId).OnDelete(DeleteBehavior.Restrict);
@@ -99,9 +93,6 @@ internal sealed class CambioComponenteConfiguracion : IEntityTypeConfiguration<C
         });
         builder.HasKey(c => c.EventoId);
 
-        builder.Property(c => c.Componente).HasMaxLength(LimitesHistorial.Corto);
-        builder.Property(c => c.Antes).HasMaxLength(LimitesHistorial.Medio);
-        builder.Property(c => c.Despues).HasMaxLength(LimitesHistorial.Medio);
 
         builder.HasOne(c => c.Evento).WithOne(e => e.Cambio)
             .HasForeignKey<CambioComponente>(c => c.EventoId).OnDelete(DeleteBehavior.Restrict);
@@ -126,7 +117,6 @@ internal sealed class CorreccionConfiguracion : IEntityTypeConfiguration<Correcc
         });
         builder.HasKey(c => c.EventoId);
 
-        builder.Property(c => c.Motivo).HasMaxLength(LimitesHistorial.Medio);
         builder.Property(c => c.VersionAnterior).HasColumnType("jsonb");
         builder.Property(c => c.VersionNueva).HasColumnType("jsonb");
 
@@ -146,8 +136,6 @@ internal sealed class CorreccionDatoPersonalConfiguracion : IEntityTypeConfigura
         builder.HasKey(d => d.Id);
 
         builder.Property(d => d.Campo).HasMaxLength(50);
-        builder.Property(d => d.ValorAnterior).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(d => d.ValorNuevo).HasMaxLength(LimitesFicha.Corto);
 
         builder.HasOne(d => d.Correccion).WithMany(c => c.DatosPersonales)
             .HasForeignKey(d => d.CorreccionId).OnDelete(DeleteBehavior.Restrict);
@@ -171,8 +159,6 @@ internal sealed class EventoInternoConfiguracion : IEntityTypeConfiguration<Even
         builder.HasKey(i => i.Id);
         builder.HasIndex(i => new { i.EventoId, i.Version }).IsUnique();
 
-        builder.Property(i => i.Notas).HasMaxLength(LimitesHistorial.Largo);
-        builder.Property(i => i.MotivoCambio).HasMaxLength(LimitesHistorial.Medio);
 
         // Sin navegaciones en ningún sentido (RNF-02): solo las llaves foráneas.
         builder.HasOne<Evento>().WithMany()
@@ -192,7 +178,6 @@ internal sealed class EvidenciaConfiguracion : IEntityTypeConfiguration<Evidenci
             t.HasCheckConstraint("ck_evidencia_textos", Textos.NoVacioSiExiste("descripcion"));
         });
         builder.HasKey(e => e.Id);
-        builder.Property(e => e.Descripcion).HasMaxLength(LimitesHistorial.Medio);
 
         builder.HasOne(e => e.Servicio).WithMany(s => s.Evidencias)
             .HasForeignKey(e => e.ServicioId).OnDelete(DeleteBehavior.Restrict);

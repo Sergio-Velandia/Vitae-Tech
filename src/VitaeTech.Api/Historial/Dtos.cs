@@ -196,9 +196,10 @@ public sealed record ServicioDto(
 /// <param name="Fecha">Cuándo se subió (UTC).</param>
 /// <param name="AutorId">Quién la subió.</param>
 /// <param name="AutorNombre" example="Técnico Vitae">Su nombre.</param>
+/// <param name="Borrada" example="false">Si el archivo se borró porque tenía datos personales: en su lugar hay una imagen que lo dice.</param>
 public sealed record EvidenciaDto(
     Guid Id, TipoEvidencia Tipo, string? Descripcion, string TipoContenido, int Tamano, DateTimeOffset Fecha, Guid AutorId,
-    string AutorNombre);
+    string AutorNombre, bool Borrada);
 
 /// <summary>Una etapa alcanzada por un servicio.</summary>
 /// <param name="Etapa" example="diagnostico">"ingreso", "diagnostico", "tratamiento" o "entrega".</param>

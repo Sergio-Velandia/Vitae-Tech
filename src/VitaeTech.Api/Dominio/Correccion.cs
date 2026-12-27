@@ -26,8 +26,8 @@ public class Correccion
 }
 
 /// <summary>
-/// El cambio de un dato personal (hoy solo "asignado a") dentro de una corrección. Vive aparte porque es la única parte
-/// del historial que la Fase 5 podrá anonimizar (Ley 1581); las versiones de <see cref="Correccion"/> no se tocan nunca.
+/// El cambio de un dato personal (hoy solo "asignado a") dentro de una corrección. Vive aparte de las versiones de
+/// <see cref="Correccion"/> para que ese dato no se copie en ellas (Ley 1581).
 /// </summary>
 public class CorreccionDatoPersonal
 {

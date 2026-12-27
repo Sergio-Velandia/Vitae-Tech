@@ -23,6 +23,7 @@ builder.Services.AddScoped<LectorEquipos>();
 builder.Services.AddScoped<LectorTraslados>();
 builder.Services.AddSingleton<PublicadorAvisos>();
 builder.Services.AddScoped<ServicioAutorizaciones>();
+builder.Services.AddScoped<ServicioSupresiones>();
 builder.Services.AddScoped<IAlmacenAdjuntos, AlmacenAdjuntosPostgres>();
 builder.Services.AddSingleton<NormalizadorArchivos>();
 builder.Services.AddOptions<OpcionesAdjuntos>()

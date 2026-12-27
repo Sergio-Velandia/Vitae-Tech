@@ -37,6 +37,12 @@ public sealed class DatosDePrueba(Func<VitaeDbContext> crearContexto)
             DatosBorradosEn = datosBorradosEn,
             HashContrasena = _hashContrasena.Value,
         };
+        if (datosBorradosEn is not null)
+        {
+            // Como la deja el borrado: la base no admite otra cosa.
+            (usuario.Nombre, usuario.Correo, usuario.HashContrasena, usuario.Activo) = (Usuario.NombreBorrado, Usuario.CorreoBorrado(usuario.Id), "", false);
+        }
+
         await using var db = crearContexto();
         db.Usuarios.Add(usuario);
         if (autorizado && rol == Rol.Cliente)

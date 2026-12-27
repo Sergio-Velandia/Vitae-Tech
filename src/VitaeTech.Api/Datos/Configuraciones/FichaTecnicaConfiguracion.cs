@@ -18,20 +18,6 @@ internal sealed class FichaTecnicaConfiguracion : IEntityTypeConfiguration<Ficha
         });
         builder.HasKey(f => f.EquipoId);
 
-        builder.Property(f => f.Procesador).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.SistemaOperativo).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.VersionSo).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.UsoPrincipal).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.AsignadoA).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.PlacaBase).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.Grafica).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.Fuente).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.Red).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.Perifericos).HasMaxLength(LimitesFicha.Largo);
-        builder.Property(f => f.SoftwarePrincipal).HasMaxLength(LimitesFicha.Largo);
-        builder.Property(f => f.Antivirus).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.Ubicacion).HasMaxLength(LimitesFicha.Corto);
-        builder.Property(f => f.HorarioUso).HasMaxLength(LimitesFicha.Corto);
 
         builder.HasOne<Adjunto>().WithMany()
             .HasForeignKey(f => f.FotoAdjuntoId).OnDelete(DeleteBehavior.Restrict);

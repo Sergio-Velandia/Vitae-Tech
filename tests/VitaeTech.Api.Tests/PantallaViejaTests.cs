@@ -261,6 +261,11 @@ public class PantallaViejaTests(ApiFixture api)
             "POST api/equipos", "POST api/empresas", "POST api/usuarios", "POST api/servicios/{id:guid}/evidencias", // Solo agregan.
             "POST api/usuarios/{id:guid}/invitacion", // Anula los enlaces anteriores a propósito.
             "DELETE api/empresas/{id:guid}", "DELETE api/usuarios/{id:guid}", // Desactivar dos veces da lo mismo.
+            "POST api/supresiones", "POST api/supresiones/{id:guid}/buscar", "POST api/supresiones/{id:guid}/cierre", // Agregan, leen o cierran.
+            "PUT api/supresiones/{id:guid}/motivo", // Solo con la solicitud abierta, y no guarda nada anterior a propósito.
+            // Borran lo que se confirmó. Tachar responde 409 si un texto cambió desde la búsqueda: SupresionesTests.
+            "POST api/supresiones/{id:guid}/tachar", "POST api/supresiones/{id:guid}/archivos/{archivoId:guid}/borrar",
+            "POST api/supresiones/{id:guid}/cuenta",
             "PUT api/usuarios/{usuarioId:guid}/membresias/{empresaId:guid}", "DELETE api/usuarios/{usuarioId:guid}/membresias/{empresaId:guid}",
         ];
 

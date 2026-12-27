@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Testcontainers.PostgreSql;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
@@ -35,6 +36,8 @@ public sealed class ApiFixture : IAsyncLifetime
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("vitae_pruebas")
+        // Como en docker-compose.yml: sin esto, un error escribe la fila completa en los registros.
+        .WithCommand("-c", "log_error_verbosity=terse")
         .Build();
 
     public WebApplicationFactory<Program> Fabrica { get; private set; } = null!;
@@ -46,6 +49,16 @@ public sealed class ApiFixture : IAsyncLifetime
 
     /// <summary>Cuenta los comandos SQL de una petición, para probar que una lista no hace consultas por fila.</summary>
     public ContadorDeComandos Comandos { get; } = new();
+
+    /// <summary>Lo que la API escribe en sus registros, para probar que ahí no quedan datos personales.</summary>
+    public RegistrosDeLaApi Registros { get; } = new();
+
+    /// <summary>Lo que PostgreSQL ha escrito en los suyos.</summary>
+    public async Task<string> RegistrosDePostgresAsync()
+    {
+        var (salida, errores) = await _postgres.GetLogsAsync();
+        return salida + errores;
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -71,6 +84,7 @@ public sealed class ApiFixture : IAsyncLifetime
             {
                 web.UseSetting($"LimiteIntentos:{cupo}", "100000");
             }
+            web.ConfigureLogging(l => l.AddProvider(Registros).AddFilter<RegistrosDeLaApi>(null, LogLevel.Trace));
             web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera, Comandos)));
         });
 

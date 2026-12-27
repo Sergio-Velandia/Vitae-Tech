@@ -19,10 +19,6 @@ internal sealed class EquipoConfiguracion : IEntityTypeConfiguration<Equipo>
         builder.HasKey(e => e.Id);
         builder.Property(e => e.CodigoQr).HasMaxLength(100);
         builder.HasIndex(e => e.CodigoQr).IsUnique();
-        builder.Property(e => e.Marca).HasMaxLength(100);
-        builder.Property(e => e.Modelo).HasMaxLength(100);
-        builder.Property(e => e.Serial).HasMaxLength(100);
-        builder.Property(e => e.CodigoInterno).HasMaxLength(100);
         builder.HasIndex(e => e.EmpresaId);
 
         // xmin de PostgreSQL como token de concurrencia: no es una columna nueva.

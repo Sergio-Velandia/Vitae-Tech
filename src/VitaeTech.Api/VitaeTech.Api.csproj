@@ -30,6 +30,8 @@
     <EmbeddedResource Include="Informes/Fuentes/*.ttf" LogicalName="VitaeTech.Api.Fuentes.%(Filename)%(Extension)" />
     <!-- El aviso de privacidad y la política (EdicionesPrivacidad). -->
     <EmbeddedResource Include="Privacidad/Textos/*.md" LogicalName="VitaeTech.Api.Privacidad.%(Filename)%(Extension)" />
+    <!-- La imagen que reemplaza un archivo con datos personales. Su huella está en la migración Supresiones. -->
+    <EmbeddedResource Include="Privacidad/archivo-borrado.png" LogicalName="VitaeTech.Api.Privacidad.archivo-borrado.png" />
   </ItemGroup>
 
 </Project>

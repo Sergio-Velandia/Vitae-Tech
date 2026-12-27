@@ -138,6 +138,22 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["POST api/eventos/{eventoId:guid}/interno"] = new(HttpMethod.Post, $"/api/eventos/{historial.Servicio.Id}/interno",
                 HttpStatusCode.Forbidden, new { versionActual = 2, precio = 0, motivoCambio = "Gratis" }),
 
+            // Borrado de datos personales: solo del técnico, también leerlo.
+            ["GET api/supresiones"] = new(HttpMethod.Get, $"/api/supresiones", HttpStatusCode.Forbidden),
+            ["POST api/supresiones"] = new(HttpMethod.Post, $"/api/supresiones", HttpStatusCode.Forbidden, new { solicitadaEn = "2026-01-05", motivo = "Lo pidió (prueba)" }),
+            ["GET api/supresiones/{id:guid}"] = new(HttpMethod.Get, $"/api/supresiones/{equipo.Id}", HttpStatusCode.Forbidden),
+            ["PUT api/supresiones/{id:guid}/motivo"] = new(HttpMethod.Put, $"/api/supresiones/{equipo.Id}/motivo", HttpStatusCode.Forbidden, new { motivo = "Otro motivo" }),
+            ["POST api/supresiones/{id:guid}/buscar"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/buscar", HttpStatusCode.Forbidden, new { fragmento = "Nombre" }),
+            ["POST api/supresiones/{id:guid}/tachar"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/tachar", HttpStatusCode.Forbidden,
+                new { fragmento = "Nombre", registros = new[] { new { tabla = "servicio", registroId = historial.Servicio.Id, campo = "lo_que_busca_cliente" } }, confirmo = true }),
+            ["GET api/supresiones/{id:guid}/archivos"] = new(HttpMethod.Get, $"/api/supresiones/{equipo.Id}/archivos?equipo={equipo.CodigoQr}", HttpStatusCode.Forbidden),
+            ["GET api/supresiones/{id:guid}/archivos/{archivoId:guid}/contenido"] = new(HttpMethod.Get,
+                $"/api/supresiones/{equipo.Id}/archivos/{historial.Adjunto.Id}/contenido", HttpStatusCode.Forbidden),
+            ["POST api/supresiones/{id:guid}/archivos/{archivoId:guid}/borrar"] = new(HttpMethod.Post,
+                $"/api/supresiones/{equipo.Id}/archivos/{historial.Adjunto.Id}/borrar", HttpStatusCode.Forbidden, new { confirmo = true }),
+            ["POST api/supresiones/{id:guid}/cuenta"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/cuenta", HttpStatusCode.Forbidden, new { usuarioId = cliente.Id, confirmo = true }),
+            ["POST api/supresiones/{id:guid}/cierre"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/cierre", HttpStatusCode.Forbidden),
+
             // Administración: todo 403 para el cliente.
             ["GET api/empresas"] = new(HttpMethod.Get, "/api/empresas", HttpStatusCode.Forbidden),
             ["GET api/empresas/{id:guid}"] = new(HttpMethod.Get, $"/api/empresas/{empresa.Id}", HttpStatusCode.Forbidden),

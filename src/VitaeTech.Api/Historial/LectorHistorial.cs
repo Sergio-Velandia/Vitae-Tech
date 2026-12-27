@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Historial;
 
@@ -175,6 +176,7 @@ public sealed class LectorHistorial(VitaeDbContext db, IContextoUsuario contexto
     private async Task<Dictionary<Guid, ServicioDto>> ServiciosAsync(IQueryable<Servicio> consulta, Recorte recorte, CancellationToken ct)
     {
         var hasta = recorte.Hasta;
+        var huellaBorrado = ServicioSupresiones.HuellaArchivoBorrado;
         var filas = await consulta.AsNoTracking()
             .Select(s => new
             {
@@ -191,7 +193,7 @@ public sealed class LectorHistorial(VitaeDbContext db, IContextoUsuario contexto
                 // Solo los datos del adjunto, nunca su contenido.
                 Evidencias = s.Evidencias.Where(e => hasta == null || e.Fecha <= hasta).OrderBy(e => e.Fecha).ThenBy(e => e.Id).Select(e => new EvidenciaDto(
                     e.Id, e.Tipo, e.Descripcion, e.Adjunto.TipoContenido, e.Adjunto.TamanoOriginal, e.Fecha, e.AutorId,
-                    db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).First())).ToList(),
+                    db.Usuarios.Where(u => u.Id == e.AutorId).Select(u => u.Nombre).First(), e.Adjunto.Sha256 == huellaBorrado)).ToList(),
             })
             .ToListAsync(ct);
 

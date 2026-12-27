@@ -64,6 +64,10 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     /// <summary>Quién autorizó qué versión. La leen la validación de la sesión y el técnico.</summary>
     public DbSet<Autorizacion> Autorizaciones => Set<Autorizacion>();
 
+    /// <summary>Solicitudes de borrado de datos personales y su constancia. Solo el técnico las ve.</summary>
+    public DbSet<Supresion> Supresiones => Set<Supresion>();
+    public DbSet<RegistroSupresion> RegistrosSupresion => Set<RegistroSupresion>();
+
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
     private AlcanceDatos Alcance => contextoUsuario.Alcance;
     private Guid UsuarioActualId => contextoUsuario.UsuarioId ?? Guid.Empty;
@@ -182,6 +186,8 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         // La parte interna y lo reservado de un traslado no siguen a su equipo: solo el admin los ve (RNF-02).
         modelBuilder.Entity<EventoInterno>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
         modelBuilder.Entity<TrasladoReservado>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
+        modelBuilder.Entity<Supresion>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
+        modelBuilder.Entity<RegistroSupresion>().HasQueryFilter(_ => Alcance == AlcanceDatos.Total);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

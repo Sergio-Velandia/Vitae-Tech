@@ -1,10 +1,8 @@
-using System.Net.Mime;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.Net.Http.Headers;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
@@ -120,7 +118,7 @@ public sealed class AdjuntosController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> DescargarEvidencia(Guid id, CancellationToken ct) =>
         await almacen.LeerAsync(db.Evidencias.Where(e => e.Id == id).Select(e => e.Adjunto), ct) is { } archivo
-            ? Entregar(archivo, $"evidencia-{id}")
+            ? this.Entregar(archivo, $"evidencia-{id}")
             : Problem(title: "Evidencia no encontrada", detail: "No existe una evidencia con ese id o no tienes acceso a ella.",
                 statusCode: StatusCodes.Status404NotFound);
 
@@ -223,7 +221,7 @@ public sealed class AdjuntosController(
     {
         var visibles = db.Adjuntos.Where(a => db.Equipos.Any(e => e.Id == id && e.Ficha != null && e.Ficha.FotoAdjuntoId == a.Id));
         return await almacen.LeerAsync(visibles, ct) is { } archivo
-            ? Entregar(archivo, $"equipo-{id}")
+            ? this.Entregar(archivo, $"equipo-{id}")
             : Problem(title: "Foto no encontrada", detail: "El equipo no existe, no tienes acceso a él o no tiene foto.",
                 statusCode: StatusCodes.Status404NotFound);
     }
@@ -246,32 +244,6 @@ public sealed class AdjuntosController(
         return rechazo is null
             ? (archivo, null)
             : (null, Problem(title: rechazo.Titulo, detail: rechazo.Detalle, statusCode: rechazo.Codigo));
-    }
-
-    /// <summary>
-    /// Entrega un archivo guardado con cabeceras que impiden que el navegador lo interprete como otra cosa: el tipo
-    /// guardado con nosniff, una CSP que no deja ejecutar nada, sin caché compartida y con el nombre que pone la API.
-    /// </summary>
-    private FileContentResult Entregar(ArchivoParaEntregar archivo, string nombre)
-    {
-        var (extension, enLinea) = archivo.TipoContenido switch
-        {
-            Adjunto.Jpeg => ("jpg", true),
-            Adjunto.Png => ("png", true),
-            Adjunto.Pdf => ("pdf", false),
-            _ => ("txt", false),
-        };
-        Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
-        Response.Headers[HeaderNames.ContentSecurityPolicy] = "default-src 'none'; sandbox";
-        Response.Headers[HeaderNames.CacheControl] = "private, no-store";
-        var tipo = archivo.TipoContenido == Adjunto.Texto ? "text/plain; charset=utf-8" : archivo.TipoContenido;
-        if (!enLinea)
-        {
-            return File(archivo.Contenido, tipo, $"{nombre}.{extension}");
-        }
-
-        Response.Headers[HeaderNames.ContentDisposition] = new ContentDisposition { Inline = true, FileName = $"{nombre}.{extension}" }.ToString();
-        return File(archivo.Contenido, tipo);
     }
 
     private static string Version(Guid? foto) =>

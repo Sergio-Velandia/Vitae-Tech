@@ -12,7 +12,6 @@ internal sealed class TrasladoConfiguracion : IEntityTypeConfiguration<Traslado>
     {
         builder.ToTable("traslado", t => t.HasCheckConstraint("ck_traslado_diagnostico", "btrim(diagnostico) <> ''"));
         builder.HasKey(t => t.EventoId);
-        builder.Property(t => t.Diagnostico).HasMaxLength(LimitesHistorial.Largo);
         builder.HasOne(t => t.Evento).WithOne(e => e.Traslado)
             .HasForeignKey<Traslado>(t => t.EventoId).OnDelete(DeleteBehavior.Restrict);
     }
@@ -28,7 +27,6 @@ internal sealed class TrasladoReservadoConfiguracion : IEntityTypeConfiguration<
             t.HasCheckConstraint("ck_traslado_reservado_empresas", "empresa_origen_id <> empresa_destino_id");
         });
         builder.HasKey(t => t.EventoId);
-        builder.Property(t => t.Motivo).HasMaxLength(LimitesHistorial.Medio);
         builder.Property(t => t.DatosAnteriores).HasColumnType("jsonb");
 
         // Sin navegaciones en ningún sentido, como la parte interna: solo las llaves foráneas.

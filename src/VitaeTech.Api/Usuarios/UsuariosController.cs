@@ -118,7 +118,7 @@ public sealed class UsuariosController(
     /// </remarks>
     /// <response code="200">Enlace generado. No se vuelve a mostrar.</response>
     /// <response code="404">No existe.</response>
-    /// <response code="409">El usuario está inactivo, o es un cliente sin empresas activas.</response>
+    /// <response code="409">El usuario está inactivo, sus datos se borraron, o es un cliente sin empresas activas.</response>
     [HttpPost("{id:guid}/invitacion")]
     [ProducesResponseType<InvitacionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -129,6 +129,11 @@ public sealed class UsuariosController(
         if (usuario is null)
         {
             return NoEncontrado();
+        }
+
+        if (usuario.DatosBorradosEn is not null)
+        {
+            return this.DatosBorrados();
         }
 
         if (!usuario.PuedeIniciarSesion)
@@ -170,7 +175,7 @@ public sealed class UsuariosController(
     /// <summary>Actualiza nombre, correo, estado o contraseña de un usuario.</summary>
     /// <remarks>Desactivar o cambiar la contraseña revoca todas sus sesiones abiertas.</remarks>
     /// <response code="404">No existe.</response>
-    /// <response code="409">Correo ya usado, el admin intenta desactivarse a sí mismo, o alguien cambió la cuenta después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
+    /// <response code="409">Correo ya usado, datos borrados, el admin intenta desactivarse a sí mismo, o alguien cambió la cuenta después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPut("{id:guid}")]
     [ProducesResponseType<UsuarioDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -187,6 +192,12 @@ public sealed class UsuariosController(
         if (id == contexto.UsuarioId && datos.Activo == false)
         {
             return AutoDesactivacion();
+        }
+
+        // Antes que la versión: un formulario viejo podría devolver el nombre de alguien ya borrado, y aquí no hay nada que comparar.
+        if (usuario.DatosBorradosEn is not null)
+        {
+            return this.DatosBorrados();
         }
 
         if (usuario.Version != datos.Version)
@@ -225,10 +236,10 @@ public sealed class UsuariosController(
     }
 
     /// <summary>Desactiva un usuario y cierra sus sesiones.</summary>
-    /// <remarks>No borra datos (el borrado de datos personales llega en una fase posterior).</remarks>
+    /// <remarks>No borra datos (para eso están las solicitudes de borrado, en /api/supresiones).</remarks>
     /// <response code="204">Desactivado.</response>
     /// <response code="404">No existe.</response>
-    /// <response code="409">El admin no puede desactivarse a sí mismo.</response>
+    /// <response code="409">El admin no puede desactivarse a sí mismo, o los datos de la cuenta se borraron.</response>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -238,6 +249,11 @@ public sealed class UsuariosController(
         if (id == contexto.UsuarioId)
         {
             return AutoDesactivacion();
+        }
+
+        if (await db.Usuarios.AnyAsync(u => u.Id == id && u.DatosBorradosEn != null, ct))
+        {
+            return this.DatosBorrados();
         }
 
         var filas = await db.Usuarios.Where(u => u.Id == id)
