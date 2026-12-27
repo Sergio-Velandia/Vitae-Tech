@@ -80,6 +80,7 @@ for (const quien of Object.keys(PAGINAS)) {
     expect(await revisarPaginas(pagina, PAGINAS[quien])).toEqual([])
 
     // Aquí y no en una prueba aparte: la API deja iniciar cinco sesiones por minuto con el mismo correo.
+    if (quien === 'tecnico') await revisarPanelEnElCelular(pagina)
     if (!PAGINAS[quien].includes(FICHA)) return
     await pagina.goto(FICHA)
     await expect(pagina.getByText('Etapa 2 de 4, Diagnóstico.')).toBeAttached()
@@ -89,8 +90,10 @@ for (const quien of Object.keys(PAGINAS)) {
   })
 }
 
-test('en el celular, el panel dice en qué lista se está y sus botones ocupan todo el ancho', async ({ browser }) => {
-  const { pagina } = await sesionDe(browser, 'tecnico', { viewport: { width: 375, height: 667 } })
+/** En el celular, el panel dice en qué lista se está y sus botones ocupan todo el ancho. */
+async function revisarPanelEnElCelular(pagina) {
+  await pagina.goto('/panel')
+  await esperarContenido(pagina)
   // El encabezado: dos filas en el celular y una sola desde 640 px.
   for (const [ancho, alto] of [[320, 96], [375, 96], [640, 56], [768, 56], [1024, 56]]) {
     await pagina.setViewportSize({ width: ancho, height: 667 })
@@ -113,10 +116,10 @@ test('en el celular, el panel dice en qué lista se está y sus botones ocupan t
   // Con el botón al final de la pantalla, el título de la lista sigue a la vista.
   await boton.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - 200))
   await expect(lista.getByRole('heading', { level: 2 })).toBeInViewport({ ratio: 1 })
-})
+}
 
-test('iniciar sesión, la invitación y la página que no existe cumplen AA', async ({ page }) => {
-  expect(await revisarPaginas(page, ['/entrar', '/invitacion', '/no-existe'])).toEqual([])
+test('iniciar sesión, la invitación, la privacidad y la página que no existe cumplen AA', async ({ page }) => {
+  expect(await revisarPaginas(page, ['/entrar', '/invitacion', '/privacidad', '/privacidad?version=1', '/no-existe'])).toEqual([])
 })
 
 test('con la API caída, el recuadro del sistema cumple AA y tiene su letra', async ({ page }) => {
@@ -134,7 +137,7 @@ test('el pie está al final de la página, con la versión del proyecto, y la ma
   await page.goto('/entrar')
   await esperarContenido(page)
   const pie = page.getByRole('contentinfo')
-  await expect(pie).toHaveText(`Vitae Tech v${version}`)
+  await expect(pie).toHaveText(`Vitae Tech v${version}Privacidad`)
   const caja = await pie.boundingBox()
   expect(caja.y + caja.height).toBe(1200)
   for (const marca of [pie, page.getByRole('banner')]) {

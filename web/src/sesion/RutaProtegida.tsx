@@ -1,9 +1,14 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { PantallaCarga, PantallaErrorSistema, PantallaEspera, PantallaSinConexion } from '../arranque/Pantallas.tsx'
+import { MarcoAutorizacion } from '../componentes/Marcos.tsx'
+import { PaginaAutorizar } from '../paginas/Autorizar.tsx'
 import { useSesion } from './contexto.ts'
 import { rutaEntrar } from './volver.ts'
 
-/** Las rutas de adentro piden sesión. Sin ella, manda a iniciar sesión y, al entrar, devuelve a donde se iba. */
+/**
+ * Las rutas de adentro piden sesión. Sin ella, manda a iniciar sesión y, al entrar, devuelve a donde se iba. Si le falta autorizar el
+ * uso de sus datos, en esa misma dirección muestra el aviso.
+ */
 export function RutaProtegida() {
   const { estado, reintentar } = useSesion()
   const { pathname, search } = useLocation()
@@ -20,6 +25,12 @@ export function RutaProtegida() {
     case 'anonima':
       return <Navigate to={estado.salio ? '/entrar' : rutaEntrar(`${pathname}${search}`, estado.terminada)} replace />
     case 'activa':
-      return <Outlet />
+      return estado.usuario.autorizacionPendiente ? (
+        <MarcoAutorizacion>
+          <PaginaAutorizar />
+        </MarcoAutorizacion>
+      ) : (
+        <Outlet />
+      )
   }
 }

@@ -20,6 +20,8 @@ export interface ContextoSesion {
   entrar: (correo: string, contrasena: string) => Promise<void>
   /** Cierra la sesión en la API. Si falla, la sesión sigue abierta y el error sube a quien llamó. */
   salir: () => Promise<void>
+  /** Vuelve a pedir quién es la persona, después de autorizar el uso de sus datos. */
+  recargarUsuario: () => Promise<void>
   /** Vuelve a comprobar la sesión después de un fallo de conexión o del servidor. */
   reintentar: () => void
 }

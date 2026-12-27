@@ -1,6 +1,6 @@
 // Controles de formulario de la base, con el mismo trato de errores que Campo: icono, texto y borde, ligados al
 // control con aria-describedby y anunciados al aparecer.
-import { useId, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { CLASES_INPUT, Etiqueta, MensajeDeCampo } from './Campo.tsx'
 
 const CLASES_ERROR = 'border-texto ring-1 ring-texto ring-inset'
@@ -136,6 +136,36 @@ export function Opciones(
       </div>
       <MensajeDeCampo id={`${id}-error`} error={error} />
     </fieldset>
+  )
+}
+
+/** Una sola casilla para aceptar o declarar algo. Quien la usa nunca la muestra ya marcada. */
+export function Casilla({ id, marcada, alCambiar, error, children, ref }: {
+  id: string
+  marcada: boolean
+  alCambiar: (marcada: boolean) => void
+  error: string | undefined
+  children: ReactNode
+  ref?: Ref<HTMLInputElement> | undefined
+}) {
+  return (
+    <div>
+      <label className={`flex min-h-12 cursor-pointer items-start gap-3 rounded-md border bg-panel p-3 has-checked:border-acento ${error ? CLASES_ERROR : 'border-borde'}`}>
+        <input
+          ref={ref}
+          id={id}
+          type="checkbox"
+          checked={marcada}
+          onChange={(evento) => alCambiar(evento.target.checked)}
+          required
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-error`}
+          className="mt-0.5 size-5 shrink-0 accent-acento"
+        />
+        <span>{children}</span>
+      </label>
+      <MensajeDeCampo id={`${id}-error`} error={error} />
+    </div>
   )
 }
 

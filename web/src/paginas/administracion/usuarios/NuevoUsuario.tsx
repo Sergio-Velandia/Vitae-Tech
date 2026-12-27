@@ -5,6 +5,7 @@ import { asignarEmpresa, crearCliente, rutaEmpresas } from '../../../api/adminis
 import type { Empresa, ListaPaginada, UsuarioAdministrado } from '../../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
 import { Campo } from '../../../componentes/Campo.tsx'
+import { Casilla } from '../../../componentes/Controles.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
 import { useConsulta } from '../../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../../utilidades/useFormulario.ts'
@@ -67,10 +68,15 @@ export function PaginaNuevoUsuario() {
   )
 }
 
+const validar = (v: { nombre: string; correo: string; personaAutorizo: boolean }) => ({
+  ...validarDatos(v),
+  personaAutorizo: v.personaAutorizo ? undefined : 'Marca la casilla si la persona te autorizó. Si no, pregúntale antes de crear la cuenta.',
+})
+
 function FormularioNuevoCliente({ empresas }: { empresas: Empresa[] }) {
   const navegar = useNavigate()
   const [elegidas, setElegidas] = useState<string[]>([])
-  const formulario = useFormulario({ borrador: 'nuevo-cliente', inicial: { nombre: '', correo: '' }, validar: validarDatos })
+  const formulario = useFormulario({ borrador: 'nuevo-cliente', inicial: { nombre: '', correo: '', personaAutorizo: false }, validar })
 
   async function enviar() {
     let creado: UsuarioAdministrado | null = null
@@ -107,6 +113,15 @@ function FormularioNuevoCliente({ empresas }: { empresas: Empresa[] }) {
         autoComplete="off"
         spellCheck={false}
       />
+      <Casilla
+        id="personaAutorizo"
+        marcada={formulario.valores.personaAutorizo}
+        alCambiar={(valor) => formulario.cambiar('personaAutorizo', valor)}
+        error={formulario.errores.personaAutorizo}
+      >
+        Esta persona me autorizó a usar su nombre y su correo para crear su cuenta.
+        <span className="block text-sm text-secundario">Al entrar por primera vez leerá el aviso de privacidad y decidirá si lo autoriza.</span>
+      </Casilla>
       <Casillas empresas={empresas} elegidas={elegidas} alCambiar={setElegidas} />
     </Formulario>
   )

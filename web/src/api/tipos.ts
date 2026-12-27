@@ -17,6 +17,8 @@ export interface Usuario {
   correo: string
   rol: Rol
   empresas: EmpresaDelUsuario[]
+  /** Le falta autorizar el uso de sus datos: hasta entonces la API no le responde nada más. Siempre false para el técnico. */
+  autorizacionPendiente: boolean
 }
 
 /** Cuerpo de login y de refresh. El refresh token no viene aquí: queda en la cookie HttpOnly vitae_sesion. */
@@ -264,7 +266,32 @@ export interface UsuarioAdministrado {
   empresaIds: string[]
   /** false: todavía no definió su contraseña (le falta el enlace de invitación). */
   tieneContrasena: boolean
+  /** De la más reciente a la más antigua. */
+  autorizaciones: Autorizacion[]
   version: number
+}
+
+/** Constancia de una autorización del uso de datos personales. */
+export interface Autorizacion {
+  versionAviso: number
+  fecha: string
+  medio: 'invitacion' | 'al_entrar' | 'declarada_por_tecnico'
+}
+
+/** GET /api/privacidad: el aviso corto y la política, con el formato de TextoLegal. */
+export interface Privacidad {
+  version: number
+  publicadoEn: string
+  aviso: string
+  politica: string
+  responsable: string
+  correo: string
+  telefono: string
+}
+
+/** POST /api/invitaciones/consulta */
+export interface InvitacionConsultada {
+  pideAutorizacion: boolean
 }
 
 /** POST /api/usuarios/{id}/invitacion: el enlace de un solo uso. Se muestra una vez y nunca se guarda. */

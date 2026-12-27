@@ -9,6 +9,8 @@ export class ErrorApi extends Error {
   readonly titulo: string
   readonly detalle: string | undefined
   readonly errores: Readonly<Record<string, readonly string[]>>
+  /** El caso, si la API lo nombra: "version_desactualizada", "autorizacion_pendiente", "aviso_cambio". */
+  readonly codigo: string | undefined
   /** Segundos de la cabecera Retry-After (429). */
   readonly reintentarEnSegundos: number | undefined
 
@@ -19,6 +21,7 @@ export class ErrorApi extends Error {
     this.titulo = problema.title ?? ''
     this.detalle = problema.detail ?? undefined
     this.errores = problema.errors ?? {}
+    this.codigo = problema.codigo
     this.reintentarEnSegundos = reintentarEnSegundos
   }
 

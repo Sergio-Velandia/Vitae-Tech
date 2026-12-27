@@ -322,7 +322,7 @@ describe('administración', () => {
   it('una cuenta: conserva el nombre escrito, toma el correo nuevo y, tras guardar, sigue con la versión nueva', async () => {
     let cuenta = {
       id: 'us-1', nombre: 'Cliente Ficticio', correo: 'cliente@ejemplo.test', rol: 'cliente', activo: true,
-      datosBorradosEn: null, empresaIds: [], tieneContrasena: true, version: 5,
+      datosBorradosEn: null, empresaIds: [], tieneContrasena: true, autorizaciones: [], version: 5,
     }
     const versiones: number[] = []
     conSesion({

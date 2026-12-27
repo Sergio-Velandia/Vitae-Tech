@@ -15,6 +15,7 @@ import { useFormulario } from '../../../utilidades/useFormulario.ts'
 import type { Visto } from '../../../utilidades/vigencia.ts'
 import { EncabezadoDetalle, Seccion } from '../comun.tsx'
 import { estadoDeCuenta, LISTA, mensajeDeFallo, rolDe, rutaDe, useUsuariosYEmpresas, validarDatos } from './comun.ts'
+import { AutorizacionDeDatos } from './AutorizacionDeDatos.tsx'
 import { Invitar } from './Invitar.tsx'
 import { Membresias } from './Membresias.tsx'
 
@@ -80,6 +81,11 @@ function DetalleUsuario({ inicial, empresas }: { inicial: UsuarioAdministrado; e
         />
         <Aviso tipo="informacion">{aviso}</Aviso>
       </Seccion>
+      {esCliente && (
+        <Seccion titulo="Autorización de datos">
+          <AutorizacionDeDatos autorizaciones={usuario.autorizaciones} />
+        </Seccion>
+      )}
       {usuario.id !== yo.id && (
         <Seccion titulo={usuario.activo ? 'Desactivar' : 'Reactivar'}>
           {usuario.activo ? (

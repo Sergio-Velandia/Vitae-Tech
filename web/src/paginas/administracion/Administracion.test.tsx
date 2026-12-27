@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Empresa, UsuarioAdministrado } from '../../api/tipos.ts'
 import { conSesion, json, sinContenido, usuarioAdmin, usuarioCliente, type PeticionSimulada } from '../../pruebas/apiSimulada.ts'
@@ -21,6 +21,7 @@ const cliente = (cambios: Partial<UsuarioAdministrado> = {}): UsuarioAdministrad
   version: 5,
   empresaIds: [papeleria.id],
   tieneContrasena: false,
+  autorizaciones: [],
   ...cambios,
 })
 const tecnico: UsuarioAdministrado = { ...cliente(), id: usuarioAdmin.id, nombre: usuarioAdmin.nombre, correo: usuarioAdmin.correo, rol: 'admin', empresaIds: [], tieneContrasena: true }
@@ -186,6 +187,8 @@ describe('usuarios', () => {
     const { usuario, direccion } = renderizarApp('/administracion/usuarios/nuevo')
     // Solo se ofrecen las empresas activas.
     const casillas = await screen.findByRole('group', { name: 'Empresas (opcional)' })
+    const autorizo = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Esta persona me autorizó/ })
+    expect(autorizo.checked).toBe(false)
     expect(within(casillas).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['Papelería de Prueba', 'Taller Ficticio'])
     expect(screen.queryByLabelText(/Contraseña/)).toBeNull()
 
@@ -197,9 +200,14 @@ describe('usuarios', () => {
     await usuario.click(screen.getByRole('checkbox', { name: 'Papelería de Prueba' }))
     await usuario.click(screen.getByRole('checkbox', { name: 'Taller Ficticio' }))
     await usuario.click(screen.getByRole('button', { name: 'Crear cliente' }))
+    // Sin declarar que la persona autorizó, no se crea.
+    expect(screen.getByText(/^Marca la casilla si la persona te autorizó/)).toBeTruthy()
+    expect(api.contar('POST /api/usuarios')).toBe(0)
+    await usuario.click(autorizo)
+    await usuario.click(screen.getByRole('button', { name: 'Crear cliente' }))
 
     await waitFor(() => expect(direccion()).toBe('/administracion/usuarios/us-9'))
-    expect(cuerpoDe(api, 'POST', '/api/usuarios')).toEqual({ nombre: 'Cliente Nuevo', correo: 'nuevo@ejemplo.test', rol: 'cliente' })
+    expect(cuerpoDe(api, 'POST', '/api/usuarios')).toEqual({ nombre: 'Cliente Nuevo', correo: 'nuevo@ejemplo.test', rol: 'cliente', personaAutorizo: true })
     expect(await screen.findByText('Creaste la cuenta de Cliente Nuevo, pero no se asignó Taller Ficticio. Asígnala aquí abajo.')).toBeTruthy()
   })
 
@@ -210,8 +218,34 @@ describe('usuarios', () => {
     const { usuario } = renderizarApp('/administracion/usuarios/nuevo')
     await usuario.type(await screen.findByLabelText('Nombre completo'), 'Cliente Repetido')
     await usuario.type(screen.getByLabelText('Correo'), 'cliente@ejemplo.test')
+    await usuario.click(screen.getByRole('checkbox', { name: /^Esta persona me autorizó/ }))
     await usuario.click(screen.getByRole('button', { name: 'Crear cliente' }))
     expect(await screen.findByText('Ya existe un usuario con ese correo.')).toBeTruthy()
+  })
+
+  it('muestra cuándo y cómo autorizó un cliente, y nada de eso para el técnico', async () => {
+    apiAdmin({
+      'GET /api/usuarios/us-1': () =>
+        json(cliente({ autorizaciones: [
+          { versionAviso: 2, fecha: '2026-12-26T15:00:00+00:00', medio: 'al_entrar' },
+          { versionAviso: 1, fecha: '2026-12-20T15:00:00+00:00', medio: 'declarada_por_tecnico' },
+        ] })),
+      [`GET /api/usuarios/${tecnico.id}`]: () => json(tecnico),
+    })
+    const { enrutador } = renderizarApp('/administracion/usuarios/us-1')
+    expect(await screen.findByText('La persona la dio al iniciar sesión.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Leer la versión 2 del aviso' }).getAttribute('href')).toBe('/privacidad?version=2')
+    expect(screen.queryByText(/^Todavía no ha autorizado/)).toBeNull()
+
+    await act(() => enrutador.navigate(`/administracion/usuarios/${tecnico.id}`))
+    expect(await screen.findByRole('heading', { level: 1, name: tecnico.nombre })).toBeTruthy()
+    expect(screen.queryByText('Autorización de datos')).toBeNull()
+  })
+
+  it('lo que declaró el técnico no cuenta como autorización de la persona', async () => {
+    apiAdmin({ 'GET /api/usuarios/us-1': () => json(cliente({ autorizaciones: [{ versionAviso: 1, fecha: '2026-12-20T15:00:00+00:00', medio: 'declarada_por_tecnico' }] })) })
+    renderizarApp('/administracion/usuarios/us-1')
+    expect(await screen.findByText(/^Todavía no ha autorizado/)).toBeTruthy()
   })
 
   it('el enlace de invitación se muestra una vez, se copia y no se guarda en ninguna parte', async () => {

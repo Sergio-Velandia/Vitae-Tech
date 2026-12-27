@@ -107,9 +107,8 @@ export function MarcoPublico() {
   )
 }
 
-/** Páginas con sesión: encabezado con la navegación, el tema y el cierre de sesión. */
-export function MarcoApp() {
-  const usuario = useUsuario()
+/** Cerrar la sesión desde el encabezado, y el recuadro del sistema si no se pudo. */
+function useCierre() {
   const { salir } = useSesion()
   const navegar = useNavigate()
   const [saliendo, setSaliendo] = useState(false)
@@ -128,6 +127,60 @@ export function MarcoApp() {
     }
   }
 
+  return {
+    boton: (
+      <button
+        type="button"
+        onClick={() => void cerrar()}
+        className="inline-flex min-h-11 items-center px-2 text-sm text-secundario max-[359px]:px-0 underline-offset-4 hover:text-texto hover:underline"
+      >
+        {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
+      </button>
+    ),
+    fallo: falloAlSalir && (
+      <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+        <RecuadroArranque
+          nivel={2}
+          rol="alert"
+          titulo="No se pudo cerrar la sesión"
+          acciones={<BotonArranque alPulsar={() => void cerrar()}>Cerrar sesión otra vez</BotonArranque>}
+        >
+          <p>
+            {falloAlSalir === 'sin-conexion'
+              ? 'No hubo respuesta del servidor y tu sesión sigue abierta. Revisa tu conexión y vuelve a intentarlo.'
+              : 'El sistema tuvo un error y tu sesión sigue abierta. Vuelve a intentarlo en un momento.'}
+          </p>
+        </RecuadroArranque>
+      </div>
+    ),
+  }
+}
+
+/** Con sesión pero sin autorización: solo el tema y cerrar la sesión, porque no hay a dónde navegar. */
+export function MarcoAutorizacion({ children }: { children: ReactNode }) {
+  const cierre = useCierre()
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <Encabezado>
+        <div className="mx-auto flex min-h-12 max-w-6xl items-stretch justify-between px-4 sm:min-h-14 sm:px-6">
+          <Marca />
+          <span className="flex items-center gap-2">
+            <BotonTema />
+            {cierre.boton}
+          </span>
+        </div>
+      </Encabezado>
+      {cierre.fallo}
+      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">{children}</Contenido>
+      <Pie />
+    </div>
+  )
+}
+
+/** Páginas con sesión: encabezado con la navegación, el tema y el cierre de sesión. */
+export function MarcoApp() {
+  const usuario = useUsuario()
+  const cierre = useCierre()
   return (
     <div className="flex min-h-dvh flex-col">
       <Encabezado>
@@ -144,32 +197,11 @@ export function MarcoApp() {
           <div className="ml-auto flex items-center gap-2 max-[359px]:gap-0">
             <span className="hidden text-sm text-secundario lg:inline">{usuario.nombre}</span>
             <BotonTema />
-            <button
-              type="button"
-              onClick={() => void cerrar()}
-              className="inline-flex min-h-11 items-center px-2 text-sm text-secundario max-[359px]:px-0 underline-offset-4 hover:text-texto hover:underline"
-            >
-              {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
-            </button>
+            {cierre.boton}
           </div>
         </div>
       </Encabezado>
-      {falloAlSalir && (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-          <RecuadroArranque
-            nivel={2}
-            rol="alert"
-            titulo="No se pudo cerrar la sesión"
-            acciones={<BotonArranque alPulsar={() => void cerrar()}>Cerrar sesión otra vez</BotonArranque>}
-          >
-            <p>
-              {falloAlSalir === 'sin-conexion'
-                ? 'No hubo respuesta del servidor y tu sesión sigue abierta. Revisa tu conexión y vuelve a intentarlo.'
-                : 'El sistema tuvo un error y tu sesión sigue abierta. Vuelve a intentarlo en un momento.'}
-            </p>
-          </RecuadroArranque>
-        </div>
-      )}
+      {cierre.fallo}
       <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">
         <Outlet />
       </Contenido>

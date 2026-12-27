@@ -3,6 +3,8 @@
 export interface AceptarInvitacion {
   token?: string
   contrasena?: string
+  versionAviso?: number | null
+  acepto?: boolean
 }
 
 export interface ActualizarEmpresa {
@@ -19,6 +21,17 @@ export interface ActualizarUsuario {
   activo?: boolean | null
   nuevaContrasena?: string | null
   version?: number | null
+}
+
+export interface AutorizacionDto {
+  versionAviso: number
+  fecha: string
+  medio: MedioAutorizacion
+}
+
+export interface AutorizarTratamiento {
+  versionAviso?: number | null
+  acepto?: boolean
 }
 
 export interface AvanceServicio {
@@ -59,6 +72,10 @@ export interface ConfirmarEquipo {
   identificacion?: DatosIdentificacion | null
   ficha?: DatosFicha | null
   versionEquipo?: number | null
+}
+
+export interface ConsultarInvitacion {
+  token?: string
 }
 
 export interface CorreccionCambio {
@@ -118,6 +135,7 @@ export interface CrearUsuario {
   correo?: string
   contrasena?: string | null
   rol?: Rol
+  personaAutorizo?: boolean
 }
 
 export interface DatoPersonalCorregidoDto {
@@ -322,10 +340,16 @@ export interface FichaTecnicaDto {
   horarioUso: string | null
 }
 
+export interface InvitacionConsultada {
+  pideAutorizacion: boolean
+}
+
 export interface InvitacionDto {
   enlace: string
   expiraEn: string
 }
+
+export type MedioAutorizacion = 'invitacion' | 'al_entrar' | 'declarada_por_tecnico'
 
 export interface NuevaCorreccion {
   motivo?: string
@@ -385,6 +409,16 @@ export interface ParteInternaDtoListaPaginada {
   total: number
 }
 
+export interface PrivacidadDto {
+  version: number
+  publicadoEn: string
+  aviso: string
+  politica: string
+  responsable: string
+  correo: string
+  telefono: string
+}
+
 export interface ProblemDetails {
   type: string | null
   title: string | null
@@ -399,6 +433,7 @@ export interface RespuestaMe {
   correo: string
   rol: Rol
   empresas: EmpresaDelUsuario[]
+  autorizacionPendiente: boolean
 }
 
 export interface RespuestaTokens {
@@ -470,6 +505,7 @@ export interface UsuarioDto {
   datosBorradosEn: string | null
   empresaIds: string[]
   tieneContrasena: boolean
+  autorizaciones: AutorizacionDto[]
   version: number
 }
 
@@ -491,6 +527,7 @@ export interface ValidationProblemDetails {
 
 /** Todo lo que responde la API. contrato.ts debe decir con qué tipo de la app se compara cada uno. */
 export interface Respuestas {
+  AutorizacionDto: AutorizacionDto
   CambioDto: CambioDto
   ComponenteCambiadoDto: ComponenteCambiadoDto
   CorreccionDto: CorreccionDto
@@ -505,9 +542,11 @@ export interface Respuestas {
   EventoHistorialDtoListaPaginada: EventoHistorialDtoListaPaginada
   EvidenciaDto: EvidenciaDto
   FichaTecnicaDto: FichaTecnicaDto
+  InvitacionConsultada: InvitacionConsultada
   InvitacionDto: InvitacionDto
   ParteInternaDto: ParteInternaDto
   ParteInternaDtoListaPaginada: ParteInternaDtoListaPaginada
+  PrivacidadDto: PrivacidadDto
   ProblemDetails: ProblemDetails
   RespuestaMe: RespuestaMe
   RespuestaTokens: RespuestaTokens

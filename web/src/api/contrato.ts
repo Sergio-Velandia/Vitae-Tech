@@ -2,6 +2,7 @@
 // app espera su tipo. Son solo tipos: si algo no coincide, falla npm run build y dice en qué campo.
 import type { Respuestas } from './contrato.gen.ts'
 import type {
+  Autorizacion,
   CambioComponente,
   ComponenteCambiado,
   Correccion,
@@ -14,8 +15,10 @@ import type {
   Evidencia,
   FichaTecnica,
   Invitacion,
+  InvitacionConsultada,
   ListaPaginada,
   ParteInterna,
+  Privacidad,
   RespuestaTokens,
   Servicio,
   TrasladoReservado,
@@ -26,6 +29,7 @@ import type {
 
 /** Con qué tipo de la app se compara cada respuesta. Una respuesta nueva de la API obliga a agregarla aquí. */
 interface TiposDeLaApp {
+  AutorizacionDto: Autorizacion
   CambioDto: CambioComponente
   ComponenteCambiadoDto: ComponenteCambiado
   CorreccionDto: Correccion
@@ -40,9 +44,11 @@ interface TiposDeLaApp {
   EventoHistorialDtoListaPaginada: ListaPaginada<EventoHistorial>
   EvidenciaDto: Evidencia
   FichaTecnicaDto: FichaTecnica
+  InvitacionConsultada: InvitacionConsultada
   InvitacionDto: Invitacion
   ParteInternaDto: ParteInterna
   ParteInternaDtoListaPaginada: ListaPaginada<ParteInterna>
+  PrivacidadDto: Privacidad
   ProblemDetails: DetalleProblema
   RespuestaMe: Usuario
   RespuestaTokens: RespuestaTokens

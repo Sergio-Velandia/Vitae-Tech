@@ -25,9 +25,9 @@ export const actualizarEmpresa = (id: string, datos: DatosEmpresa & { activa: bo
 
 export const desactivarEmpresa = (id: string) => pedir<unknown>(rutaEmpresa(id), { metodo: 'DELETE' })
 
-/** Crea un cliente sin contraseña: la define con su enlace de invitación. */
+/** Crea un cliente sin contraseña: la define con su enlace de invitación. El técnico declaró que la persona lo autorizó. */
 export const crearCliente = (nombre: string, correo: string) =>
-  pedir<UsuarioAdministrado>('/api/usuarios', { metodo: 'POST', cuerpo: { nombre, correo, rol: 'cliente' } })
+  pedir<UsuarioAdministrado>('/api/usuarios', { metodo: 'POST', cuerpo: { nombre, correo, rol: 'cliente', personaAutorizo: true } })
 
 export const actualizarUsuario = (id: string, datos: { nombre: string; correo: string; activo: boolean; version: number }) =>
   pedir<UsuarioAdministrado>(rutaUsuario(id), { metodo: 'PUT', cuerpo: { ...datos, nuevaContrasena: null } satisfies ActualizarUsuario })

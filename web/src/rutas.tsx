@@ -6,6 +6,7 @@ import { PaginaEquipos } from './paginas/Equipos.tsx'
 import { PaginaFichaEquipo } from './paginas/FichaEquipo.tsx'
 import { PaginaInvitacion } from './paginas/Invitacion.tsx'
 import { PaginaPanel } from './paginas/Panel.tsx'
+import { PaginaPrivacidad } from './paginas/Privacidad.tsx'
 import {
   PaginaAbrirServicio,
   PaginaConfirmarEquipo,
@@ -42,9 +43,9 @@ export const rutas: RouteObject[] = [
         children: [{ element: <MarcoPublico />, children: [{ path: 'entrar', element: <PaginaEntrar /> }] }],
       },
       {
-        // La invitación no espera a comprobar la sesión: no la necesita.
+        // La invitación y la privacidad no esperan a comprobar la sesión: no la necesitan.
         element: <MarcoPublico />,
-        children: [{ path: 'invitacion', element: <div className="max-w-md"><PaginaInvitacion /></div> }],
+        children: [{ path: 'invitacion', element: <PaginaInvitacion /> }, { path: 'privacidad', element: <PaginaPrivacidad /> }],
       },
       {
         element: <RutaProtegida />,

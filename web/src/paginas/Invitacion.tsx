@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { aceptarInvitacion } from '../api/cliente.ts'
+import { aceptarInvitacion, consultarInvitacion, pedirSinSesion, type OpcionesPedido } from '../api/cliente.ts'
 import { ErrorApi, ErrorSinConexion } from '../api/errores.ts'
+import { rutaPrivacidad } from '../api/privacidad.ts'
+import type { Privacidad } from '../api/tipos.ts'
+import { CargaEnPagina, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.tsx'
 import { Boton } from '../componentes/Boton.tsx'
 import { CampoContrasena } from '../componentes/Campo.tsx'
+import { Consentimiento, FALTA_CASILLA } from '../componentes/Consentimiento.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
+import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
 import { LONGITUD_MINIMA, tokenDelEnlace } from './invitacion.ts'
 import { enSegundos } from '../utilidades/formato.ts'
-
+import { SiNoAutoriza } from './Autorizar.tsx'
 
 function validar(contrasena: string): string | undefined {
   if (!contrasena) return `Escribe una contraseña de al menos ${LONGITUD_MINIMA} caracteres.`
@@ -24,7 +29,7 @@ function Resultado({ titulo, children, accion }: { titulo: string; children: Rea
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => ref.current?.focus(), [])
   return (
-    <div>
+    <div className="max-w-md">
       <h1 ref={ref} tabIndex={-1} className="text-3xl font-semibold tracking-tight outline-none sm:text-4xl">
         {titulo}
       </h1>
@@ -47,20 +52,22 @@ export function PaginaInvitacion() {
     if (hash) navegar({ pathname, search }, { replace: true })
   }, [hash, pathname, search, navegar])
   // Un enlace nuevo empieza de cero, sin lo que quedó del anterior.
-  return <CrearContrasena key={enlace} token={tokenDelEnlace(enlace)} />
+  return <Enlace key={enlace} token={tokenDelEnlace(enlace)} />
 }
 
-function CrearContrasena({ token }: { token: string | null }) {
-  const [contrasena, setContrasena] = useState('')
-  const [tocado, setTocado] = useState(false)
-  const [error, setError] = useState<string | undefined>()
-  const [enviando, setEnviando] = useState(false)
-  const [resultado, setResultado] = useState<'guardada' | 'enlace-no-valido' | null>(null)
-  const [mensajeEnlace, setMensajeEnlace] = useState<string>('')
-  const [falloSistema, setFalloSistema] = useState<'sin-conexion' | 'sistema' | null>(null)
-  const refContrasena = useRef<HTMLInputElement>(null)
+/** Antes de pedir nada: si el enlace sirve y si la persona tiene que autorizar el uso de sus datos. */
+function Enlace({ token }: { token: string | null }) {
+  const preparar = useCallback(
+    async (_ruta: string, { senal }: OpcionesPedido) => {
+      if (!token) return null
+      const { pideAutorizacion } = await consultarInvitacion(token, senal)
+      return pideAutorizacion ? pedirSinSesion<Privacidad>(rutaPrivacidad(), { senal }) : null
+    },
+    [token],
+  )
+  const [preparacion, volverAPreparar] = useConsulta<Privacidad | null>('invitacion', preparar)
 
-  useTitulo(resultado === 'guardada' ? 'Contraseña guardada' : 'Crea tu contraseña')
+  useTitulo('Crea tu contraseña')
 
   if (!token) {
     return (
@@ -70,6 +77,41 @@ function CrearContrasena({ token }: { token: string | null }) {
       </Resultado>
     )
   }
+  if (preparacion.estado === 'cargando') return <CargaEnPagina texto="Revisando el enlace" />
+  if (preparacion.estado === 'error') {
+    const deToken = preparacion.error instanceof ErrorApi ? preparacion.error.erroresDe('token')[0] : undefined
+    return deToken ? <EnlaceVencido mensaje={deToken} /> : <ErrorEnPagina error={preparacion.error} alReintentar={volverAPreparar} nivel={1} />
+  }
+  return <CrearContrasena token={token} privacidad={preparacion.datos} alCambiarElAviso={volverAPreparar} />
+}
+
+const EnlaceVencido = ({ mensaje }: { mensaje: string }) => (
+  <Resultado titulo="Este enlace ya no sirve" accion="Ir a iniciar sesión">
+    <p>{mensaje}</p>
+  </Resultado>
+)
+
+interface PropsCrear {
+  token: string
+  /** El aviso que debe autorizar; null si ya lo hizo o si es el técnico. */
+  privacidad: Privacidad | null
+  alCambiarElAviso: () => void
+}
+
+function CrearContrasena({ token, privacidad, alCambiarElAviso }: PropsCrear) {
+  const [contrasena, setContrasena] = useState('')
+  const [tocado, setTocado] = useState(false)
+  const [error, setError] = useState<string | undefined>()
+  const [enviando, setEnviando] = useState(false)
+  const [resultado, setResultado] = useState<'guardada' | 'enlace-no-valido' | null>(null)
+  const [mensajeEnlace, setMensajeEnlace] = useState<string>('')
+  const [falloSistema, setFalloSistema] = useState<'sin-conexion' | 'sistema' | null>(null)
+  const refContrasena = useRef<HTMLInputElement>(null)
+  const [marcada, setMarcada] = useState(false)
+  const [errorCasilla, setErrorCasilla] = useState<string | undefined>()
+  const refCasilla = useRef<HTMLInputElement>(null)
+
+  useTitulo(resultado === 'guardada' ? 'Contraseña guardada' : 'Crea tu contraseña')
 
   if (resultado === 'guardada') {
     return (
@@ -80,25 +122,24 @@ function CrearContrasena({ token }: { token: string | null }) {
   }
 
   if (resultado === 'enlace-no-valido') {
-    return (
-      <Resultado titulo="Este enlace ya no sirve" accion="Ir a iniciar sesión">
-        <p>{mensajeEnlace}</p>
-      </Resultado>
-    )
+    return <EnlaceVencido mensaje={mensajeEnlace} />
   }
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
-    if (enviando || !token) return
+    if (enviando) return
     const encontrado = validar(contrasena)
     setTocado(true)
     setError(encontrado)
     setFalloSistema(null)
+    const faltaCasilla = privacidad !== null && !marcada
+    setErrorCasilla(faltaCasilla ? FALTA_CASILLA : undefined)
     if (encontrado) return refContrasena.current?.focus()
+    if (faltaCasilla) return refCasilla.current?.focus()
 
     setEnviando(true)
     try {
-      await aceptarInvitacion(token, contrasena)
+      await aceptarInvitacion(token, contrasena, privacidad?.version ?? null)
       setResultado('guardada')
     } catch (problema) {
       setEnviando(false)
@@ -111,6 +152,9 @@ function CrearContrasena({ token }: { token: string | null }) {
         } else if (deContrasena) {
           setError(deContrasena)
           refContrasena.current?.focus()
+        } else if (problema.erroresDe('acepto')[0] || problema.codigo === 'aviso_cambio') {
+          // El aviso cambió, o empezó a pedirse, después de abrir la página: se muestra el que toca.
+          alCambiarElAviso()
         } else if (problema.status === 429) {
           setError(`Demasiados intentos seguidos. Espera ${enSegundos(problema.reintentarEnSegundos ?? 60)} y vuelve a intentarlo.`)
         } else {
@@ -123,7 +167,7 @@ function CrearContrasena({ token }: { token: string | null }) {
   }
 
   return (
-    <>
+    <div className={privacidad ? 'max-w-2xl' : 'max-w-md'}>
       <TituloPagina>Crea tu contraseña</TituloPagina>
       <p className="mt-3 text-secundario">
         Con ella y tu correo vas a entrar a Vitae Tech. Una frase que recuerdes fácil funciona bien.
@@ -167,10 +211,28 @@ function CrearContrasena({ token }: { token: string | null }) {
           maxLength={200}
           required
         />
+        {privacidad && (
+          <Consentimiento
+            ref={refCasilla}
+            privacidad={privacidad}
+            marcada={marcada}
+            alCambiar={(valor) => {
+              setMarcada(valor)
+              setErrorCasilla(undefined)
+            }}
+            error={errorCasilla}
+          />
+        )}
         <Boton type="submit" ocupado={enviando} textoOcupado="Guardando…" className="w-full sm:w-auto">
           Guardar contraseña
         </Boton>
       </form>
-    </>
+      {privacidad && (
+        <SiNoAutoriza privacidad={privacidad}>
+          No es obligatorio, pero sin tu autorización no puedes usar la aplicación. Cierra esta página: el enlace vence solo. Tu nombre y tu
+          correo ya están guardados, y puedes pedir que se borren.
+        </SiNoAutoriza>
+      )}
+    </div>
   )
 }

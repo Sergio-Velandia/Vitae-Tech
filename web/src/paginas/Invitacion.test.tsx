@@ -24,7 +24,7 @@ describe('crear la contraseña con una invitación', () => {
     expect(await screen.findByRole('heading', { name: 'Contraseña guardada' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe('/entrar')
     const aceptar = api.peticiones.find((p) => p.ruta === '/api/invitaciones/aceptar')
-    expect(aceptar?.cuerpo).toEqual({ token: TOKEN, contrasena: 'una frase larga de prueba' })
+    expect(aceptar?.cuerpo).toEqual({ token: TOKEN, contrasena: 'una frase larga de prueba', versionAviso: null, acepto: false })
   })
 
   it('con un enlace cortado abierto, pegar el completo en la misma pestaña funciona sin recargar', async () => {
