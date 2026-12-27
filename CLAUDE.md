@@ -70,7 +70,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (el detalle de cada tipo de evento en `lineaDeVida/`, con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio; `periodoAnterior.ts`: avisa si el registro es de cuando el equipo era de otra empresa). Las del admin no existen para el cliente |
-| `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
+| `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (una página por archivo en `usuarios/`; la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con una API y una base propias (`scripts/e2e.mjs`, `docker-compose.e2e.yml`), que se borran al terminar (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
@@ -251,4 +251,4 @@ Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
-- Del repaso: el hallazgo 21 se cierra al tocar cada archivo (falta `Usuarios.tsx`, bloque 5) y el 24, en el bloque 8.
+- Del repaso: el 24, en el bloque 8 de la Fase 5. El 21 quedó cerrado en el bloque 5.
