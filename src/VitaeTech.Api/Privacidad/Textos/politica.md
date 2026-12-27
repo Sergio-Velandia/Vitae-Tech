@@ -65,6 +65,7 @@ Escribe a {correo} o llama al {telefono}. No necesitas tener cuenta. Di quién e
 - El historial del equipo sigue: qué se le hizo y cuándo. Queda constancia de que hubo un borrado, sin decir qué decía.
 - Se conserva la prueba de que habías autorizado, sin tu nombre ni tu correo.
 - No se puede retirar lo que ya salió de la aplicación, como un PDF descargado o una orden impresa.
+- Las copias de seguridad anteriores pueden conservar tus datos hasta que se eliminen. Si hay que usar una, se repite el borrado.
 - Si una ley o un contrato obliga a conservar algún dato, se te dice cuál y por qué.
 
 ## 9. Cómo se protegen

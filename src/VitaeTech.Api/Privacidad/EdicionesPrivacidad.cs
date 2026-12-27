@@ -22,7 +22,7 @@ public static class EdicionesPrivacidad
 {
     public static readonly IReadOnlyList<Edicion> Todas =
     [
-        new(1, PideAceptar: true, "80dbd0b5f605c1f14c0dfdd084879e21890ab0c5457883dfcf6d07eaf5d2107d"),
+        new(1, PideAceptar: true, "f96369c1e09f80948c0c2ef158e4d04d1eb96a6cb54c0b9f9d816d4cb6aa13e2"),
     ];
 
     public static Edicion Vigente => Todas[^1];
