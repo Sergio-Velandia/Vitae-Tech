@@ -124,6 +124,7 @@ test('un servicio completo, de la recepción a la entrega, y el traslado del equ
   await test.step('el técnico traslada el equipo a la empresa de ese cliente', async () => {
     test.info().setTimeout(180_000)
     await p.getByRole('link', { name: 'Trasladar el equipo' }).click()
+    await expect(p.getByText(/regístralo antes de trasladarlo/)).toBeVisible()
     await p.getByLabel('Empresa que recibe el equipo').selectOption({ label: 'Andrés Rojas, persona natural (ficticia)' })
     await p.getByLabel('Motivo del traslado').fill('MOTIVO-RESERVADO de la prueba.')
     await p.getByRole('button', { name: 'Siguiente: ficha técnica' }).click()
@@ -149,6 +150,12 @@ test('un servicio completo, de la recepción a la entrega, y el traslado del equ
     const respuesta = p.waitForResponse((r) => r.url().includes('/api/traslados/'))
     await p.getByRole('button', { name: 'Descargar el PDF para Papelería El Trébol (ficticia)' }).first().click()
     expect((await (await respuesta).body()).subarray(0, 5).toString()).toBe('%PDF-')
+
+    // Corregir algo de antes del traslado: avisa que el PDF de esa empresa no lo incluirá.
+    await p.getByRole('button', { name: 'Cambio de componente' }).click()
+    await p.getByRole('link', { name: 'Corregir este cambio' }).click()
+    await expect(p.getByText(/cuando el equipo era de Papelería El Trébol \(ficticia\)\. El PDF para esa empresa no incluirá la corrección/)).toBeVisible()
+    expect(await revisarTodo(p)).toEqual([])
   })
 
   await test.step('el cliente nuevo ve cómo llegó y nada de lo anterior; la clienta anterior ya no lo ve', async () => {

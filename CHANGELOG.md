@@ -24,6 +24,8 @@ saca una copia de tu base antes de actualizar.
   después; la anterior deja de verlo. A quién está asignado, para qué, dónde y a qué horas se usa, el código interno, las licencias,
   el antivirus y la foto no pasan. La app propone en el diagnóstico los componentes cambiados, con su tipo y su fecha. La etiqueta
   pegada en el equipo sigue sirviendo.
+- Dos avisos del traslado: antes de empezar, que los trabajos sin anotar se registran primero; y al corregir algo de cuando el equipo
+  era de otra empresa, que el PDF para esa empresa no lo incluirá.
 - PDF para la empresa anterior, al terminar el traslado o después: su historial y la ficha como estaban ese día. No dice que hubo un
   traslado y va sin el QR.
 - Si alguien cambió los datos mientras escribías, la app te muestra qué cambió, campo por campo, y conserva lo que escribiste y

@@ -61,6 +61,72 @@ public sealed class TrasladosTests(ApiFixture api)
         }
     }
 
+    /// <summary>
+    /// Lo mismo, ruta por ruta y con lo que el recorrido no ve: la búsqueda con texto, los filtros de la lista y la foto, que es una imagen.
+    /// </summary>
+    [Fact]
+    public async Task La_empresa_nueva_ruta_por_ruta()
+    {
+        var e = await PrepararAsync();
+        var ana = await api.ClienteComoAsync(e.DeLaAnterior);
+        string[] deLaAnterior =
+        [
+            $"/api/servicios/{e.ServicioId}", $"/api/servicios/{e.ServicioId}/orden.pdf", $"/api/evidencias/{e.EvidenciaId}/contenido",
+            $"/api/equipos/{e.EquipoId}/foto",
+        ];
+        // Control: antes del traslado, su empresa abre las cuatro.
+        foreach (var ruta in deLaAnterior)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await ana.GetAsync(ruta)).StatusCode);
+        }
+
+        await TrasladarAsync(e);
+        var bruno = await api.ClienteComoAsync(e.DeLaNueva);
+
+        // Servicio, orden, evidencia y foto: no existen.
+        foreach (var ruta in deLaAnterior)
+        {
+            var respuesta = await bruno.GetAsync(ruta);
+            Assert.True(respuesta.StatusCode == HttpStatusCode.NotFound, $"{ruta}: {(int)respuesta.StatusCode}");
+        }
+
+        // Ficha (también por el código del QR), etiqueta, línea de vida y PDF: responden, sin nada de la anterior.
+        string[] prohibido = [Marca, e.Anterior.Nombre, e.DeLaAnterior.Nombre, e.OtroCodigo, e.ServicioId.ToString(), e.EvidenciaId.ToString()];
+        foreach (var ruta in new[]
+        {
+            $"/api/equipos/{e.EquipoId}", $"/api/equipos/codigo/{e.Codigo}", $"/api/equipos/{e.EquipoId}/etiqueta",
+            $"/api/equipos/{e.EquipoId}/historial?tamano=100", $"/api/equipos/{e.EquipoId}/historial.pdf",
+        })
+        {
+            var respuesta = await bruno.GetAsync(ruta);
+            Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+            var texto = await Pdf.TextoDeRespuestaAsync(respuesta);
+            Assert.All(prohibido, p => Assert.DoesNotContain(p, texto));
+        }
+
+        // Lista, filtros y búsqueda: solo sale el equipo trasladado, y ningún dato de la anterior sirve para encontrar algo.
+        async Task<List<EquipoDto>> ListaAsync(string consulta)
+        {
+            var respuesta = await bruno.GetAsync($"/api/equipos?tamano=100{consulta}");
+            Assert.All(prohibido, p => Assert.DoesNotContain(p, respuesta.Content.ReadAsStringAsync().Result));
+            return (await respuesta.LeerAsync<ListaDeEquipos>()).Elementos;
+        }
+
+        foreach (var consulta in new[] { "", "&estado=activo", $"&buscar={e.Codigo}", $"&empresaId={e.Nueva.Id}" })
+        {
+            Assert.Equal(e.EquipoId, Assert.Single(await ListaAsync(consulta)).Id);
+        }
+
+        foreach (var consulta in new[]
+        {
+            $"&buscar={e.OtroCodigo}", $"&buscar={Marca}", $"&buscar=Persona{Marca}", $"&buscar=Interno{Marca}",
+            $"&buscar={Uri.EscapeDataString(e.Anterior.Nombre)}", $"&empresaId={e.Anterior.Id}", "&atencion=en_curso",
+        })
+        {
+            Assert.Empty(await ListaAsync(consulta));
+        }
+    }
+
     [Fact]
     public async Task La_empresa_anterior_pierde_el_acceso_por_todas_las_rutas()
     {
@@ -500,6 +566,8 @@ public sealed class TrasladosTests(ApiFixture api)
         });
         return new Escena(anterior, nueva, ana, bruno, ambas, admin, equipo.Id, equipo.CodigoQr, otro.Id, otro.CodigoQr, servicioId, evidencia.Id, equipo.Serial!);
     }
+
+    private sealed record ListaDeEquipos(List<EquipoDto> Elementos, int Total);
 
     private sealed record ListaDeEventos(List<EventoHistorialDto> Elementos, int Total);
 }

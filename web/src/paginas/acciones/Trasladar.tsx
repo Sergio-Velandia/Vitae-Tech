@@ -160,6 +160,10 @@ function FormularioTrasladar({ equipo, recargar, destinos, propuesta }: Props) {
       >
         {[
           <div key="empresa" className="space-y-6">
+            <Aviso tipo="informacion">
+              Si te falta anotar un trabajo que ya hiciste en este equipo, regístralo antes de trasladarlo. Después no podrás: la app no acepta
+              servicios con fecha anterior al traslado.
+            </Aviso>
             <Seleccion
               {...c('empresaId')}
               etiqueta="Empresa que recibe el equipo"

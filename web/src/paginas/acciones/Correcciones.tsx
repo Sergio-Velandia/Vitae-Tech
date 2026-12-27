@@ -34,14 +34,29 @@ import {
   type CampoCambiado,
 } from './datosDelEquipo.ts'
 import { PaginaDeEquipo, type RecargarEquipo } from './PaginaDeEquipo.tsx'
+import { usePeriodoAnterior } from './periodoAnterior.ts'
 
 const LARGO = 4000
 const NADA_CAMBIA = 'No cambiaste nada. Corrige al menos un dato, o cancela si todo estaba bien.'
 const CORREGIDO = 'Guardaste la corrección. El cliente ve el motivo y lo que cambió.'
 
-function errorDeMotivo(motivo: string): string | undefined {
+const corregidoDeAntes = (empresa: string) => `Guardaste la corrección. Solo la ves tú: ${empresa} ya no ve el equipo y su PDF no la incluye.`
+
+/** Antes de corregir algo de cuando el equipo era de otra empresa. Si no se pudo saber, lo dice: callar parecería que no pasa nada. */
+function AvisoDePeriodoAnterior({ sinSaber, anterior }: ReturnType<typeof usePeriodoAnterior>) {
+  return (
+    <div className="mt-4 max-w-2xl">
+      <Aviso tipo="informacion">
+        {anterior && `Este registro es de cuando el equipo era de ${anterior}. El PDF para esa empresa no incluirá la corrección: queda como estaba el día del traslado.`}
+        {sinSaber && 'No se pudo comprobar de qué empresa era el equipo entonces. Si era de otra, el PDF para esa empresa no incluirá la corrección.'}
+      </Aviso>
+    </div>
+  )
+}
+
+function errorDeMotivo(motivo: string, anterior: string | null = null): string | undefined {
   const texto = motivo.trim()
-  if (!texto) return 'Escribe por qué corriges: el cliente lo ve en la línea de vida.'
+  if (!texto) return anterior ? 'Escribe por qué corriges.' : 'Escribe por qué corriges: el cliente lo ve en la línea de vida.'
   if (texto.length < 5 || texto.length > 500) return 'Debe tener entre 5 y 500 caracteres.'
   return undefined
 }
@@ -54,7 +69,7 @@ function textoObligatorio(valor: string, vacio: string): string | undefined {
 }
 
 /** El último paso de toda corrección: lo que cambia, resaltado, y el motivo. */
-function Revision({ cambios, motivo }: { cambios: CampoCambiado[]; motivo: PropsDeCampo }) {
+function Revision({ cambios, motivo, anterior = null }: { cambios: CampoCambiado[]; motivo: PropsDeCampo; anterior?: string | null }) {
   return (
     <>
       {cambios.length > 0 ? (
@@ -65,7 +80,7 @@ function Revision({ cambios, motivo }: { cambios: CampoCambiado[]; motivo: Props
       <AreaTexto
         {...motivo}
         etiqueta="Motivo de la corrección"
-        pista="Por qué corriges. El cliente lo ve junto a lo que cambió."
+        pista={anterior ? 'Por qué corriges. Solo lo ves tú.' : 'Por qué corriges. El cliente lo ve junto a lo que cambió.'}
         maxLength={500}
         rows={3}
       />
@@ -330,6 +345,7 @@ type TextosDeEtapa = ReturnType<typeof textosDe>
 function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeEquipo & { servicio: Servicio; etapa: Etapa }) {
   const navegar = useNavigate()
   const textos = TEXTOS_DE_ETAPA[etapa]
+  const periodo = usePeriodoAnterior(equipo, servicio.fecha)
   const inicialDe = (de: Servicio) => ({ ...textosDe(de, etapa), motivoCorreccion: '' })
 
   /** El contenido de la etapa como lo comparan las versiones: sus textos, la observación y la fecha. */
@@ -361,7 +377,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
           : v.fecha > aHoraColombia(new Date().toISOString())
             ? 'La fecha no puede ser futura.'
             : undefined,
-        motivoCorreccion: errorDeMotivo(v.motivoCorreccion),
+        motivoCorreccion: errorDeMotivo(v.motivoCorreccion, periodo.anterior),
       }
       for (const { campo, etiqueta } of textos) errores[campo] = textoObligatorio(v[campo], `Escribe ${etiqueta.toLowerCase()}.`)
       return errores
@@ -392,7 +408,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
         },
       })
     })
-    if (listo) navegar(rutaFicha(equipo), { state: { aviso: CORREGIDO } })
+    if (listo) navegar(rutaFicha(equipo), { state: { aviso: periodo.anterior ? corregidoDeAntes(periodo.anterior) : CORREGIDO } })
   }
 
   return (
@@ -401,6 +417,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
         Servicio N.º {numeroOrden(servicio.numeroOrden)}, etapa {NOMBRE_ETAPA[etapa]}. Escribe el texto completo como debe
         quedar; lo anterior queda en la línea de vida.
       </p>
+      <AvisoDePeriodoAnterior {...periodo} />
       <FormularioPorPasos
         formulario={formulario}
         pasos={pasos}
@@ -425,7 +442,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
           />
           <Campo {...c('fecha')} etiqueta="Fecha y hora" pista="Hora de Colombia." tipo="datetime-local" />
         </>
-        <Revision cambios={cambios} motivo={c('motivoCorreccion')} />
+        <Revision cambios={cambios} motivo={c('motivoCorreccion')} anterior={periodo.anterior} />
       </FormularioPorPasos>
     </>
   )
@@ -486,6 +503,7 @@ const NOMBRE_EN_CAMBIO: Record<string, string> = { componente: 'Componente', ant
 function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & { evento: EventoHistorial }) {
   const navegar = useNavigate()
   const cambio = evento.cambio!
+  const periodo = usePeriodoAnterior(equipo, evento.fecha)
   const contenido = (datos: Omit<ReturnType<typeof textosDelCambio>, 'motivo'>) => ({
     componente: datos.componente.trim(),
     antes: datos.antes.trim() || null,
@@ -516,7 +534,7 @@ function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & 
             : undefined,
         antes: sinNada ? 'Escribe lo que había, lo que quedó o los dos.' : v.antes.trim().length > 500 ? 'Debe tener como máximo 500 caracteres.' : undefined,
         despues: v.despues.trim().length > 500 ? 'Debe tener como máximo 500 caracteres.' : undefined,
-        motivo: errorDeMotivo(v.motivo),
+        motivo: errorDeMotivo(v.motivo, periodo.anterior),
       }
     },
     secciones: ['cambio'],
@@ -532,7 +550,7 @@ function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & 
     const listo = await formulario.enviar(async (v, versionEquipo) => {
       await corregir(equipo, { versionEquipo, motivo: v.motivo.trim(), cambio: { cambioId: evento.id, ...contenido(v) } })
     })
-    if (listo) navegar(rutaFicha(equipo), { state: { aviso: CORREGIDO } })
+    if (listo) navegar(rutaFicha(equipo), { state: { aviso: periodo.anterior ? corregidoDeAntes(periodo.anterior) : CORREGIDO } })
   }
 
   return (
@@ -542,6 +560,7 @@ function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & 
         {cambio.numeroOrden !== null && ` en el servicio N.º ${numeroOrden(cambio.numeroOrden)}`}. La clase, el dato de la ficha
         y los equipos relacionados no se corrigen.
       </p>
+      <AvisoDePeriodoAnterior {...periodo} />
       <FormularioPorPasos
         formulario={formulario}
         pasos={pasos}
@@ -559,7 +578,7 @@ function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & 
             <Campo {...c('despues')} etiqueta="Lo que quedó" maxLength={500} />
           </div>
         </>
-        <Revision cambios={cambios} motivo={c('motivo')} />
+        <Revision cambios={cambios} motivo={c('motivo')} anterior={periodo.anterior} />
       </FormularioPorPasos>
     </>
   )

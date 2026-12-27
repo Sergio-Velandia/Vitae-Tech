@@ -197,6 +197,7 @@ export interface TrasladoReservado {
   /** El id de su evento en la línea de vida. */
   id: string
   fecha: string
+  empresaOrigenId: string
   empresaOrigenNombre: string
   empresaDestinoNombre: string
   motivo: string

@@ -307,3 +307,50 @@ describe('ajustar y confirmar', () => {
     })
   })
 })
+
+describe('corregir un registro de cuando el equipo era de otra empresa', () => {
+  const AVISO = /Este registro es de cuando el equipo era de Papelería Anterior\. El PDF para esa empresa no incluirá la corrección/
+  const pasoDe = (id: string, nombre: string, fecha: string) => ({
+    id: `t-${fecha}`, fecha, empresaOrigenId: id, empresaOrigenNombre: nombre, empresaDestinoId: 'otra', empresaDestinoNombre: 'Otra', motivo: 'Vendido.',
+  })
+  const TRASLADOS = `GET /api/equipos/${ID_EQUIPO}/traslados`
+  const seFue = pasoDe('empresa-anterior', 'Papelería Anterior', '2026-12-20T15:00:00+00:00')
+
+  it.each([
+    ['servicios/e2/etapas/diagnostico/corregir', 'Diagnóstico'],
+    ['cambios/e3/corregir', 'Componente'],
+  ])('/%s avisa que el PDF de esa empresa no la incluirá, y no dice que el cliente la ve', async (ruta, campo) => {
+    apiConCorreccion({ [TRASLADOS]: () => json([seFue]) })
+    const { usuario, direccion } = renderizarApp(`${FICHA}/${ruta}`)
+    expect(await screen.findByText(AVISO)).toBeTruthy()
+    await usuario.type(await screen.findByLabelText(campo), ' Corregido.')
+    await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
+    await mirarElPaso()
+    expect(await screen.findByText('Por qué corriges. Solo lo ves tú.')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Guardar corrección' }))
+    expect(await screen.findByText('Escribe por qué corriges.')).toBeTruthy()
+    await usuario.type(screen.getByLabelText('Motivo de la corrección'), 'Estaba mal escrito.')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar corrección' }))
+    await waitFor(() => expect(direccion()).toBe(FICHA))
+    expect(await screen.findByText('Guardaste la corrección. Solo la ves tú: Papelería Anterior ya no ve el equipo y su PDF no la incluye.')).toBeTruthy()
+  })
+
+  it.each([
+    ['el registro es posterior al traslado', [pasoDe('empresa-anterior', 'Papelería Anterior', '2020-01-01T15:00:00+00:00')]],
+    ['el equipo volvió a esa empresa', [pasoDe('otra', 'Otra', '2026-12-22T15:00:00+00:00'), pasoDe(equipoDePrueba.empresaId, 'Papelería Anterior', '2026-12-20T15:00:00+00:00')]],
+  ])('no avisa si %s', async (_, traslados) => {
+    const api = apiConCorreccion({ [TRASLADOS]: () => json(traslados) })
+    renderizarApp(`${FICHA}/servicios/e2/etapas/diagnostico/corregir`)
+    await screen.findByLabelText('Diagnóstico')
+    await waitFor(() => expect(api.contar(TRASLADOS)).toBe(1))
+    await screen.findByText('Por qué corriges. El cliente lo ve junto a lo que cambió.')
+    expect(screen.queryByText(AVISO)).toBeNull()
+  })
+
+  it('si no se pudo saber, lo dice y deja corregir', async () => {
+    apiConCorreccion({ [TRASLADOS]: () => json({ title: 'Error', status: 500 }, 500) })
+    renderizarApp(`${FICHA}/cambios/e3/corregir`)
+    expect(await screen.findByText(/No se pudo comprobar de qué empresa era el equipo entonces/)).toBeTruthy()
+    expect(screen.getByLabelText('Componente')).toBeTruthy()
+  })
+})

@@ -71,6 +71,9 @@ describe('trasladar un equipo', () => {
     const { usuario, direccion } = renderizarApp(`${FICHA}/trasladar`)
 
     const destino = await screen.findByLabelText('Empresa que recibe el equipo')
+    // En el primer paso, porque después ya no hay cómo.
+    expect(screen.getByText(/regístralo antes de trasladarlo\. Después no podrás/).closest('[hidden]')).toBeNull()
+    expect(screen.getByText('Paso 1 de 4')).toBeTruthy()
     // Ni la que ya lo tiene ni las inactivas.
     expect(within(destino).getAllByRole('option').map((o) => o.textContent)).toEqual(['Elige la empresa', 'Veterinaria de Prueba'])
     for (const vacio of ['Uso principal', 'Asignado a', /^Código interno/, /^Ubicación/, /^Horario de uso/, /^Licencias al día/, /^Antivirus/]) {
