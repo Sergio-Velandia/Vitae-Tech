@@ -10,7 +10,7 @@ internal sealed class SupresionConfiguracion : IEntityTypeConfiguration<Supresio
     {
         builder.ToTable("supresion", t =>
         {
-            t.HasCheckConstraint("ck_supresion_motivo", "btrim(motivo) <> ''");
+            t.HasCheckConstraint("ck_supresion_medio", Restricciones.ValoresPermitidos<MedioSolicitud>("medio"));
             t.HasCheckConstraint("ck_supresion_limite", "limite > solicitada_en");
             t.HasCheckConstraint("ck_supresion_atendida", "(atendida_en IS NULL) = (atendida_por IS NULL)");
         });

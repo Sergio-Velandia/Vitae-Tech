@@ -1068,10 +1068,11 @@ namespace VitaeTech.Api.Datos.Migraciones
                         .HasColumnType("date")
                         .HasColumnName("limite");
 
-                    b.Property<string>("Motivo")
+                    b.Property<string>("Medio")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("motivo");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("medio");
 
                     b.Property<DateTimeOffset>("RegistradaEn")
                         .HasColumnType("timestamp with time zone")
@@ -1107,7 +1108,7 @@ namespace VitaeTech.Api.Datos.Migraciones
 
                             t.HasCheckConstraint("ck_supresion_limite", "limite > solicitada_en");
 
-                            t.HasCheckConstraint("ck_supresion_motivo", "btrim(motivo) <> ''");
+                            t.HasCheckConstraint("ck_supresion_medio", "medio IN ('correo', 'telefono', 'en_persona', 'otro_medio')");
                         });
                 });
 

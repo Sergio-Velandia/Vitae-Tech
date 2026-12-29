@@ -140,9 +140,8 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
 
             // Borrado de datos personales: solo del técnico, también leerlo.
             ["GET api/supresiones"] = new(HttpMethod.Get, $"/api/supresiones", HttpStatusCode.Forbidden),
-            ["POST api/supresiones"] = new(HttpMethod.Post, $"/api/supresiones", HttpStatusCode.Forbidden, new { solicitadaEn = "2026-01-05", motivo = "Lo pidió (prueba)" }),
+            ["POST api/supresiones"] = new(HttpMethod.Post, $"/api/supresiones", HttpStatusCode.Forbidden, new { solicitadaEn = "2026-01-05", medio = "correo" }),
             ["GET api/supresiones/{id:guid}"] = new(HttpMethod.Get, $"/api/supresiones/{equipo.Id}", HttpStatusCode.Forbidden),
-            ["PUT api/supresiones/{id:guid}/motivo"] = new(HttpMethod.Put, $"/api/supresiones/{equipo.Id}/motivo", HttpStatusCode.Forbidden, new { motivo = "Otro motivo" }),
             ["POST api/supresiones/{id:guid}/buscar"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/buscar", HttpStatusCode.Forbidden, new { fragmento = "Nombre" }),
             ["POST api/supresiones/{id:guid}/tachar"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/tachar", HttpStatusCode.Forbidden,
                 new { fragmento = "Nombre", registros = new[] { new { tabla = "servicio", registroId = historial.Servicio.Id, campo = "lo_que_busca_cliente" } }, confirmo = true }),

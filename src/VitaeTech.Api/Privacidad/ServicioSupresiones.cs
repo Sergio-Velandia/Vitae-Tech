@@ -48,28 +48,6 @@ public sealed class ServicioSupresiones(VitaeDbContext db, TimeProvider reloj)
     public async Task<bool> SePuedeBuscarAsync(string fragmento, CancellationToken ct) =>
         (await db.Database.SqlQueryRaw<bool>("SELECT vitae_patron(@fragmento) IS NOT NULL AS \"Value\"", Texto(fragmento)).ToListAsync(ct))[0];
 
-    /// <summary>Si el texto contiene el fragmento, con las mismas reglas del tachado.</summary>
-    public async Task<bool> ContieneAsync(string texto, string fragmento, CancellationToken ct) =>
-        (await db.Database.SqlQueryRaw<bool>("SELECT COALESCE(normalize(@texto, NFC) ~* vitae_patron(@fragmento), false) AS \"Value\"",
-            new NpgsqlParameter("texto", NpgsqlDbType.Text) { Value = texto }, Texto(fragmento)).ToListAsync(ct))[0];
-
-    /// <summary>Si el motivo nombra a la dueña de la cuenta: su correo, o una palabra de su nombre que no sea "de" o "los".</summary>
-    public async Task<bool> NombraALaCuentaAsync(string motivo, Usuario cuenta, CancellationToken ct)
-    {
-        string[] comunes = ["del", "las", "los", "san", "santa"];
-        var palabras = cuenta.Nombre.Split([' ', '-', ',', '(', ')'], StringSplitOptions.RemoveEmptyEntries)
-            .Where(p => p.Length >= 3 && !comunes.Contains(p, StringComparer.OrdinalIgnoreCase));
-        foreach (var dato in palabras.Append(cuenta.Correo))
-        {
-            if (await ContieneAsync(motivo, dato, ct))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     public async Task<IReadOnlyList<CoincidenciaDto>> BuscarAsync(string fragmento, CancellationToken ct)
     {
         var filas = await db.Database.SqlQueryRaw<Fila>(CamposConTexto.SqlBuscar, Texto(fragmento),

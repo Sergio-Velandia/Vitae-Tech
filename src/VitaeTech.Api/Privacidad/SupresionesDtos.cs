@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using VitaeTech.Api.Validacion;
+using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Privacidad;
 
@@ -10,12 +10,12 @@ namespace VitaeTech.Api.Privacidad;
 /// <param name="CuentaBorrada" example="true">Si ya se borraron los datos de la cuenta.</param>
 /// <param name="SolicitadaEn" example="2026-12-28">Día en que llegó.</param>
 /// <param name="Limite" example="2027-01-18">Último día para atenderla: 15 días hábiles, sin descontar festivos.</param>
-/// <param name="Motivo" example="Lo pidió por correo.">Por qué se borra.</param>
+/// <param name="Medio" example="correo">Cómo llegó: "correo", "telefono", "en_persona" u "otro_medio".</param>
 /// <param name="RegistradaEn">Cuándo se anotó en Vitae Tech.</param>
 /// <param name="AtendidaEn">Cuándo se cerró; null si sigue abierta.</param>
 /// <param name="Borrados" example="4">Cuántas cosas se borraron con ella.</param>
 public sealed record SupresionDto(
-    Guid Id, Guid? UsuarioId, string? UsuarioNombre, bool CuentaBorrada, DateOnly SolicitadaEn, DateOnly Limite, string Motivo,
+    Guid Id, Guid? UsuarioId, string? UsuarioNombre, bool CuentaBorrada, DateOnly SolicitadaEn, DateOnly Limite, MedioSolicitud Medio,
     DateTimeOffset RegistradaEn, DateTimeOffset? AtendidaEn, int Borrados);
 
 /// <summary>Una solicitud con su constancia.</summary>
@@ -32,27 +32,12 @@ public sealed record ConstanciaDto(DateTimeOffset Fecha, string AutorNombre, str
 
 /// <summary>Una solicitud nueva.</summary>
 /// <param name="SolicitadaEn" example="2026-12-28">Día en que llegó. No puede ser futuro.</param>
-/// <param name="Motivo" example="Lo pidió por correo.">Por qué se borra. No escribas el dato ni el nombre de la persona.</param>
+/// <param name="Medio" example="correo">Cómo llegó: "correo", "telefono", "en_persona" u "otro_medio". No hay texto libre: podría repetir el dato.</param>
 /// <param name="UsuarioId">La cuenta de la persona, si tiene una.</param>
 public sealed record NuevaSupresion(
     [Required(ErrorMessage = "Escribe qué día llegó la solicitud.")] DateOnly? SolicitadaEn,
-    [Required(ErrorMessage = "Escribe el motivo."), StringLength(500, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos]
-    string Motivo,
-    Guid? UsuarioId = null)
-{
-    /// <summary>Sin el contenido: ASP.NET escribe los argumentos de cada acción en su registro detallado.</summary>
-    public override string ToString() => nameof(NuevaSupresion);
-}
-
-/// <summary>Otro motivo para una solicitud abierta.</summary>
-/// <param name="Motivo" example="Lo pidió por teléfono.">No escribas el dato ni el nombre de la persona.</param>
-public sealed record CambiarMotivo(
-    [Required(ErrorMessage = "Escribe el motivo."), StringLength(500, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos]
-    string Motivo)
-{
-    /// <summary>Sin el contenido: ASP.NET escribe los argumentos de cada acción en su registro detallado.</summary>
-    public override string ToString() => nameof(CambiarMotivo);
-}
+    [Required(ErrorMessage = "Elige cómo llegó la solicitud.")] MedioSolicitud? Medio,
+    Guid? UsuarioId = null);
 
 /// <summary>Lo que se busca. Va en el cuerpo y no en la dirección, para que no quede en ningún registro.</summary>
 /// <param name="Fragmento" example="Persona Ficticia">Un nombre, un correo, un teléfono. Al menos 3 caracteres; se buscan palabras completas.</param>

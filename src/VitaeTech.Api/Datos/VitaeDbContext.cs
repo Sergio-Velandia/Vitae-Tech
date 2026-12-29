@@ -204,6 +204,7 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
         configurationBuilder.Properties<CampoFicha>().HaveConversion<ConvertidorEnumSnakeCase<CampoFicha>>().HaveMaxLength(30);
         configurationBuilder.Properties<ObjetivoCorreccion>().HaveConversion<ConvertidorEnumSnakeCase<ObjetivoCorreccion>>().HaveMaxLength(20);
         configurationBuilder.Properties<MedioAutorizacion>().HaveConversion<ConvertidorEnumSnakeCase<MedioAutorizacion>>().HaveMaxLength(30);
+        configurationBuilder.Properties<MedioSolicitud>().HaveConversion<ConvertidorEnumSnakeCase<MedioSolicitud>>().HaveMaxLength(20);
         configurationBuilder.Properties<TipoEvidencia>().HaveConversion<ConvertidorEnumSnakeCase<TipoEvidencia>>().HaveMaxLength(30);
     }
 }

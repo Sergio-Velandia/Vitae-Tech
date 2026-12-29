@@ -60,7 +60,6 @@ public static class CamposConTexto
         new("traslado", "diagnostico", "Diagnóstico del traslado"),
         new("traslado_reservado", "motivo", "Motivo del traslado"),
         new("traslado_reservado", "datos_anteriores", "Ficha guardada al trasladar", EsJson: true),
-        new("supresion", "motivo", "Motivo de otra solicitud de borrado", PorId, SinEvento),
     ];
 
     private const string SinEvento = "NULL::uuid";

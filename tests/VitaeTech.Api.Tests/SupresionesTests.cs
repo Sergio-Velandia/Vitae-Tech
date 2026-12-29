@@ -3,7 +3,10 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql;
+using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Privacidad;
@@ -19,7 +22,6 @@ namespace VitaeTech.Api.Tests;
 [Collection(ColeccionApi.Nombre)]
 public class SupresionesTests(ApiFixture api)
 {
-    private const string Motivo = "Lo pidió por correo (prueba).";
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     /// <summary>Columnas de texto donde no puede haber datos de una persona atendida, y por qué.</summary>
@@ -29,7 +31,7 @@ public class SupresionesTests(ApiFixture api)
         "adjunto.tipo_contenido", "adjunto.codificacion", "autorizacion.medio", "cambio_componente.clase", "cambio_componente.campo_ficha",
         "correccion.objetivo", "correccion_dato_personal.campo", "empresa.tipo", "equipo.tipo", "equipo.estado", "etapa_servicio.etapa",
         "evento.tipo", "evento.rol_autor", "evidencia.tipo", "ficha_tecnica.almacenamiento_tipo", "ficha_tecnica.estado_fisico", "usuario.rol",
-        "refresh_token.motivo_revocacion", "supresion_registro.tabla", "supresion_registro.campo",
+        "refresh_token.motivo_revocacion", "supresion.medio", "supresion_registro.tabla", "supresion_registro.campo",
         // Los genera la API.
         "equipo.codigo_qr", "refresh_token.hash_token", "invitacion.hash_token",
         // Del responsable, no de las personas atendidas.
@@ -182,9 +184,9 @@ public class SupresionesTests(ApiFixture api)
         return new Escenario(marca, persona, equipo, servicio.Id, etapas[1].Id, evidencia.Adjunto.Id, await api.ClienteComoAsync(api.Datos.Admin));
     }
 
-    private static async Task<Guid> SolicitarAsync(HttpClient admin, Guid? usuarioId = null, string motivo = Motivo)
+    private static async Task<Guid> SolicitarAsync(HttpClient admin, Guid? usuarioId = null)
     {
-        var respuesta = await admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", motivo, usuarioId }, Http.Json, Ct);
+        var respuesta = await admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", medio = "correo", usuarioId }, Http.Json, Ct);
         return (await respuesta.LeerAsync<SupresionDetalleDto>()).Solicitud.Id;
     }
 
@@ -198,7 +200,7 @@ public class SupresionesTests(ApiFixture api)
     /// <summary>Todo el historial del equipo sin los textos que se pueden tachar: fechas, autores, etapas, tipos y cuántos hay.</summary>
     private Task<List<string>> EsqueletoAsync(Guid equipoId)
     {
-        var tablas = CamposConTexto.Todos.Where(c => c.Tabla is not ("supresion" or "empresa" or "equipo" or "ficha_tecnica")).GroupBy(c => c.Tabla);
+        var tablas = CamposConTexto.Todos.Where(c => c.Tabla is not ("empresa" or "equipo" or "ficha_tecnica")).GroupBy(c => c.Tabla);
         return ColumnaAsync<string>(string.Join("\nUNION ALL\n", tablas.Select(t => $"""
             SELECT '{t.Key}' || (to_jsonb(t) - ARRAY[{string.Join(", ", t.Select(c => $"'{c.Columna}'"))}])::text FROM {t.Key} t
               JOIN evento e ON e.id = {t.First().Evento} WHERE e.equipo_id = '{equipoId}'
@@ -209,10 +211,6 @@ public class SupresionesTests(ApiFixture api)
     public async Task No_queda_rastro_del_dato_en_ninguna_columna_y_el_historial_sigue_completo()
     {
         var e = await PrepararAsync();
-        // Una solicitud anterior, ya cerrada, con el nombre en el motivo: sin cuenta, la API no tenía cómo saberlo.
-        var anterior = await SolicitarAsync(e.Admin, motivo: $"Lo pidió {e.Marca}.");
-        (await e.Admin.PostAsync($"/api/supresiones/{anterior}/cierre", null, Ct)).EnsureSuccessStatusCode();
-
         // El escenario sí ensucia todo lo que se puede tachar: si se agrega una columna al catálogo, hay que ponerle la marca aquí.
         var antes = await DondeEstaAsync(e.Marca);
         var catalogo = CamposConTexto.Todos.Select(c => $"{c.Tabla}.{c.Columna}").ToList();
@@ -307,7 +305,7 @@ public class SupresionesTests(ApiFixture api)
         var e = await PrepararAsync();
         var abierta = await SolicitarAsync(e.Admin);
         var cerrada = await SolicitarAsync(e.Admin);
-        (await e.Admin.PostAsync($"/api/supresiones/{cerrada}/cierre", null, Ct)).EnsureSuccessStatusCode();
+        (await e.Admin.PostAsync($"/api/supresiones/{cerrada}/cierre?sinBorrar=true", null, Ct)).EnsureSuccessStatusCode();
         await using var conexion = await ConexionAsync();
 
         async Task<string?> ErrorAsync(string? solicitud, string sql)
@@ -362,7 +360,9 @@ public class SupresionesTests(ApiFixture api)
         }
 
         Assert.Contains("Vitae Tech no permite", await ErrorAsync(null, $"UPDATE supresion SET limite = limite + 30 WHERE id = '{abierta}'"));
-        Assert.Contains("Vitae Tech no permite", await ErrorAsync(null, $"UPDATE supresion SET motivo = 'Otro' WHERE id = '{cerrada}'"));
+        Assert.Contains("Vitae Tech no permite", await ErrorAsync(null, $"UPDATE supresion SET usuario_id = '{e.Persona.Id}' WHERE id = '{cerrada}'"));
+        // Cómo llegó no se cambia ni a mitad de un borrado.
+        Assert.Contains("Vitae Tech no permite", await ErrorAsync(abierta.ToString(), $"UPDATE supresion SET medio = 'telefono' WHERE id = '{abierta}'"));
         Assert.Contains("Vitae Tech no permite", await ErrorAsync(null, $"UPDATE usuario SET datos_borrados_en = now() WHERE id = '{e.Persona.Id}'"));
 
         await TacharAsync(e.Admin, abierta, e.Marca, (await BuscarAsync(e.Admin, abierta, e.Marca)).Coincidencias.Take(1));
@@ -370,30 +370,91 @@ public class SupresionesTests(ApiFixture api)
         Assert.Contains("Vitae Tech no permite", await ErrorAsync(abierta.ToString(), $"UPDATE supresion_registro SET campo = 'otro' WHERE supresion_id = '{abierta}'"));
     }
 
+    /// <summary>El dato no cabe en la solicitud: cómo llegó es una lista, y no hay otro campo donde escribir.</summary>
     [Fact]
-    public async Task La_constancia_nunca_repite_lo_borrado()
+    public async Task La_solicitud_no_tiene_donde_escribir_un_dato_personal()
     {
-        var e = await PrepararAsync();
-
-        async Task RechazaElMotivoAsync(Task<HttpResponseMessage> peticion)
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        // Mal escrito, como el que se coló: ninguna comparación con el dato lo habría encontrado.
+        const string Nombre = "Zolia";
+        foreach (var medio in new object?[] { $"Lo pidió {Nombre} por correo", "", 7, null })
         {
-            var respuesta = await peticion;
-            Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
-            var cuerpo = await respuesta.Content.ReadAsStringAsync(Ct);
-            Assert.Contains("\"Motivo\"", cuerpo);
-            Assert.DoesNotContain(e.Marca, cuerpo, StringComparison.OrdinalIgnoreCase);
+            var rechazada = await admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", medio }, Http.Json, Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, rechazada.StatusCode);
         }
 
-        // Con cuenta se sabe desde el principio; sin ella, al buscar el dato.
-        await RechazaElMotivoAsync(e.Admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", motivo = $"Lo pidió {e.Marca}", usuarioId = e.Persona.Id }, Ct));
-        var solicitud = await SolicitarAsync(e.Admin, motivo: $"Lo pidió {e.Marca.ToUpperInvariant()} hoy.");
-        var ruta = $"/api/supresiones/{solicitud}";
-        await RechazaElMotivoAsync(e.Admin.PostAsJsonAsync($"{ruta}/buscar", new { fragmento = e.Marca }, Ct));
-        await RechazaElMotivoAsync(e.Admin.PostAsJsonAsync($"{ruta}/tachar", new { fragmento = e.Marca, confirmo = true, registros = new[] { new { tabla = "etapa_servicio", registroId = e.EtapaId, campo = "diagnostico" } } }, Ct));
-        await RechazaElMotivoAsync(e.Admin.PostAsJsonAsync($"{ruta}/cuenta", new { usuarioId = e.Persona.Id, confirmo = true }, Ct));
+        var respuesta = await admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", medio = "en_persona", motivo = Nombre }, Http.Json, Ct);
+        var solicitud = (await respuesta.LeerAsync<SupresionDetalleDto>()).Solicitud;
+        Assert.Equal(MedioSolicitud.EnPersona, solicitud.Medio);
+        Assert.Empty(await DondeEstaAsync(Nombre));
 
-        Assert.Equal(HttpStatusCode.NoContent, (await e.Admin.PutAsJsonAsync($"{ruta}/motivo", new { motivo = Motivo }, Ct)).StatusCode);
-        Assert.NotEmpty((await BuscarAsync(e.Admin, solicitud, e.Marca)).Coincidencias);
+        // Y por si alguien agrega otra columna: en la constancia, texto libre no hay ninguno.
+        Assert.Equal(["supresion.medio", "supresion_registro.campo", "supresion_registro.tabla"], await ColumnaAsync<string>("""
+            SELECT table_name || '.' || column_name FROM information_schema.columns
+             WHERE table_name IN ('supresion', 'supresion_registro') AND data_type IN ('text', 'character varying', 'jsonb', 'bytea') ORDER BY 1
+            """));
+    }
+
+    /// <summary>Cerrada no se vuelve a abrir: si no se borró nada, hay que decir que es a propósito.</summary>
+    [Fact]
+    public async Task Cerrar_sin_haber_borrado_nada_pide_confirmarlo()
+    {
+        var e = await PrepararAsync();
+        var vacia = await SolicitarAsync(e.Admin);
+        async Task<DateTimeOffset?> CerradaAsync(Guid id) =>
+            (await (await e.Admin.GetAsync($"/api/supresiones/{id}", Ct)).LeerAsync<SupresionDetalleDto>()).Solicitud.AtendidaEn;
+
+        var rechazada = await e.Admin.PostAsync($"/api/supresiones/{vacia}/cierre", null, Ct);
+        Assert.Equal(HttpStatusCode.Conflict, rechazada.StatusCode);
+        Assert.Contains("\"sin_borrados\"", await rechazada.Content.ReadAsStringAsync(Ct));
+        Assert.Null(await CerradaAsync(vacia));
+        Assert.Equal(HttpStatusCode.NoContent, (await e.Admin.PostAsync($"/api/supresiones/{vacia}/cierre?sinBorrar=true", null, Ct)).StatusCode);
+        Assert.NotNull(await CerradaAsync(vacia));
+
+        // Con algo borrado no hace falta.
+        var conBorrados = await SolicitarAsync(e.Admin);
+        await TacharAsync(e.Admin, conBorrados, e.Marca, (await BuscarAsync(e.Admin, conBorrados, e.Marca)).Coincidencias.Take(1));
+        Assert.Equal(HttpStatusCode.NoContent, (await e.Admin.PostAsync($"/api/supresiones/{conBorrados}/cierre", null, Ct)).StatusCode);
+    }
+
+    /// <summary>La migración quita los motivos ya escritos, también del archivo de la tabla, y conserva cada solicitud.</summary>
+    [Fact]
+    public async Task Al_pasar_a_la_lista_los_motivos_escritos_desaparecen_del_todo()
+    {
+        const string Base = "vitae_medio";
+        await using (var conexion = await ConexionAsync())
+        {
+            await using var crear = new NpgsqlCommand($"CREATE DATABASE {Base}", conexion);
+            await crear.ExecuteNonQueryAsync(Ct);
+        }
+
+        var cadena = new NpgsqlConnectionStringBuilder(api.CadenaConexion) { Database = Base }.ConnectionString;
+        var opciones = new DbContextOptionsBuilder<VitaeDbContext>().UseNpgsql(cadena).UseSnakeCaseNamingConvention().Options;
+        await using var db = new VitaeDbContext(opciones, new Acceso.ContextoSistema());
+        var migrador = db.GetService<IMigrator>();
+        await migrador.MigrateAsync("Supresiones", Ct);
+        async Task<List<string>> LeerAsync(string sql) => await db.Database.SqlQueryRaw<string>(sql).ToListAsync(Ct);
+        async Task<bool> EnElArchivoAsync() => (await db.Database.SqlQueryRaw<bool>("""
+            SELECT position('Zolia'::bytea IN pg_read_binary_file(pg_relation_filepath('supresion'))) > 0 AS "Value"
+            """).ToListAsync(Ct))[0];
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO usuario (id, nombre, correo, hash_contrasena, rol, activo)
+            VALUES ('00000000-0000-0000-0000-000000000001', 'Técnico Ficticio', 't@ejemplo.test', '', 'admin', true);
+            INSERT INTO supresion (id, solicitada_en, limite, motivo, registrada_por, registrada_en, atendida_en, atendida_por)
+            SELECT gen_random_uuid(), '2026-01-05', '2026-01-26', m, '00000000-0000-0000-0000-000000000001', now(), cerrada,
+                   CASE WHEN cerrada IS NOT NULL THEN '00000000-0000-0000-0000-000000000001'::uuid END
+              FROM (VALUES ('Lo pidió Zolia por correo', now()), ('Llamó Zolia', NULL), ('Vino Zolia en persona', NULL), ('Zolia Ficticia', now())) v (m, cerrada);
+            CHECKPOINT;
+            """, Ct);
+        Assert.True(await EnElArchivoAsync());
+
+        await migrador.MigrateAsync(cancellationToken: Ct);
+        await db.Database.ExecuteSqlRawAsync("CHECKPOINT", Ct);
+
+        Assert.Equal(["correo cerrada", "en_persona abierta", "otro_medio cerrada", "telefono abierta"], await LeerAsync("""
+            SELECT medio || CASE WHEN atendida_en IS NULL THEN ' abierta' ELSE ' cerrada' END AS "Value" FROM supresion ORDER BY 1
+            """));
+        Assert.False(await EnElArchivoAsync());
     }
 
     /// <summary>El dato no queda en los registros de la API ni de PostgreSQL, ni cuando sale bien ni cuando la base falla a la mitad.</summary>
@@ -506,13 +567,13 @@ public class SupresionesTests(ApiFixture api)
         var solicitud = await SolicitarAsync(admin);
         var suya = new { usuarioId = api.Datos.Admin.Id, confirmo = true };
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/supresiones/{solicitud}/cuenta", suya, Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", motivo = Motivo, suya.usuarioId }, Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", medio = "correo", suya.usuarioId }, Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/auth/me", Ct)).StatusCode);
     }
 
-    /// <summary>Sin motivo, sin confirmar, sobre un campo que no es un texto o con la solicitud cerrada, no se borra nada.</summary>
+    /// <summary>Sin decir cómo llegó, sin confirmar, sobre un campo que no es un texto o con la solicitud cerrada, no se borra nada.</summary>
     [Fact]
-    public async Task Sin_motivo_o_sin_confirmacion_no_se_borra_nada()
+    public async Task Sin_el_medio_o_sin_confirmacion_no_se_borra_nada()
     {
         var e = await PrepararAsync();
         var solicitud = await SolicitarAsync(e.Admin);
@@ -520,8 +581,8 @@ public class SupresionesTests(ApiFixture api)
         var ruta = $"/api/supresiones/{solicitud}";
         async Task EsAsync(HttpStatusCode esperado, Task<HttpResponseMessage> peticion) => Assert.Equal(esperado, (await peticion).StatusCode);
 
-        await EsAsync(HttpStatusCode.BadRequest, e.Admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", motivo = " " }, Ct));
-        await EsAsync(HttpStatusCode.BadRequest, e.Admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2999-01-05", motivo = Motivo }, Ct));
+        await EsAsync(HttpStatusCode.BadRequest, e.Admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2026-01-05", medio = (string?)null }, Ct));
+        await EsAsync(HttpStatusCode.BadRequest, e.Admin.PostAsJsonAsync("/api/supresiones", new { solicitadaEn = "2999-01-05", medio = "correo" }, Ct));
         await EsAsync(HttpStatusCode.BadRequest, TacharAsync(e.Admin, solicitud, e.Marca, hallado, confirmo: false));
         await EsAsync(HttpStatusCode.BadRequest, TacharAsync(e.Admin, solicitud, e.Marca, []));
         await EsAsync(HttpStatusCode.BadRequest, TacharAsync(e.Admin, solicitud, e.Marca, [hallado[0] with { Tabla = "usuario", Campo = "correo" }]));
@@ -530,7 +591,7 @@ public class SupresionesTests(ApiFixture api)
         await EsAsync(HttpStatusCode.BadRequest, e.Admin.PostAsJsonAsync($"{ruta}/cuenta", new { usuarioId = e.Persona.Id }, Ct));
         // Uno que no lo tiene impide los demás: o todos, o ninguno.
         await EsAsync(HttpStatusCode.Conflict, TacharAsync(e.Admin, solicitud, e.Marca, [.. hallado, hallado[0] with { Tabla = "evento", Campo = "motivo", RegistroId = e.ServicioId }]));
-        await EsAsync(HttpStatusCode.NoContent, e.Admin.PostAsync($"{ruta}/cierre", null, Ct));
+        await EsAsync(HttpStatusCode.NoContent, e.Admin.PostAsync($"{ruta}/cierre?sinBorrar=true", null, Ct));
         await EsAsync(HttpStatusCode.Conflict, TacharAsync(e.Admin, solicitud, e.Marca, hallado));
         await EsAsync(HttpStatusCode.Conflict, e.Admin.PostAsJsonAsync($"{ruta}/archivos/{e.AdjuntoId}/borrar", new { confirmo = true }, Ct));
         await EsAsync(HttpStatusCode.Conflict, e.Admin.PostAsJsonAsync($"{ruta}/cuenta", new { usuarioId = e.Persona.Id, confirmo = true }, Ct));

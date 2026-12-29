@@ -20,8 +20,11 @@ public class Supresion
     /// <summary>Último día para atenderla: 15 días hábiles, sin descontar festivos, así que nunca es posterior a la legal.</summary>
     public required DateOnly Limite { get; init; }
 
-    /// <summary>Por qué se borra. Nunca repite el dato: la constancia lo volvería a guardar.</summary>
-    public required string Motivo { get; set; }
+    /// <summary>
+    /// Cómo llegó. Es una lista y no un texto: en un texto se puede escribir el nombre de la persona, y la constancia lo guardaría para
+    /// siempre. Compararlo con el dato no basta, porque un nombre mal escrito no coincide.
+    /// </summary>
+    public required MedioSolicitud Medio { get; init; }
 
     public required Guid RegistradaPor { get; init; }
     public required DateTimeOffset RegistradaEn { get; init; }
@@ -32,6 +35,15 @@ public class Supresion
     public Guid? AtendidaPor { get; set; }
 
     public ICollection<RegistroSupresion> Registros { get; } = [];
+}
+
+/// <summary>Por dónde llegó una solicitud de borrado.</summary>
+public enum MedioSolicitud
+{
+    Correo,
+    Telefono,
+    EnPersona,
+    OtroMedio,
 }
 
 /// <summary>
