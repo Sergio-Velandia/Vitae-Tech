@@ -363,7 +363,8 @@ internal static class PdfHistorial
             var numero = TextosPdf.NumeroOrden(servicio.NumeroOrden);
             Estilos.NumeroPequeno.Dibujar(lienzo, numero, x, y);
             Estilos.Subseccion.Dibujar(lienzo, ", continuación", x + Estilos.NumeroPequeno.Medir(numero), y);
-        });
+        }
+        );
 
         foreach (var etapa in servicio.Etapas)
         {
