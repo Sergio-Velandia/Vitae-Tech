@@ -103,7 +103,7 @@ function ListaDelPanel({ titulo, icono: Icono, ruta, completa, vacia, detalle, a
     <section aria-labelledby={id} className="min-w-0">
       {/* En una sola columna el título se queda arriba mientras se recorre su lista: siempre se sabe en cuál se está. */}
       <div
-        className={`flex min-h-12 items-center gap-2.5 bg-fondo py-2 pl-3 max-lg:sticky max-lg:top-0 max-lg:z-10 ${resaltada ? 'border-l-6 border-acento' : 'border-l-2 border-borde'}`}
+        className={`flex min-h-12 items-center gap-2.5 bg-fondo py-2 pl-3 max-lg:sticky max-lg:top-(--alto-aviso) max-lg:z-10 ${resaltada ? 'border-l-6 border-acento' : 'border-l-2 border-borde'}`}
       >
         <Icono aria-hidden className={`shrink-0 ${resaltada ? 'size-6 text-acento' : 'size-5 text-secundario'}`} />
         <h2 id={id} className={`flex flex-1 items-center justify-between gap-2 leading-tight font-semibold ${resaltada ? 'text-xl' : 'sm:text-lg'}`}>

@@ -3,8 +3,9 @@
 //   npm run dev       http://localhost:5173, para trabajar en este computador.
 //   npm run dev:red   https en todas las interfaces, para probar desde un celular en la red local con el certificado de
 //                     mkcert (node scripts/certificado-local.mjs). Guía: docs/probar-desde-el-celular.md.
+//   npm run demo      la demo pública en http://localhost:5180, con su propia API y su propia base (scripts/demo.mjs).
 //
-// En los dos modos, Vite reenvía /api a la API (http://localhost:8080, o API_DESTINO en web/.env.local). Así el
+// En todos los modos, Vite reenvía /api a la API (http://localhost:8080, o API_DESTINO en web/.env.local). Así el
 // navegador ve un solo origen y la cookie de la sesión, limitada a /api/auth, viaja sin CORS.
 import fs from 'node:fs'
 import path from 'node:path'

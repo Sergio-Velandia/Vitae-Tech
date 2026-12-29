@@ -5,6 +5,7 @@ import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.ts
 import { Aviso } from '../componentes/Aviso.tsx'
 import { Boton } from '../componentes/Boton.tsx'
 import { Campo, CampoContrasena } from '../componentes/Campo.tsx'
+import { EtiquetaDeEjemplo } from '../componentes/EtiquetaDeEjemplo.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { useSesion } from '../sesion/contexto.ts'
 import { codigoDeEquipo, destinoSeguro } from '../sesion/volver.ts'
@@ -176,17 +177,5 @@ export function PaginaEntrar() {
       {/* La etiqueta (capa A) no comparte pantalla con el recuadro del sistema (capa C). */}
       {!falloSistema && <EtiquetaDeEjemplo />}
     </div>
-  )
-}
-
-/** Qué es Vitae Tech, sin explicarlo: la etiqueta que va pegada en cada equipo. Solo donde hay espacio de sobra. */
-function EtiquetaDeEjemplo() {
-  return (
-    <figure className="hidden max-w-md lg:block">
-      <img src="/etiqueta-ejemplo.svg" alt="" width={600} height={300} loading="lazy" className="h-auto w-full" />
-      <figcaption className="mt-5 text-secundario">
-        Cada equipo lleva su etiqueta. Escanéala con el celular para abrir su ficha y todo lo que se le ha hecho.
-      </figcaption>
-    </figure>
   )
 }

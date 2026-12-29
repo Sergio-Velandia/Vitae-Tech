@@ -1,0 +1,38 @@
+# La demo pública, para probarla en este computador. La levanta y la borra `npm run demo` (web/scripts/demo.mjs).
+# Tiene su propio servidor de PostgreSQL, en otra red y con otra contraseña: desde aquí no hay cómo llegar a la base de desarrollo.
+# No publica el puerto de la base, y la base vive en memoria: al bajarla no queda nada.
+name: vitae-demo
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
+    environment:
+      # El nombre tiene que terminar en _demo: sin eso, ni la API arranca ni PostgreSQL deja reiniciarla.
+      POSTGRES_DB: vitae_demo
+      POSTGRES_USER: vitae_demo
+      POSTGRES_PASSWORD: ${DEMO_POSTGRES_PASSWORD:?La crea web/scripts/demo.mjs en cada arranque}
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vitae_demo -d vitae_demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: src/VitaeTech.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Demo
+      Demo__Habilitada: "true"
+      Demo__MinutosEntreReinicios: ${DEMO_MINUTOS:-120}
+      ConnectionStrings__Demo: Host=postgres;Port=5432;Database=vitae_demo;Username=vitae_demo;Password=${DEMO_POSTGRES_PASSWORD};Gss Encryption Mode=Disable
+      Jwt__Clave: ${DEMO_JWT_CLAVE:?La crea web/scripts/demo.mjs en cada arranque}
+      App__UrlFrontend: http://localhost:5180
+    ports:
+      - "127.0.0.1:8095:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy

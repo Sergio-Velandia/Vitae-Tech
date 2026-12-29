@@ -6,6 +6,7 @@ import { PaginaSoloDelTecnico } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { TituloPagina } from '../../componentes/Marcos.tsx'
 import { TARJETA } from '../../componentes/tarjeta.ts'
+import { AvisoSoloLectura } from '../../demo/SoloFueraDeLaDemo.tsx'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { useTitulo } from '../../utilidades/useTitulo.ts'
 
@@ -40,6 +41,7 @@ export function EncabezadoAdministracion({ titulo, accion, children }: { titulo:
         {accion}
       </div>
       <p className="mt-2 max-w-prose text-secundario">{children}</p>
+      <AvisoSoloLectura />
       <AvisoDeNavegacion />
     </>
   )
@@ -56,6 +58,7 @@ export function EncabezadoDetalle({ volver, textoVolver, titulo, children }: { v
       </Link>
       <TituloPagina>{titulo}</TituloPagina>
       {children && <p className="mt-1 max-w-prose text-secundario">{children}</p>}
+      <AvisoSoloLectura />
       <AvisoDeNavegacion />
     </>
   )

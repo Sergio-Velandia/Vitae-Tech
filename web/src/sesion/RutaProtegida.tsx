@@ -2,8 +2,9 @@ import { Navigate, Outlet, useLocation } from 'react-router'
 import { PantallaCarga, PantallaErrorSistema, PantallaEspera, PantallaSinConexion } from '../arranque/Pantallas.tsx'
 import { MarcoAutorizacion } from '../componentes/Marcos.tsx'
 import { PaginaAutorizar } from '../paginas/Autorizar.tsx'
+import { ES_DEMO } from '../demo/modo.ts'
 import { useSesion } from './contexto.ts'
-import { rutaEntrar } from './volver.ts'
+import { INICIO, rutaEntrar } from './volver.ts'
 
 /**
  * Las rutas de adentro piden sesión. Sin ella, manda a iniciar sesión y, al entrar, devuelve a donde se iba. Si le falta autorizar el
@@ -12,6 +13,8 @@ import { rutaEntrar } from './volver.ts'
 export function RutaProtegida() {
   const { estado, reintentar } = useSesion()
   const { pathname, search } = useLocation()
+  // La demo se reinició: el equipo que se estaba viendo puede ya no existir.
+  const desde = ES_DEMO && estado.tipo === 'anonima' && estado.terminada ? INICIO : `${pathname}${search}`
 
   switch (estado.tipo) {
     case 'comprobando':
@@ -23,7 +26,7 @@ export function RutaProtegida() {
     case 'error-sistema':
       return <PantallaErrorSistema alReintentar={reintentar} />
     case 'anonima':
-      return <Navigate to={estado.salio ? '/entrar' : rutaEntrar(`${pathname}${search}`, estado.terminada)} replace />
+      return <Navigate to={estado.salio ? '/entrar' : rutaEntrar(desde, estado.terminada)} replace />
     case 'activa':
       return estado.usuario.autorizacionPendiente ? (
         <MarcoAutorizacion>

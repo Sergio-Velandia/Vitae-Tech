@@ -70,6 +70,9 @@
   --claro-fuerza-1: #b45309;
   --claro-fuerza-2: #7d6b00;
   --claro-fuerza-3: #0f766e;
+
+  /* Lo que ocupa arriba el aviso fijo de la demo, que lo mide solo. En la aplicación de siempre no hay. */
+  --alto-aviso: 0px;
 }
 
 /* Tokens semánticos por tema. El oscuro es el de siempre; el claro se elige con el botón de tema. */
@@ -137,6 +140,7 @@
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-top: var(--alto-aviso);
   }
 
   body {

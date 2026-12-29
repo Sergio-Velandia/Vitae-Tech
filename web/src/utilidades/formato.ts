@@ -32,11 +32,14 @@ export function fecha(iso: string): string {
 /** "20 de noviembre" */
 export const diaYMes = (iso: string) => fecha(iso).replace(/ de \d+$/, '')
 
-/** "20 de noviembre de 2026, 13:38" */
-export function fechaHora(iso: string): string {
+/** "13:38" */
+export function horaColombia(iso: string): string {
   const local = enColombia(iso)
-  return `${fecha(iso)}, ${dosCifras(local.getUTCHours())}:${dosCifras(local.getUTCMinutes())}`
+  return `${dosCifras(local.getUTCHours())}:${dosCifras(local.getUTCMinutes())}`
 }
+
+/** "20 de noviembre de 2026, 13:38" */
+export const fechaHora = (iso: string) => `${fecha(iso)}, ${horaColombia(iso)}`
 
 /** El día con dos cifras, el mes (de 0 a 11) y el año, en Colombia. */
 export function partesDeFecha(iso: string) {

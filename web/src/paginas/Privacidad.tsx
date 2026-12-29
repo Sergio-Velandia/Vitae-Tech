@@ -153,7 +153,7 @@ function Politica({ privacidad, esAnterior }: { privacidad: Privacidad; esAnteri
       {!esAnterior && <Resumen />}
       <IndicePequeno secciones={secciones} actual={actual} />
       <div className="mt-8 gap-x-12 lg:mt-10 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="sticky top-4 hidden max-h-[calc(100dvh-2rem)] flex-col gap-5 self-start lg:flex">
+        <aside className="sticky top-[calc(1rem+var(--alto-aviso))] hidden max-h-[calc(100dvh-2rem-var(--alto-aviso))] flex-col gap-5 self-start lg:flex">
           <nav aria-label="En esta página" className="flex min-h-0 flex-col">
             <p aria-hidden className="mb-2 font-semibold">
               En esta página
@@ -251,7 +251,7 @@ function IndicePequeno({ secciones, actual }: PropsIndice) {
     return () => caja?.removeEventListener('keydown', alTeclear)
   }, [])
   return (
-    <div className="sticky top-0 z-10 -mx-4 mt-6 flex items-start justify-between gap-3 border-y border-borde/50 bg-fondo px-4 sm:-mx-6 sm:px-6 lg:hidden">
+    <div className="sticky top-(--alto-aviso) z-10 -mx-4 mt-6 flex items-start justify-between gap-3 border-y border-borde/50 bg-fondo px-4 sm:-mx-6 sm:px-6 lg:hidden">
       <details ref={desplegable} className="group">
         <summary className="inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 font-semibold [&::-webkit-details-marker]:hidden">
           En esta página

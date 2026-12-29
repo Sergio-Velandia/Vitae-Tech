@@ -98,7 +98,7 @@ export interface EnlaceAbierto {
 export function MarcoPublico() {
   const [enlace, guardarEnlace] = useState('')
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--alto-aviso))] flex-col">
       <Encabezado>
         <div className="mx-auto flex min-h-12 max-w-6xl items-stretch justify-between px-4 sm:min-h-14 sm:px-6">
           <Marca />
@@ -168,7 +168,7 @@ function useCierre() {
 export function MarcoAutorizacion({ children }: { children: ReactNode }) {
   const cierre = useCierre()
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--alto-aviso))] flex-col">
       <Encabezado>
         <div className="mx-auto flex min-h-12 max-w-6xl items-stretch justify-between px-4 sm:min-h-14 sm:px-6">
           <Marca />
@@ -190,7 +190,7 @@ export function MarcoApp() {
   const usuario = useUsuario()
   const cierre = useCierre()
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--alto-aviso))] flex-col">
       <Encabezado>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 px-4 max-[359px]:px-3 max-sm:pt-1 sm:gap-x-3 md:gap-x-8 sm:min-h-14 sm:px-6">
           <Marca />

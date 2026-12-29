@@ -7,7 +7,7 @@ import { enSegundos } from '../utilidades/formato.ts'
 /** Las pantallas del sistema ocupan toda la vista, con el recuadro centrado y del alto de su contenido. */
 function PantallaSistema({ children }: { children: ReactNode }) {
   return (
-    <main id="contenido" className="flex min-h-dvh items-center justify-center px-4 py-10">
+    <main id="contenido" className="flex min-h-[calc(100dvh-var(--alto-aviso))] items-center justify-center px-4 py-10">
       {children}
     </main>
   )

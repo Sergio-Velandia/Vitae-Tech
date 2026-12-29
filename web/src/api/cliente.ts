@@ -241,13 +241,16 @@ export function nombreDeArchivo(cabecera: string | null): string | null {
   return limpio ? limpio : null
 }
 
-export async function iniciarSesion(correo: string, contrasena: string): Promise<void> {
-  const respuesta = await enviar('/api/auth/login', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ correo, contrasena }),
-  })
+export const iniciarSesion = (correo: string, contrasena: string) =>
+  abrirSesion('/api/auth/login', { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ correo, contrasena }) })
+
+export type PerfilDemo = 'tecnico' | 'cliente'
+
+/** Entra sin contraseña. Solo la API de la demo tiene esta ruta: en cualquier otra responde 404. */
+export const entrarEnLaDemo = (perfil: PerfilDemo) => abrirSesion(`/api/demo/entrada/${perfil}`, { headers: { Accept: 'application/json' } })
+
+async function abrirSesion(ruta: string, init: RequestInit): Promise<void> {
+  const respuesta = await enviar(ruta, { ...init, method: 'POST', credentials: 'include' })
   if (!respuesta.ok) throw await errorDe(respuesta)
   guardarToken((await respuesta.json()) as RespuestaTokens, respuesta.headers.get('Date'))
 }

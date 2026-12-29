@@ -1,4 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router'
+import { PaginaEntrarDemo } from './demo/EntrarDemo.tsx'
+import { ES_DEMO } from './demo/modo.ts'
+import { SoloFueraDeLaDemo } from './demo/SoloFueraDeLaDemo.tsx'
 import { ErrorDeRuta, PantallaNoEncontrada } from './arranque/Pantallas.tsx'
 import { Columna, MarcoApp, MarcoPublico } from './componentes/Marcos.tsx'
 import { PaginaEntrar } from './paginas/Entrar.tsx'
@@ -43,7 +46,7 @@ export const rutas: RouteObject[] = [
     children: [
       {
         element: <SoloSinSesion />,
-        children: [{ element: <MarcoPublico />, children: [{ path: 'entrar', element: <PaginaEntrar /> }] }],
+        children: [{ element: <MarcoPublico />, children: [{ path: 'entrar', element: ES_DEMO ? <PaginaEntrarDemo /> : <PaginaEntrar /> }] }],
       },
       {
         // La invitación y la privacidad no esperan a comprobar la sesión: no la necesitan.
@@ -81,11 +84,16 @@ export const rutas: RouteObject[] = [
                   { path: 'equipos/:codigo/rechazar', element: <PaginaRechazarEquipo /> },
                   { path: 'equipos/:codigo/baja', element: <PaginaDarDeBaja /> },
                   { path: 'equipos/:codigo/trasladar', element: <PaginaTrasladar /> },
-                  { path: 'equipos/:codigo/foto', element: <PaginaSubirFoto /> },
                   { path: 'equipos/:codigo/servicio', element: <PaginaAbrirServicio /> },
                   { path: 'equipos/:codigo/servicio/etapa', element: <PaginaRegistrarEtapa /> },
-                  { path: 'equipos/:codigo/servicios/:servicioId/evidencia', element: <PaginaSubirEvidencia /> },
                   { path: 'equipos/:codigo/eventos/:eventoId/interno', element: <PaginaParteInterna /> },
+                  {
+                    element: <SoloFueraDeLaDemo />,
+                    children: [
+                      { path: 'equipos/:codigo/foto', element: <PaginaSubirFoto /> },
+                      { path: 'equipos/:codigo/servicios/:servicioId/evidencia', element: <PaginaSubirEvidencia /> },
+                    ],
+                  },
                 ],
               },
               {
@@ -100,14 +108,19 @@ export const rutas: RouteObject[] = [
                   {
                     element: <Columna />,
                     children: [
-                      { path: 'empresas/nueva', element: <PaginaNuevaEmpresa /> },
                       { path: 'empresas/:empresaId', element: <PaginaEmpresa /> },
-                      { path: 'empresas/:empresaId/desactivar', element: <PaginaDesactivarEmpresa /> },
-                      { path: 'usuarios/nuevo', element: <PaginaNuevoUsuario /> },
                       { path: 'usuarios/:usuarioId', element: <PaginaUsuario /> },
-                      { path: 'usuarios/:usuarioId/desactivar', element: <PaginaDesactivarUsuario /> },
-                      { path: 'borrados/nueva', element: <PaginaNuevoBorrado /> },
                       { path: 'borrados/:solicitudId', element: <PaginaBorrado /> },
+                      {
+                        element: <SoloFueraDeLaDemo />,
+                        children: [
+                          { path: 'empresas/nueva', element: <PaginaNuevaEmpresa /> },
+                          { path: 'empresas/:empresaId/desactivar', element: <PaginaDesactivarEmpresa /> },
+                          { path: 'usuarios/nuevo', element: <PaginaNuevoUsuario /> },
+                          { path: 'usuarios/:usuarioId/desactivar', element: <PaginaDesactivarUsuario /> },
+                          { path: 'borrados/nueva', element: <PaginaNuevoBorrado /> },
+                        ],
+                      },
                     ],
                   },
                 ],

@@ -3,6 +3,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { AvisoDemo } from './demo/AvisoDemo.tsx'
+import { ES_DEMO } from './demo/modo.ts'
 import { rutas } from './rutas.tsx'
 import { ProveedorSesion } from './sesion/Sesion.tsx'
 
@@ -18,6 +20,7 @@ const enrutador = createBrowserRouter(rutas)
 createRoot(raiz).render(
   <StrictMode>
     <ProveedorSesion>
+      {ES_DEMO && <AvisoDemo />}
       <RouterProvider router={enrutador} />
     </ProveedorSesion>
   </StrictMode>,
