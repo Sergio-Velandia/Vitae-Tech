@@ -12,6 +12,7 @@ import { Aviso } from '../../componentes/Aviso.tsx'
 import { EstadoVacio } from '../../componentes/EstadoVacio.tsx'
 import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { Opciones } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
 import { TARJETA } from '../../componentes/tarjeta.ts'
@@ -98,18 +99,20 @@ function validar(v: typeof VACIA) {
 function CamposEmpresa({ formulario }: { formulario: ReturnType<typeof useFormulario<typeof VACIA>> }) {
   return (
     <>
-      <Campo {...formulario.campo('nombre')} etiqueta="Nombre o razón social" maxLength={200} autoComplete="off" />
+      <Columnas>
+        <Campo {...formulario.campo('nombre')} etiqueta="Nombre o razón social" maxLength={200} autoComplete="off" />
+        <Campo
+          {...formulario.campo('contacto')}
+          etiqueta="Contacto"
+          pista="Un correo o un teléfono. Sale en tus registros, no en los documentos del cliente."
+          maxLength={200}
+          autoComplete="off"
+        />
+      </Columnas>
       <Opciones
         {...formulario.campo('tipo')}
         etiqueta="Tipo"
         opciones={(Object.entries(NOMBRE_TIPO_EMPRESA) as [TipoEmpresa, string][]).map(([valor, texto]) => ({ valor, texto }))}
-      />
-      <Campo
-        {...formulario.campo('contacto')}
-        etiqueta="Contacto"
-        pista="Un correo o un teléfono. Sale en tus registros, no en los documentos del cliente."
-        maxLength={200}
-        autoComplete="off"
       />
     </>
   )
@@ -292,7 +295,7 @@ function DesactivarEmpresa({ empresa }: { empresa: Empresa }) {
           </Formulario>
         </>
       ) : (
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6">
           <Aviso tipo="informacion">Esta empresa ya está inactiva.</Aviso>
         </div>
       )}

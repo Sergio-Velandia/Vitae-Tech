@@ -5,6 +5,7 @@ import { asignarEmpresa, crearCliente, rutaEmpresas } from '../../../api/adminis
 import type { Empresa, ListaPaginada, UsuarioAdministrado } from '../../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
 import { Campo } from '../../../componentes/Campo.tsx'
+import { Columnas } from '../../../componentes/Columnas.tsx'
 import { Casilla } from '../../../componentes/Controles.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
 import { useConsulta } from '../../../utilidades/useConsulta.ts'
@@ -103,16 +104,18 @@ function FormularioNuevoCliente({ empresas }: { empresas: Empresa[] }) {
 
   return (
     <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Crear cliente" textoOcupado="Creando…" cancelar={LISTA}>
-      <Campo {...formulario.campo('nombre')} etiqueta="Nombre completo" maxLength={200} autoComplete="off" />
-      <Campo
-        {...formulario.campo('correo')}
-        etiqueta="Correo"
-        pista="Con este correo inicia sesión. No se le envía nada: el enlace se lo compartes tú."
-        tipo="email"
-        maxLength={254}
-        autoComplete="off"
-        spellCheck={false}
-      />
+      <Columnas>
+        <Campo {...formulario.campo('nombre')} etiqueta="Nombre completo" maxLength={200} autoComplete="off" />
+        <Campo
+          {...formulario.campo('correo')}
+          etiqueta="Correo"
+          pista="Con este correo inicia sesión. No se le envía nada: el enlace se lo compartes tú."
+          tipo="email"
+          maxLength={254}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Columnas>
       <Casilla
         id="personaAutorizo"
         marcada={formulario.valores.personaAutorizo}

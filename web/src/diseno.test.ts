@@ -31,9 +31,9 @@ describe('reglas de diseño', () => {
   it('la voz del sistema (capa C: recuadro azul y VT323) solo vive en src/arranque, salvo el nombre de la marca', () => {
     const fueraDeArranque = (ruta: string) => !ruta.startsWith('./arranque/')
     expect(buscar(/\b(?:bg-bios|text-bios|border-bios|outline-bios)/, fueraDeArranque)).toEqual([])
-    // La letra tiene una sola excepción: el nombre de la marca, en el encabezado y en el pie.
+    // La letra tiene una sola excepción: el nombre de la marca, en el encabezado y en los dos pies (el delgado y el completo).
     expect(buscar(/\bfont-arranque\b/, fueraDeArranque).map((donde) => donde.split(':')[0])).toEqual(['./componentes/NombreMarca.tsx'])
-    expect(buscar(/<NombreMarca\b/).map((donde) => donde.split(':')[0]).sort()).toEqual(['./componentes/Marcos.tsx', './componentes/Pie.tsx'])
+    expect([...new Set(buscar(/<NombreMarca\b/).map((donde) => donde.split(':')[0]))].sort()).toEqual(['./componentes/Marcos.tsx', './componentes/Pie.tsx'])
   })
 
   it('la placa plateada (capa A) solo va en las tarjetas de equipos y en la marca del encabezado', () => {

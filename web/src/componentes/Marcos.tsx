@@ -5,7 +5,7 @@ import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.ts
 import { useSesion, useUsuario } from '../sesion/contexto.ts'
 import { BotonTema } from '../tema/BotonTema.tsx'
 import { NombreMarca } from './NombreMarca.tsx'
-import { Pie } from './Pie.tsx'
+import { Pie, PieCompleto } from './Pie.tsx'
 import { Placa } from './Placa.tsx'
 
 /** Al cambiar de ruta, el foco va al título de la nueva página (no en la primera carga). */
@@ -87,8 +87,16 @@ function EnlaceMenu({ a, tambien, children }: { a: string; tambien?: string; chi
   )
 }
 
-/** Páginas sin sesión: iniciar sesión y definir la contraseña de una invitación. */
+/** El enlace de la invitación abierta, mientras se lee la política y se vuelve. Vive solo en la memoria de esta pestaña: en el
+ *  historial o en el almacenamiento del navegador, otra persona podría usarlo. */
+export interface EnlaceAbierto {
+  enlace: string
+  guardarEnlace: (enlace: string) => void
+}
+
+/** Páginas públicas: iniciar sesión, definir la contraseña de una invitación y la privacidad. */
 export function MarcoPublico() {
+  const [enlace, guardarEnlace] = useState('')
   return (
     <div className="flex min-h-dvh flex-col">
       <Encabezado>
@@ -99,10 +107,10 @@ export function MarcoPublico() {
           </span>
         </div>
       </Encabezado>
-      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-16">
-        <Outlet />
+      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+        <Outlet context={{ enlace, guardarEnlace } satisfies EnlaceAbierto} />
       </Contenido>
-      <Pie />
+      <PieCompleto />
     </div>
   )
 }
@@ -206,6 +214,15 @@ export function MarcoApp() {
         <Outlet />
       </Contenido>
       <Pie />
+    </div>
+  )
+}
+
+/** La columna de los formularios y las páginas de detalle, centrada en la pantalla. */
+export function Columna() {
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <Outlet />
     </div>
   )
 }

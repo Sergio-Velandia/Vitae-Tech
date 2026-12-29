@@ -1,7 +1,8 @@
-// El aviso y la política llegan de la API en un formato mínimo: "## " es un título, "- " una lista, "> " una nota y lo demás,
-// párrafos separados por una línea vacía. Todo se pinta como texto: nada de lo que llega se interpreta como HTML.
+// El aviso y la política llegan de la API en un formato mínimo: "## " es un título, "- " una lista, "> " una nota, "| nombre | valor |" una fila de
+// datos y lo demás, párrafos separados por una línea vacía. Todo se pinta como texto: nada de lo que llega se interpreta como HTML.
 import { Info } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { TARJETA } from './tarjeta.ts'
 
 function bloque(texto: string, Titulo: 'h2' | 'h3'): ReactNode {
   const lineas = texto.split('\n')
@@ -23,7 +24,22 @@ function bloque(texto: string, Titulo: 'h2' | 'h3'): ReactNode {
       </ul>
     )
   }
+  if (texto.startsWith('| ')) return <FilasDeDatos filas={lineas.map((l) => l.replace(/^\| | \|$/g, '').split(' | '))} />
   return <p>{lineas.join(' ')}</p>
+}
+
+/** Datos cortos con su nombre: en filas se encuentran de un vistazo. */
+function FilasDeDatos({ filas }: { filas: string[][] }) {
+  return (
+    <dl className={`divide-y divide-borde/40 px-4 sm:px-5 ${TARJETA}`}>
+      {filas.map(([nombre, ...valor]) => (
+        <div key={nombre} className="py-3 sm:grid sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-x-6">
+          <dt className="font-semibold">{nombre}</dt>
+          <dd className="text-secundario">{valor.join(' | ')}</dd>
+        </div>
+      ))}
+    </dl>
+  )
 }
 
 /** `nivel`: el de los títulos del texto, para que sigan al título de la página o de la tarjeta donde va. */

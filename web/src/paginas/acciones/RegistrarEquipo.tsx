@@ -64,7 +64,7 @@ export function PaginaRegistrarEquipo() {
       {usuario.rol === 'admin' ? (
         <EmpresasDelAdmin />
       ) : usuario.empresas.length === 0 ? (
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6">
           <Aviso tipo="informacion">Tu cuenta todavía no tiene empresas. Pídele al técnico que te asigne la tuya.</Aviso>
         </div>
       ) : (
@@ -208,6 +208,7 @@ function FormularioDelTecnico({ empresas }: { empresas: readonly Empresa[] | nul
       textoFinal="Registrar equipo"
       textoOcupado="Registrando…"
       cancelar="/equipos"
+      terminaEnRepaso={false}
       alTerminar={registrar}
     >
       <PasoIdentificacion c={c} antes={<EmpresaDelEquipo {...c('empresaId')} empresas={empresas} />} />

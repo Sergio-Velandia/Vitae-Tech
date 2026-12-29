@@ -22,6 +22,12 @@ function casos(firma) {
   return [...cuerpo.matchAll(/^\s*([\w."]+) => "([^"]+)",/gm)].map((caso) => [caso[1], caso[2]])
 }
 
+const FRASES_COMUNES = [
+  'Datos del equipo', 'Ficha técnica', 'Registrado el', 'En esta empresa desde', 'Lo que busca el cliente', 'Diagnóstico', 'Solución propuesta',
+  'Lo que se hizo', 'Por qué se hizo', 'Observación', 'Alta', 'Confirmación', 'Rechazo', 'Baja', 'Traslado', 'Cambio de componente', 'Corrección',
+  'Foto agregada', 'Qué corrige', 'Sin servicios todavía', 'La pieza salió de', 'La pieza fue a', 'Cómo llegó',
+]
+
 const aSnake = (nombre) => nombre.replace(/(?!^)([A-Z])/g, '_$1').toLowerCase()
 
 describe('los nombres de la app son los del PDF', () => {
@@ -39,6 +45,22 @@ describe('los nombres de la app son los del PDF', () => {
     const faltan = Object.keys(enLaApp).filter((valor) => !(valor in conNombre))
     expect(faltan).toHaveLength(1)
     expect({ ...conNombre, [faltan[0]]: delPdf.find(([caso]) => caso === '_')?.[1] }).toEqual(enLaApp)
+  })
+
+  // Lo que se lee en la línea de vida se llama igual en la ficha y en el PDF.
+  it('los estados y los títulos de la línea de vida', () => {
+    const pdf = ['PdfHistorial', 'PdfOrdenServicio', 'MaquetaPdf', 'TextosPdf'].map((n) => fs.readFileSync(`../src/VitaeTech.Api/Informes/${n}.cs`, 'utf8')).join('\n')
+    const carpeta = 'src/componentes/lineaDeVida/'
+    const app = [...fs.readdirSync(carpeta).map((a) => carpeta + a), 'src/paginas/FichaEquipo.tsx', 'src/componentes/TarjetaEquipo.tsx', 'src/utilidades/formato.ts']
+      .map((a) => fs.readFileSync(a, 'utf8'))
+      .join('\n')
+    for (const frase of FRASES_COMUNES) {
+      expect(pdf, `PDF: ${frase}`).toContain(frase)
+      expect(app, `app: ${frase}`).toContain(frase)
+    }
+    // El sello dice el mismo estado que la app, en mayúsculas.
+    expect(pdf).toContain('entregado ? "ENTREGADO" : "EN CURSO"')
+    expect(app).toMatch(/[Ee]n curso/)
   })
 
   it('los campos', () => {

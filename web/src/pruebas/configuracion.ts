@@ -16,3 +16,6 @@ afterEach(() => {
   sessionStorage.clear()
   document.documentElement.removeAttribute('data-tema')
 })
+
+// jsdom no dibuja: no tiene a dónde subir. Que suba de verdad lo comprueba web/e2e.
+Element.prototype.scrollIntoView = () => undefined

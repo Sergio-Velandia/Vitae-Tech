@@ -26,6 +26,8 @@ interface Props {
   textoFinal: string
   textoOcupado: string
   cancelar: string
+  /** El último paso repasa lo que se va a guardar: su botón va al final, después de leerlo. En `false`, todavía pide datos. */
+  terminaEnRepaso?: boolean
   /**
    * Antes de avanzar o de terminar, después de validar el paso: un texto para quedarse y decir por qué (por ejemplo, si nada
    * cambió). En el último paso también: otra persona pudo hacer la misma corrección entre tanto.
@@ -35,7 +37,7 @@ interface Props {
 }
 
 export function FormularioPorPasos(props: Props) {
-  const { formulario, pasos, titulos, children, textoFinal, textoOcupado, cancelar, alAvanzar, alTerminar } = props
+  const { formulario, pasos, titulos, children, textoFinal, textoOcupado, cancelar, terminaEnRepaso = true, alAvanzar, alTerminar } = props
   const { paso, irA, total, campos } = pasos
   const ultimo = paso === total - 1
   const [detenido, setDetenido] = useState<string | null>(null)
@@ -129,6 +131,7 @@ export function FormularioPorPasos(props: Props) {
         textoEnviar={ultimo ? textoFinal : `Siguiente: ${titulos[paso + 1]!.toLowerCase()}`}
         textoOcupado={textoOcupado}
         cancelar={cancelar}
+        leerAntes={ultimo && terminaEnRepaso}
         antes={
           paso > 0 && (
             <Boton

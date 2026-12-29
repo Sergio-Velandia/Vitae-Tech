@@ -101,7 +101,7 @@ function Eventos({ equipoId, primera }: { equipoId: string; primera: ListaPagina
       <p className="text-secundario">
         {primera.total === 1 ? '1 evento.' : `${primera.total} eventos, del más reciente al más antiguo.`}
       </p>
-      <ol className={`mt-4 max-w-3xl px-2.5 pt-4 sm:px-5 sm:pt-5 ${TARJETA}`}>
+      <ol className={`mt-4 px-2.5 pt-4 sm:px-5 sm:pt-5 ${TARJETA}`}>
         {eventos.map((evento, i) => (
           <ElementoLinea key={evento.id} evento={evento} anterior={eventos[i - 1]} ultimo={i === eventos.length - 1} porId={porId} />
         ))}
@@ -190,7 +190,7 @@ function ElementoLinea({ evento, anterior, ultimo, porId }: PropsElemento) {
           {resumen && <p className="pointer-events-none -mt-5 truncate text-sm text-secundario">{resumen}</p>}
           <ChevronDown aria-hidden className={`pointer-events-none absolute top-2 right-0 size-5 text-secundario ${abierto ? 'rotate-180' : ''}`} />
         </div>
-        <div id={idDetalle} hidden={!abierto} className="col-span-3 mt-3 min-w-0 sm:col-span-1 sm:col-start-3">
+        <div id={idDetalle} hidden={!abierto} className="col-span-3 mt-3 min-w-0 max-w-3xl sm:col-span-1 sm:col-start-3">
           {abierto && (
             <>
               <p className="text-sm text-secundario">

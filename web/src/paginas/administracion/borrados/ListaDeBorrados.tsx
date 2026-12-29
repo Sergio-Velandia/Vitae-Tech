@@ -9,7 +9,7 @@ import { TARJETA } from '../../../componentes/tarjeta.ts'
 import { dia } from '../../../utilidades/formato.ts'
 import { useConsulta } from '../../../utilidades/useConsulta.ts'
 import { EncabezadoAdministracion } from '../comun.tsx'
-import { cuantos, estadoDe, LISTA, rutaDe } from './comun.ts'
+import { borradosDe, cuantos, estadoDe, LISTA, MEDIO, rutaDe } from './comun.ts'
 
 export function PaginaBorrados() {
   const [consulta, reintentar] = useConsulta<ListaPaginada<SolicitudDeBorrado>>(rutaSolicitudes)
@@ -56,9 +56,9 @@ function ListaSolicitudes({ lista }: { lista: ListaPaginada<SolicitudDeBorrado> 
             <Link to={rutaDe(solicitud)} className={`flex h-full flex-col gap-1 p-4 hover:border-texto ${TARJETA}`}>
               <span className="text-lg font-semibold">Solicitud del {dia(solicitud.solicitadaEn)}</span>
               <span className={`text-sm ${solicitud.atendidaEn ? 'text-secundario' : 'font-semibold'}`}>{estadoDe(solicitud)}.</span>
-              <span className="text-sm break-words text-secundario">{solicitud.motivo}</span>
+              <span className="text-sm text-secundario">Llegó: {MEDIO[solicitud.medio].toLowerCase()}.</span>
               <span className="text-sm text-secundario">
-                {solicitud.borrados === 0 ? 'Todavía no se ha borrado nada.' : `${cuantos(solicitud.borrados, 'dato borrado', 'datos borrados')}.`}
+                {borradosDe(solicitud)}
               </span>
             </Link>
           </li>

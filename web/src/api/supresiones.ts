@@ -1,7 +1,7 @@
 // Borrado de datos personales: todo solo para el admin. Lo que se busca va siempre en el cuerpo, nunca en la dirección, y no se
 // guarda en el navegador.
 import { pedir } from './cliente.ts'
-import type { BorrarCuenta, BuscarDatos, CambiarMotivo, ConfirmarBorrado, NuevaSupresion, RegistroElegido, TacharDatos } from './contrato.gen.ts'
+import type { BorrarCuenta, BuscarDatos, ConfirmarBorrado, MedioSolicitud, NuevaSupresion, RegistroElegido, TacharDatos } from './contrato.gen.ts'
 import type { Coincidencia, ResultadoBusqueda, SolicitudConConstancia } from './tipos.ts'
 
 const BASE = '/api/supresiones'
@@ -10,11 +10,8 @@ export const rutaSolicitud = (id: string) => `${BASE}/${encodeURIComponent(id)}`
 export const rutaArchivos = (id: string, codigo: string) => `${rutaSolicitud(id)}/archivos?equipo=${encodeURIComponent(codigo)}`
 export const rutaArchivo = (id: string, archivoId: string) => `${rutaSolicitud(id)}/archivos/${encodeURIComponent(archivoId)}/contenido`
 
-export const registrarSolicitud = (datos: { solicitadaEn: string; motivo: string; usuarioId: string | null }) =>
+export const registrarSolicitud = (datos: { solicitadaEn: string; medio: MedioSolicitud; usuarioId: string | null }) =>
   pedir<SolicitudConConstancia>(BASE, { metodo: 'POST', cuerpo: datos satisfies NuevaSupresion })
-
-export const cambiarMotivo = (id: string, motivo: string) =>
-  pedir<unknown>(`${rutaSolicitud(id)}/motivo`, { metodo: 'PUT', cuerpo: { motivo } satisfies CambiarMotivo })
 
 export const buscarDato = (id: string, fragmento: string) =>
   pedir<ResultadoBusqueda>(`${rutaSolicitud(id)}/buscar`, { metodo: 'POST', cuerpo: { fragmento } satisfies BuscarDatos })
@@ -34,4 +31,6 @@ export const borrarArchivo = (id: string, archivoId: string) =>
 export const borrarCuenta = (id: string, usuarioId: string) =>
   pedir<unknown>(`${rutaSolicitud(id)}/cuenta`, { metodo: 'POST', cuerpo: { usuarioId, confirmo: true } satisfies BorrarCuenta })
 
-export const cerrarSolicitud = (id: string) => pedir<unknown>(`${rutaSolicitud(id)}/cierre`, { metodo: 'POST' })
+/** Con `sinBorrar`, quien la cierra confirmó que no borró nada. Sin él, la API responde 409 si no hay ningún borrado. */
+export const cerrarSolicitud = (id: string, sinBorrar: boolean) =>
+  pedir<unknown>(`${rutaSolicitud(id)}/cierre${sinBorrar ? '?sinBorrar=true' : ''}`, { metodo: 'POST' })

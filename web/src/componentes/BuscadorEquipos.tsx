@@ -35,7 +35,8 @@ export function BuscadorEquipos({ inicial = '', alBuscar }: { inicial?: string; 
             autoCapitalize={esAdmin ? 'none' : 'characters'}
             spellCheck={false}
             maxLength={100}
-            placeholder={esAdmin ? undefined : 'VT-TREB0001'}
+            // Un código que nadie tiene: los de verdad no llevan I, O, 0 ni 1.
+            placeholder={esAdmin ? undefined : 'VT-EJEMPLO1'}
           />
         </div>
         {/* En el celular queda solo la lupa; el texto sigue siendo su nombre para los lectores de pantalla. */}

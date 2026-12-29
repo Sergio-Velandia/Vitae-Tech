@@ -66,7 +66,7 @@ export function AvisoDeNavegacion() {
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   if (!aviso) return null
   return (
-    <div className="mt-6 max-w-2xl">
+    <div className="mt-6">
       <Aviso tipo="informacion">{aviso}</Aviso>
     </div>
   )
@@ -75,7 +75,7 @@ export function AvisoDeNavegacion() {
 /** Una sección de una página de detalle, con su título. */
 export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className={`mt-6 max-w-2xl p-4 sm:p-6 ${TARJETA}`}>
+    <section aria-label={titulo} className={`mt-6 p-4 sm:p-6 ${TARJETA}`}>
       <h2 className="text-xl font-semibold">{titulo}</h2>
       <div className="mt-3">{children}</div>
     </section>

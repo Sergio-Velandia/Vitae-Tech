@@ -290,7 +290,8 @@ export interface Privacidad {
   politica: string
   responsable: string
   correo: string
-  telefono: string
+  /** null si el técnico no lo publica. */
+  telefono: string | null
 }
 
 /** POST /api/invitaciones/consulta */
@@ -313,7 +314,8 @@ export interface SolicitudDeBorrado {
   /** Días sin hora: "2026-12-28". */
   solicitadaEn: string
   limite: string
-  motivo: string
+  /** Cómo llegó. Es una lista: aquí no se puede escribir un dato de la persona. */
+  medio: 'correo' | 'telefono' | 'en_persona' | 'otro_medio'
   atendidaEn: string | null
   borrados: number
 }

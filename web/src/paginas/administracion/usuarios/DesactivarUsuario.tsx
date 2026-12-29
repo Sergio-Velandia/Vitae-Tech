@@ -33,7 +33,7 @@ function DesactivarUsuario({ usuario }: { usuario: UsuarioAdministrado }) {
     <>
       <EncabezadoDetalle volver={rutaDe(usuario)} textoVolver={usuario.nombre} titulo="Desactivar cuenta" />
       {razon ? (
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6">
           <Aviso tipo="informacion">{razon}</Aviso>
         </div>
       ) : (

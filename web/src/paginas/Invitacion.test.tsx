@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { json, sinContenido, sinSesion } from '../pruebas/apiSimulada.ts'
 import { renderizarApp } from '../pruebas/renderizar.tsx'
@@ -22,7 +22,7 @@ describe('crear la contraseña con una invitación', () => {
     await usuario.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
 
     expect(await screen.findByRole('heading', { name: 'Contraseña guardada' })).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe('/entrar')
+    expect(within(screen.getByRole('main')).getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe('/entrar')
     const aceptar = api.peticiones.find((p) => p.ruta === '/api/invitaciones/aceptar')
     expect(aceptar?.cuerpo).toEqual({ token: TOKEN, contrasena: 'una frase larga de prueba', versionAviso: null, acepto: false })
   })
@@ -50,6 +50,31 @@ describe('crear la contraseña con una invitación', () => {
     expect(screen.getByText('Te faltan 7 caracteres: la contraseña debe tener al menos 12.')).toBeTruthy()
     expect(document.activeElement).toBe(screen.getByLabelText('Contraseña nueva'))
     expect(api.contar('POST /api/invitaciones/aceptar')).toBe(0)
+  })
+
+  it.each([
+    ['tranquilo1234', /^Lleva una secuencia/],
+    ['me gusta vitae mucho', /^Lleva el nombre de esta aplicación/],
+    ['zapatozapatozapato', /^Repite lo mismo varias veces/],
+  ])('«%s» no se envía y dice por qué', async (contrasena, motivo) => {
+    const api = sinSesion()
+    const { usuario } = renderizarApp(`/invitacion#token=${TOKEN}`)
+    await usuario.type(await screen.findByLabelText('Contraseña nueva'), contrasena)
+    // Lo dice apenas llega al mínimo, sin esperar a que se envíe.
+    expect(screen.getByText(motivo)).toBeTruthy()
+    expect(screen.getByText('Fácil de adivinar: así no se puede guardar.')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
+    expect(api.contar('POST /api/invitaciones/aceptar')).toBe(0)
+  })
+
+  it('si lleva el nombre de la persona, lo dice la API y queda en el campo', async () => {
+    sinSesion({ 'POST /api/invitaciones/aceptar': () => json({ status: 400, errors: { Contrasena: ['Lleva tu nombre.'] } }, 400) })
+    const { usuario } = renderizarApp(`/invitacion#token=${TOKEN}`)
+    const campo = await screen.findByLabelText('Contraseña nueva')
+    await usuario.type(campo, 'una frase larga de prueba')
+    await usuario.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
+    expect(await screen.findByText('Lleva tu nombre.')).toBeTruthy()
+    expect(document.activeElement).toBe(campo)
   })
 
   it('un enlace vencido o ya usado muestra el mensaje de la API y lleva a iniciar sesión', async () => {

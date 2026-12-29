@@ -3,7 +3,6 @@ import { Aviso } from '../../../componentes/Aviso.tsx'
 import { Boton } from '../../../componentes/Boton.tsx'
 import { Casilla } from '../../../componentes/Controles.tsx'
 import { mensajeDeFallo } from '../usuarios/comun.ts'
-import { errorDe } from './comun.ts'
 
 interface PropsConfirmacion {
   id: string
@@ -13,12 +12,10 @@ interface PropsConfirmacion {
   /** Lo que no se hizo, si falla: "borró la cuenta". */
   accion: string
   alConfirmar: () => Promise<void>
-  /** Si el motivo de la solicitud repite el dato: se corrige en su sección. */
-  alRepetirMotivo?: (mensaje: string) => void
 }
 
 /** Un borrado que no se puede deshacer: la casilla empieza sin marcar y el botón no hace nada sin ella. */
-export function ConfirmarBorrado({ id, children, boton, accion, alConfirmar, alRepetirMotivo }: PropsConfirmacion) {
+export function ConfirmarBorrado({ id, children, boton, accion, alConfirmar }: PropsConfirmacion) {
   const [marcada, setMarcada] = useState(false)
   const [falta, setFalta] = useState(false)
   const [ocupado, setOcupado] = useState(false)
@@ -37,9 +34,7 @@ export function ConfirmarBorrado({ id, children, boton, accion, alConfirmar, alR
     try {
       await alConfirmar()
     } catch (fallo) {
-      const motivo = errorDe(fallo, 'Motivo')
-      if (motivo && alRepetirMotivo) alRepetirMotivo(motivo)
-      else setError(mensajeDeFallo(fallo, accion))
+      setError(mensajeDeFallo(fallo, accion))
     }
     setMarcada(false)
     setOcupado(false)

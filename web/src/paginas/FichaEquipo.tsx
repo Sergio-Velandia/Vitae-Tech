@@ -94,7 +94,7 @@ function Ficha({ equipo }: { equipo: Equipo }) {
       </header>
 
       {llegada?.aviso && (
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6">
           <Aviso tipo="informacion">{llegada.aviso}</Aviso>
           {llegada.traslado && <BotonPdfDelTraslado traslado={llegada.traslado} className="mt-4" />}
         </div>
@@ -160,43 +160,45 @@ function Ficha({ equipo }: { equipo: Equipo }) {
 
       <LineaDeVida equipo={equipo} />
 
-      {esAdmin && equipo.estado === 'activo' && (
-        <section aria-labelledby="trasladar" className="mt-16 max-w-prose border-t border-borde/40 pt-6">
-          <h2 id="trasladar" className="text-xl font-semibold">
-            Trasladar a otra empresa
-          </h2>
-          {conServicioAbierto(equipo) ? (
-            <p className="mt-1 text-secundario">Tiene un servicio sin entregar: registra la entrega y después trasládalo.</p>
-          ) : (
-            <>
-              <p className="mt-1 text-secundario">Si el equipo cambia de dueño. La empresa nueva no recibe el historial de {equipo.empresaNombre}.</p>
-              <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/trasladar`} className="mt-3">
-                Trasladar el equipo
-              </EnlaceBoton>
-            </>
-          )}
-        </section>
-      )}
+      <div className="mt-8 grid items-start gap-6 empty:hidden lg:auto-cols-fr lg:grid-flow-col">
+        {esAdmin && equipo.estado === 'activo' && (
+          <section aria-labelledby="trasladar" className={`p-4 sm:p-5 ${TARJETA}`}>
+            <h2 id="trasladar" className="text-xl font-semibold">
+              Trasladar a otra empresa
+            </h2>
+            {conServicioAbierto(equipo) ? (
+              <p className="mt-1 text-secundario">Tiene un servicio sin entregar: registra la entrega y después trasládalo.</p>
+            ) : (
+              <>
+                <p className="mt-1 text-secundario">Si el equipo cambia de dueño. La empresa nueva no recibe el historial de {equipo.empresaNombre}.</p>
+                <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/trasladar`} className="mt-3">
+                  Trasladar el equipo
+                </EnlaceBoton>
+              </>
+            )}
+          </section>
+        )}
 
-      {(equipo.estado === 'activo' || equipo.estado === 'pendiente') && (
-        <section aria-labelledby="baja" className="mt-16 max-w-prose border-t border-borde/40 pt-6">
-          <h2 id="baja" className="text-xl font-semibold">
-            Dar de baja
-          </h2>
-          {!esAdmin && conServicioAbierto(equipo) ? (
-            <p className="mt-1 text-secundario">{BAJA_CON_SERVICIO}</p>
-          ) : (
-            <>
-              <p className="mt-1 text-secundario">
-                Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
-              </p>
-              <EnlaceBoton variante="delicada" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
-                Dar de baja el equipo
-              </EnlaceBoton>
-            </>
-          )}
-        </section>
-      )}
+        {(equipo.estado === 'activo' || equipo.estado === 'pendiente') && (
+          <section aria-labelledby="baja" className={`p-4 sm:p-5 ${TARJETA}`}>
+            <h2 id="baja" className="text-xl font-semibold">
+              Dar de baja
+            </h2>
+            {!esAdmin && conServicioAbierto(equipo) ? (
+              <p className="mt-1 text-secundario">{BAJA_CON_SERVICIO}</p>
+            ) : (
+              <>
+                <p className="mt-1 text-secundario">
+                  Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
+                </p>
+                <EnlaceBoton variante="delicada" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
+                  Dar de baja el equipo
+                </EnlaceBoton>
+              </>
+            )}
+          </section>
+        )}
+      </div>
     </>
   )
 }
@@ -297,7 +299,7 @@ function QueLePasa({ equipo }: { equipo: Equipo }) {
 
 function Acciones({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-labelledby="acciones" className={`mt-6 max-w-2xl p-4 ${TARJETA}`}>
+    <section aria-labelledby="acciones" className={`mt-6 p-4 ${TARJETA}`}>
       <h2 id="acciones" className="text-lg font-semibold">
         {titulo}
       </h2>

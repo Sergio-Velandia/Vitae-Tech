@@ -92,8 +92,8 @@ export function PaginaEntrar() {
   }
 
   return (
-    <div className="grid items-center gap-x-20 lg:grid-cols-[28rem_minmax(0,1fr)]">
-      <div className="max-w-md">
+    <div className="grid items-center gap-x-20 lg:justify-center lg:grid-cols-[repeat(2,minmax(0,28rem))]">
+      <div className="mx-auto w-full max-w-md">
         <TituloPagina>Iniciar sesión</TituloPagina>
         <p className="mt-3 text-secundario">
           {codigo ? (

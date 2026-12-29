@@ -1,15 +1,17 @@
 import { useNavigate, useSearchParams } from 'react-router'
 import { rutaUsuarios } from '../../../api/administracion.ts'
 import { registrarSolicitud } from '../../../api/supresiones.ts'
+import type { MedioSolicitud } from '../../../api/contrato.gen.ts'
 import type { ListaPaginada, SolicitudConConstancia, UsuarioAdministrado } from '../../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
 import { Campo } from '../../../componentes/Campo.tsx'
-import { AreaTexto, Seleccion } from '../../../componentes/Controles.tsx'
+import { Columnas } from '../../../componentes/Columnas.tsx'
+import { Seleccion } from '../../../componentes/Controles.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
 import { useConsulta } from '../../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../../utilidades/useFormulario.ts'
 import { EncabezadoDetalle } from '../comun.tsx'
-import { hoy, LISTA, rutaDe, validarMotivo } from './comun.ts'
+import { hoy, LISTA, MEDIO, rutaDe } from './comun.ts'
 
 export function PaginaNuevoBorrado() {
   const [consulta, reintentar] = useConsulta<ListaPaginada<UsuarioAdministrado>>(rutaUsuarios())
@@ -35,45 +37,46 @@ export function PaginaNuevoBorrado() {
   )
 }
 
-const validar = (v: { solicitadaEn: string; motivo: string; usuarioId: string }) => ({
+const validar = (v: { solicitadaEn: string; medio: string; usuarioId: string }) => ({
   solicitadaEn: !v.solicitadaEn ? 'Escribe qué día llegó la solicitud.' : v.solicitadaEn > hoy() ? 'Ese día todavía no llega.' : undefined,
-  motivo: validarMotivo(v.motivo),
+  medio: v.medio ? undefined : 'Elige cómo llegó la solicitud.',
 })
 
 function FormularioSolicitud({ cuentas }: { cuentas: UsuarioAdministrado[] }) {
   const navegar = useNavigate()
   const elegida = useSearchParams()[0].get('cuenta')
-  // Sin borrador: alguien podría escribir aquí el nombre de la persona, y quedaría guardado en la pestaña.
+  // Sin borrador: diría de quién es la solicitud, y quedaría guardado en la pestaña.
   const formulario = useFormulario({
     borrador: null,
-    inicial: { solicitadaEn: hoy(), motivo: '', usuarioId: cuentas.some((c) => c.id === elegida) ? elegida! : '' },
+    inicial: { solicitadaEn: hoy(), medio: '', usuarioId: cuentas.some((c) => c.id === elegida) ? elegida! : '' },
     validar,
   })
 
   async function enviar() {
     let creada: SolicitudConConstancia | null = null
     const listo = await formulario.enviar(async (v) => {
-      creada = await registrarSolicitud({ solicitadaEn: v.solicitadaEn, motivo: v.motivo.trim(), usuarioId: v.usuarioId || null })
+      creada = await registrarSolicitud({ solicitadaEn: v.solicitadaEn, medio: v.medio as MedioSolicitud, usuarioId: v.usuarioId || null })
     })
     if (listo && creada) navegar(rutaDe((creada as SolicitudConConstancia).solicitud), { state: { aviso: 'Registraste la solicitud. Ahora busca los datos.' } })
   }
 
   return (
     <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Registrar solicitud" textoOcupado="Registrando…" cancelar={LISTA}>
-      <Campo
-        {...formulario.campo('solicitadaEn')}
-        etiqueta="Día en que llegó"
-        pista="Desde el día siguiente cuentan los 15 días hábiles."
-        tipo="date"
-        max={hoy()}
-      />
-      <AreaTexto
-        {...formulario.campo('motivo')}
-        etiqueta="Motivo"
-        pista="Por ejemplo: lo pidió por correo. No escribas el nombre, el correo ni el teléfono de la persona: esto no se borra."
-        maxLength={500}
-        rows={3}
-      />
+      <Columnas>
+        <Campo
+          {...formulario.campo('solicitadaEn')}
+          etiqueta="Día en que llegó"
+          pista="Desde el día siguiente cuentan los 15 días hábiles."
+          tipo="date"
+          max={hoy()}
+        />
+        <Seleccion
+          {...formulario.campo('medio')}
+          etiqueta="Cómo llegó"
+          vacia="Elige una opción"
+          opciones={Object.entries(MEDIO).map(([valor, texto]) => ({ valor, texto }))}
+        />
+      </Columnas>
       <Seleccion
         {...formulario.campo('usuarioId')}
         etiqueta="Su cuenta en Vitae Tech"

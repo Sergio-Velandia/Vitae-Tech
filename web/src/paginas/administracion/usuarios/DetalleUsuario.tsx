@@ -9,6 +9,7 @@ import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
 import { Aviso } from '../../../componentes/Aviso.tsx'
 import { Boton, EnlaceBoton } from '../../../componentes/Boton.tsx'
 import { Campo } from '../../../componentes/Campo.tsx'
+import { Columnas } from '../../../componentes/Columnas.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
 import { useUsuario } from '../../../sesion/contexto.ts'
 import { fecha } from '../../../utilidades/formato.ts'
@@ -169,16 +170,18 @@ function EditarDatos({ usuario, alEnviar, alGuardar, recargar }: PropsEditar) {
 
   return (
     <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Guardar cambios" textoOcupado="Guardando…" cancelar={LISTA}>
-      <Campo {...formulario.campo('nombre')} etiqueta="Nombre completo" maxLength={200} autoComplete="off" />
-      <Campo
-        {...formulario.campo('correo')}
-        etiqueta="Correo"
-        pista="Con este correo inicia sesión."
-        tipo="email"
-        maxLength={254}
-        autoComplete="off"
-        spellCheck={false}
-      />
+      <Columnas>
+        <Campo {...formulario.campo('nombre')} etiqueta="Nombre completo" maxLength={200} autoComplete="off" />
+        <Campo
+          {...formulario.campo('correo')}
+          etiqueta="Correo"
+          pista="Con este correo inicia sesión."
+          tipo="email"
+          maxLength={254}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </Columnas>
     </Formulario>
   )
 }

@@ -7,6 +7,7 @@ import { guardarParteInterna, rutaFicha, rutaVersionesInternas } from '../../api
 import type { Equipo, ParteInterna } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
 import { TARJETA } from '../../componentes/tarjeta.ts'
@@ -129,10 +130,10 @@ function FormularioParteInterna({ equipo, eventoId, guardadas }: { equipo: Equip
         cancelar={rutaFicha(equipo)}
       >
         <AreaTexto {...formulario.campo('notas')} etiqueta="Notas" opcional maxLength={4000} />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <Columnas>
           <Campo {...formulario.campo('precio')} etiqueta="Precio en pesos" opcional inputMode="numeric" placeholder="180.000" maxLength={20} />
           <Campo {...formulario.campo('minutos')} etiqueta="Minutos invertidos" opcional inputMode="numeric" maxLength={6} />
-        </div>
+        </Columnas>
         {vigente && (
           <AreaTexto
             {...formulario.campo('motivoCambio')}
@@ -150,7 +151,7 @@ function FormularioParteInterna({ equipo, eventoId, guardadas }: { equipo: Equip
 
 function Versiones({ versiones }: { versiones: ParteInterna[] }) {
   return (
-    <section aria-labelledby="versiones" className="mt-12 max-w-2xl">
+    <section aria-labelledby="versiones" className="mt-12">
       <h2 id="versiones" className="text-xl font-semibold">
         Versiones guardadas
       </h2>

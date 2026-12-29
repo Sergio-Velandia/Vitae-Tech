@@ -1,4 +1,5 @@
 // Busca un dato en todos los textos, muestra cómo quedaría cada uno y tacha solo los que se elijan.
+import { CircleAlert } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
 import { buscarDato, tacharDato } from '../../../api/supresiones.ts'
 import type { Coincidencia, CuentaCoincidente, ResultadoBusqueda } from '../../../api/tipos.ts'
@@ -14,14 +15,15 @@ import { ConfirmarBorrado } from './ConfirmarBorrado.tsx'
 interface Props {
   solicitudId: string
   alBorrar: (hecho: string) => Promise<void>
-  alRepetirMotivo: (mensaje: string) => void
+  /** Después de cada búsqueda: en cuántos textos sigue ese dato. */
+  alHallar: (dato: string, quedan: number) => void
   /** null si la solicitud ya tiene una cuenta. */
   alElegirCuenta: ((cuenta: CuentaCoincidente) => void) | null
 }
 
 const claveDe = (c: Coincidencia) => `${c.tabla} ${c.campo} ${c.registroId}`
 
-export function BuscarYTachar({ solicitudId, alBorrar, alRepetirMotivo, alElegirCuenta }: Props) {
+export function BuscarYTachar({ solicitudId, alBorrar, alHallar, alElegirCuenta }: Props) {
   const [texto, setTexto] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [fallo, setFallo] = useState<string | null>(null)
@@ -33,7 +35,9 @@ export function BuscarYTachar({ solicitudId, alBorrar, alRepetirMotivo, alElegir
   async function buscar(dato: string) {
     setHallado(null)
     setElegidas(new Set())
-    setHallado({ dato, resultado: await buscarDato(solicitudId, dato) })
+    const resultado = await buscarDato(solicitudId, dato)
+    setHallado({ dato, resultado })
+    alHallar(dato, resultado.coincidencias.length)
   }
 
   async function alEnviar(evento: FormEvent) {
@@ -47,10 +51,8 @@ export function BuscarYTachar({ solicitudId, alBorrar, alRepetirMotivo, alElegir
     try {
       await buscar(dato)
     } catch (falla) {
-      const motivo = errorDe(falla, 'Motivo')
       const deCampo = errorDe(falla, 'Fragmento')
-      if (motivo) alRepetirMotivo(motivo)
-      else if (deCampo) setError(deCampo)
+      if (deCampo) setError(deCampo)
       else setFallo(mensajeDeFallo(falla, 'buscó'))
     }
     setOcupado(false)
@@ -103,11 +105,12 @@ export function BuscarYTachar({ solicitudId, alBorrar, alRepetirMotivo, alElegir
           {elegidas.size === 0 ? (
             <p className="mt-4 text-secundario">Marca los textos que hablan de esta persona.</p>
           ) : (
-            <ConfirmarBorrado
+            <>
+              <SinMarcar cuantas={hallado.resultado.coincidencias.length - elegidas.size} />
+              <ConfirmarBorrado
               id="confirmar-textos"
               boton={`Borrar el dato en ${cuantos(elegidas.size, 'texto', 'textos')}`}
               accion="borró el dato"
-              alRepetirMotivo={alRepetirMotivo}
               alConfirmar={async () => {
                 await tacharDato(solicitudId, hallado.dato, hallado.resultado.coincidencias.filter((c) => elegidas.has(claveDe(c))))
                 await alBorrar(`Borraste el dato en ${cuantos(elegidas.size, 'texto', 'textos')}.`)
@@ -116,10 +119,22 @@ export function BuscarYTachar({ solicitudId, alBorrar, alRepetirMotivo, alElegir
             >
               Revisé cómo queda cada texto y entiendo que no se puede deshacer.
             </ConfirmarBorrado>
+            </>
           )}
         </>
       )}
     </>
+  )
+}
+
+/** Un texto sin marcar puede ser de otra persona con el mismo nombre, o un olvido: se avisa antes de borrar. */
+function SinMarcar({ cuantas }: { cuantas: number }) {
+  if (cuantas === 0) return null
+  return (
+    <p className="mt-4 flex gap-2.5">
+      <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+      {cuantas === 1 ? 'Queda 1 texto sin marcar: ahí el dato no se borra.' : `Quedan ${cuantas} textos sin marcar: ahí el dato no se borra.`}
+    </p>
   )
 }
 

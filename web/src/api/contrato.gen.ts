@@ -61,10 +61,6 @@ export interface BuscarDatos {
   fragmento?: string
 }
 
-export interface CambiarMotivo {
-  motivo?: string
-}
-
 export interface CambioDto {
   id: string
   equipoCodigo: string | null
@@ -409,6 +405,8 @@ export interface InvitacionDto {
 
 export type MedioAutorizacion = 'invitacion' | 'al_entrar' | 'declarada_por_tecnico'
 
+export type MedioSolicitud = 'correo' | 'telefono' | 'en_persona' | 'otro_medio'
+
 export interface NuevaCorreccion {
   motivo?: string
   etapa?: CorreccionEtapa | null
@@ -419,7 +417,7 @@ export interface NuevaCorreccion {
 
 export interface NuevaSupresion {
   solicitadaEn?: string | null
-  motivo?: string
+  medio?: MedioSolicitud | null
   usuarioId?: string | null
 }
 
@@ -480,7 +478,7 @@ export interface PrivacidadDto {
   politica: string
   responsable: string
   correo: string
-  telefono: string
+  telefono: string | null
 }
 
 export interface ProblemDetails {
@@ -553,7 +551,7 @@ export interface SupresionDto {
   cuentaBorrada: boolean
   solicitadaEn: string
   limite: string
-  motivo: string
+  medio: MedioSolicitud
   registradaEn: string
   atendidaEn: string | null
   borrados: number

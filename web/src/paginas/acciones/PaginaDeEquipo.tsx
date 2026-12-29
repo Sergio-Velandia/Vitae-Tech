@@ -64,7 +64,7 @@ export function PaginaDeEquipo({ titulo, soloAdmin = false, noDisponible, childr
   return (
     <Encabezado titulo={titulo} equipo={equipo}>
       {motivo ? (
-        <div className="mt-6 max-w-2xl space-y-4">
+        <div className="mt-6 space-y-4">
           <Aviso tipo="informacion">{motivo}</Aviso>
           <EnlaceBoton a={rutaFicha(equipo)} variante="secundario">
             Volver a la ficha

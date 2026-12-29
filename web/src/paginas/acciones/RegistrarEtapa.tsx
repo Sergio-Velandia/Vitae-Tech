@@ -10,6 +10,7 @@ import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
 import { TARJETA } from '../../componentes/tarjeta.ts'
@@ -46,7 +47,7 @@ export function PaginaRegistrarEtapa() {
 
 function SinServicioEnCurso({ equipo }: { equipo: Equipo }) {
   return (
-    <div className="mt-6 max-w-2xl space-y-4">
+    <div className="mt-6 space-y-4">
       <Aviso tipo="informacion">Este equipo no tiene un servicio en curso. Ábrelo desde la ficha.</Aviso>
       <EnlaceBoton a={rutaFicha(equipo)} variante="secundario">
         Volver a la ficha
@@ -312,8 +313,10 @@ function FormularioTratamiento({ equipo, recargar, servicio }: { equipo: Equipo;
   return (
     <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Registrar tratamiento" textoOcupado="Registrando…" cancelar={rutaFicha(equipo)}>
       <AreaTexto {...formulario.campo('loQueSeHizo')} etiqueta="Lo que se hizo" maxLength={LARGO} />
-      <AreaTexto {...formulario.campo('motivo')} etiqueta="Por qué se hizo" maxLength={LARGO} />
-      <AreaTexto {...formulario.campo('observacion')} etiqueta="Observación" opcional maxLength={LARGO} rows={3} />
+      <Columnas>
+        <AreaTexto {...formulario.campo('motivo')} etiqueta="Por qué se hizo" maxLength={LARGO} />
+        <AreaTexto {...formulario.campo('observacion')} etiqueta="Observación" opcional maxLength={LARGO} />
+      </Columnas>
 
       <fieldset className="space-y-4">
         <legend className="text-xl font-semibold">Cambios de componente</legend>
@@ -406,10 +409,10 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
         ]}
       />
       <Campo id={id('componente')} etiqueta="Componente" pista="Por ejemplo, memoria RAM o sistema operativo." valor={cambio.componente} alCambiar={(v) => alCambiar('componente', v)} error={error('componente')} maxLength={200} />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <Columnas>
         <Campo id={id('antes')} etiqueta="Lo que había" valor={cambio.antes} alCambiar={(v) => alCambiar('antes', v)} error={error('antes')} maxLength={MEDIO} />
         <Campo id={id('despues')} etiqueta="Lo que quedó" valor={cambio.despues} alCambiar={(v) => alCambiar('despues', v)} error={error('despues')} maxLength={MEDIO} />
-      </div>
+      </Columnas>
       <div>
         <button
           type="button"
@@ -460,7 +463,7 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
             />
           )}
           {cambio.clase === 'hardware' && equipos.length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <Columnas>
               <Seleccion
                 id={id('equipoOrigenId')}
                 etiqueta="La pieza nueva salió de"
@@ -483,7 +486,7 @@ function FormularioCambio({ numero, cambio, otros, errores, alCambiar, alQuitar 
                 opciones={equipos}
                 error={error('equipoDestinoId')}
               />
-            </div>
+            </Columnas>
           )}
         </div>
       </div>

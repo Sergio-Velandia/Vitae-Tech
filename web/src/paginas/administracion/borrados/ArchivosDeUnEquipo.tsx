@@ -51,7 +51,7 @@ export function ArchivosDeUnEquipo({ solicitudId, alBorrar }: Props) {
         <Campo
           id="codigo-equipo"
           etiqueta="Código del equipo"
-          pista="El de su etiqueta, como VT-7K3M9QPA."
+          pista="El de su etiqueta, como VT-EJEMPLO1."
           valor={codigo}
           alCambiar={setCodigo}
           error={error}

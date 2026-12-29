@@ -1,22 +1,22 @@
 // Una solicitud de borrado: buscar el dato y tacharlo, borrar archivos, borrar la cuenta y cerrarla. Lo que se busca vive solo en
 // la memoria de esta página.
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { rutaUsuario } from '../../../api/administracion.ts'
 import { pedir } from '../../../api/cliente.ts'
-import { borrarCuenta, cambiarMotivo, cerrarSolicitud, rutaSolicitud } from '../../../api/supresiones.ts'
+import { borrarCuenta, cerrarSolicitud, rutaSolicitud } from '../../../api/supresiones.ts'
 import type { Constancia, CuentaCoincidente, SolicitudConConstancia, SolicitudDeBorrado, UsuarioAdministrado } from '../../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
 import { Aviso } from '../../../componentes/Aviso.tsx'
 import { Boton } from '../../../componentes/Boton.tsx'
-import { AreaTexto } from '../../../componentes/Controles.tsx'
+import { Casilla } from '../../../componentes/Controles.tsx'
 import { dia, fechaHora } from '../../../utilidades/formato.ts'
 import { useConsulta } from '../../../utilidades/useConsulta.ts'
 import { EncabezadoDetalle, Seccion } from '../comun.tsx'
 import { mensajeDeFallo } from '../usuarios/comun.ts'
 import { ArchivosDeUnEquipo } from './ArchivosDeUnEquipo.tsx'
 import { BuscarYTachar } from './BuscarYTachar.tsx'
-import { cuantos, errorDe, estadoDe, LISTA, validarMotivo } from './comun.ts'
+import { cuantos, estadoDe, LISTA, MEDIO } from './comun.ts'
 import { ConfirmarBorrado } from './ConfirmarBorrado.tsx'
 
 export function PaginaBorrado() {
@@ -30,7 +30,8 @@ export function PaginaBorrado() {
 function DetalleBorrado({ inicial }: { inicial: SolicitudConConstancia }) {
   const [{ solicitud, constancia }, setDatos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [errorMotivo, setErrorMotivo] = useState<string | undefined>()
+  // En cuántos textos sigue cada dato buscado, para avisarlo antes de cerrar. Solo en memoria, como la búsqueda.
+  const [hallados, setHallados] = useState<ReadonlyMap<string, number>>(new Map())
   const [cuenta, setCuenta] = useState<CuentaCoincidente | null>(null)
   const abierta = solicitud.atendidaEn === null
 
@@ -40,111 +41,58 @@ function DetalleBorrado({ inicial }: { inicial: SolicitudConConstancia }) {
     setDatos(await pedir<SolicitudConConstancia>(rutaSolicitud(solicitud.id)))
   }
 
-  function alRepetirMotivo(mensaje: string) {
-    setErrorMotivo(mensaje)
-    setTimeout(() => document.getElementById('motivo')?.focus(), 0)
-  }
-
   return (
     <>
       <EncabezadoDetalle volver={LISTA} textoVolver="Borrado de datos" titulo={`Solicitud del ${dia(solicitud.solicitadaEn)}`}>
         {estadoDe(solicitud)}.
       </EncabezadoDetalle>
-      <div className="mt-6 max-w-2xl empty:hidden">
+      <div className="mt-6 empty:hidden">
         <Aviso tipo="informacion">{aviso}</Aviso>
       </div>
 
-      <Seccion titulo="Motivo">
-        {abierta ? (
-          <Motivo
-            key={solicitud.motivo}
-            solicitud={solicitud}
-            error={errorMotivo}
-            alCambiar={async () => {
-              setErrorMotivo(undefined)
-              await alBorrar('Cambiaste el motivo.')
-            }}
-          />
-        ) : (
-          <p className="break-words">{solicitud.motivo}</p>
-        )}
+      <Seccion titulo="Solicitud">
+        <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <Dato nombre="Cómo llegó">{MEDIO[solicitud.medio]}</Dato>
+          <Dato nombre="Día en que llegó">{dia(solicitud.solicitadaEn)}</Dato>
+        </dl>
       </Seccion>
 
       {abierta && (
         <>
           <Seccion titulo="Buscar en los textos">
-            <BuscarYTachar solicitudId={solicitud.id} alBorrar={alBorrar} alRepetirMotivo={alRepetirMotivo} alElegirCuenta={solicitud.usuarioId ? null : setCuenta} />
+            <BuscarYTachar solicitudId={solicitud.id} alBorrar={alBorrar} alHallar={(dato, quedan) => setHallados((antes) => new Map(antes).set(dato, quedan))} alElegirCuenta={solicitud.usuarioId ? null : setCuenta} />
           </Seccion>
           <Seccion titulo="Revisar fotos y archivos">
             <ArchivosDeUnEquipo solicitudId={solicitud.id} alBorrar={alBorrar} />
           </Seccion>
           <Seccion titulo="Cuenta de la persona">
-            <CuentaDeLaPersona solicitud={solicitud} elegida={cuenta} alBorrar={alBorrar} alRepetirMotivo={alRepetirMotivo} />
+            <CuentaDeLaPersona solicitud={solicitud} elegida={cuenta} alBorrar={alBorrar} />
           </Seccion>
         </>
       )}
 
       <Seccion titulo="Constancia">
-        <ListaConstancia constancia={constancia} />
+        <ListaConstancia constancia={constancia} abierta={abierta} />
       </Seccion>
       {abierta && (
         <Seccion titulo="Cerrar la solicitud">
-          <Cerrar solicitud={solicitud} alCerrar={() => alBorrar('Cerraste la solicitud. La constancia se conserva.')} />
+          <Cerrar
+            solicitud={solicitud}
+            pendientes={[...hallados].filter(([, quedan]) => quedan > 0).map(([dato, quedan]) => ({ dato, quedan }))}
+            alCerrar={() => alBorrar('Cerraste la solicitud. La constancia se conserva.')} />
         </Seccion>
       )}
     </>
   )
 }
 
-function Motivo({ solicitud, error, alCambiar }: { solicitud: SolicitudDeBorrado; error: string | undefined; alCambiar: () => Promise<void> }) {
-  const [valor, setValor] = useState(solicitud.motivo)
-  const [propio, setPropio] = useState<string | undefined>()
-  const [ocupado, setOcupado] = useState(false)
-  const [fallo, setFallo] = useState<string | null>(null)
-
-  async function guardar() {
-    const invalido = validarMotivo(valor)
-    setPropio(invalido)
-    setFallo(null)
-    if (invalido) return document.getElementById('motivo')?.focus()
-    setOcupado(true)
-    try {
-      await cambiarMotivo(solicitud.id, valor.trim())
-      await alCambiar()
-    } catch (falla) {
-      const deCampo = errorDe(falla, 'Motivo')
-      setPropio(deCampo)
-      if (!deCampo) setFallo(mensajeDeFallo(falla, 'cambió el motivo'))
-    }
-    setOcupado(false)
-  }
-
+/** Un dato ya guardado: se lee, no se edita. */
+function Dato({ nombre, children }: { nombre: string; children: string }) {
   return (
-    <form
-      noValidate
-      onSubmit={(evento) => {
-        evento.preventDefault()
-        void guardar()
-      }}
-      className="space-y-3"
-    >
-      <AreaTexto
-        id="motivo"
-        etiqueta="Por qué se borran"
-        pista="Sin el nombre, el correo ni el teléfono de la persona: esto no se borra."
-        valor={valor}
-        alCambiar={setValor}
-        error={propio ?? error}
-        maxLength={500}
-        rows={2}
-      />
-      <Aviso>{fallo}</Aviso>
-      {(valor !== solicitud.motivo || error) && (
-        <Boton type="submit" variante="secundario" ocupado={ocupado} textoOcupado="Guardando…">
-          Guardar motivo
-        </Boton>
-      )}
-    </form>
+    <div>
+      <dt className="text-sm text-secundario">{nombre}</dt>
+      <dd>{children}</dd>
+    </div>
   )
 }
 
@@ -153,13 +101,12 @@ interface PropsCuenta {
   /** La que se eligió en la búsqueda, si la solicitud no tenía una. */
   elegida: CuentaCoincidente | null
   alBorrar: (hecho: string) => Promise<void>
-  alRepetirMotivo: (mensaje: string) => void
 }
 
-function CuentaDeLaPersona({ solicitud, elegida, alBorrar, alRepetirMotivo }: PropsCuenta) {
+function CuentaDeLaPersona({ solicitud, elegida, alBorrar }: PropsCuenta) {
   if (solicitud.cuentaBorrada) return <p className="text-secundario">Sus datos ya se borraron y no puede entrar.</p>
-  if (solicitud.usuarioId) return <CuentaRegistrada id={solicitud.usuarioId} solicitudId={solicitud.id} alBorrar={alBorrar} alRepetirMotivo={alRepetirMotivo} />
-  if (elegida) return <BorrarLaCuenta cuenta={elegida} solicitudId={solicitud.id} alBorrar={alBorrar} alRepetirMotivo={alRepetirMotivo} />
+  if (solicitud.usuarioId) return <CuentaRegistrada id={solicitud.usuarioId} solicitudId={solicitud.id} alBorrar={alBorrar} />
+  if (elegida) return <BorrarLaCuenta cuenta={elegida} solicitudId={solicitud.id} alBorrar={alBorrar} />
   return <p className="text-secundario">Esta solicitud no tiene una cuenta. Si al buscar aparece la suya, elígela ahí.</p>
 }
 
@@ -172,7 +119,7 @@ function CuentaRegistrada({ id, ...resto }: PropsBorrarCuenta & { id: string }) 
   return <BorrarLaCuenta cuenta={consulta.datos} {...resto} />
 }
 
-function BorrarLaCuenta({ cuenta, solicitudId, alBorrar, alRepetirMotivo }: PropsBorrarCuenta & { cuenta: CuentaCoincidente }) {
+function BorrarLaCuenta({ cuenta, solicitudId, alBorrar }: PropsBorrarCuenta & { cuenta: CuentaCoincidente }) {
   return (
     <>
       <p>
@@ -188,7 +135,7 @@ function BorrarLaCuenta({ cuenta, solicitudId, alBorrar, alRepetirMotivo }: Prop
         id="confirmar-cuenta"
         boton="Borrar la cuenta"
         accion="borró la cuenta"
-        alRepetirMotivo={alRepetirMotivo}
+       
         alConfirmar={async () => {
           await borrarCuenta(solicitudId, cuenta.id)
           await alBorrar('Borraste los datos de la cuenta.')
@@ -200,8 +147,10 @@ function BorrarLaCuenta({ cuenta, solicitudId, alBorrar, alRepetirMotivo }: Prop
   )
 }
 
-function ListaConstancia({ constancia }: { constancia: Constancia[] }) {
-  if (constancia.length === 0) return <p className="text-secundario">Todavía no se ha borrado nada con esta solicitud.</p>
+function ListaConstancia({ constancia, abierta }: { constancia: Constancia[]; abierta: boolean }) {
+  if (constancia.length === 0) {
+    return <p className="text-secundario">{abierta ? 'Todavía no se ha borrado nada con esta solicitud.' : 'Se cerró sin borrar nada.'}</p>
+  }
   return (
     <>
       <p className="text-secundario">{cuantos(constancia.length, 'dato borrado', 'datos borrados')}. Dice dónde estaba cada uno, nunca qué decía.</p>
@@ -220,16 +169,37 @@ function ListaConstancia({ constancia }: { constancia: Constancia[] }) {
   )
 }
 
-function Cerrar({ solicitud, alCerrar }: { solicitud: SolicitudDeBorrado; alCerrar: () => Promise<void> }) {
+interface PropsCerrar {
+  solicitud: SolicitudDeBorrado
+  /** Los datos que se buscaron y siguen en algún texto, con cuántos. */
+  pendientes: { dato: string; quedan: number }[]
+  alCerrar: () => Promise<void>
+}
+
+function Cerrar({ solicitud, pendientes, alCerrar }: PropsCerrar) {
+  const [marcada, setMarcada] = useState(false)
+  // El aviso sale al intentar cerrarla: antes de empezar a buscar no diría nada útil.
+  const [avisado, setAvisado] = useState(false)
+  const [falta, setFalta] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sinBorrar = solicitud.borrados === 0
+  const algoQueda = sinBorrar || pendientes.length > 0
+  const avisa = algoQueda && avisado
 
-  async function cerrar() {
+  async function cerrar(evento: FormEvent) {
+    evento.preventDefault()
     if (ocupado) return
+    if (algoQueda && !marcada) {
+      setFalta(avisado)
+      setAvisado(true)
+      setTimeout(() => document.getElementById('confirmar-cierre')?.focus(), 0)
+      return
+    }
     setOcupado(true)
     setError(null)
     try {
-      await cerrarSolicitud(solicitud.id)
+      await cerrarSolicitud(solicitud.id, sinBorrar)
       await alCerrar()
     } catch (fallo) {
       setError(mensajeDeFallo(fallo, 'cerró la solicitud'))
@@ -238,20 +208,44 @@ function Cerrar({ solicitud, alCerrar }: { solicitud: SolicitudDeBorrado; alCerr
   }
 
   return (
-    <>
-      <p className="text-secundario">
-        Cuando ya no quede nada por borrar. Después no se puede reabrir; si falta algo, registras otra.
-        {solicitud.borrados === 0 && ' Con esta todavía no has borrado nada.'}
-      </p>
+    <form noValidate onSubmit={(evento) => void cerrar(evento)}>
+      <p className="text-secundario">Cuando ya no quede nada por borrar. Después no se puede reabrir; si falta algo, registras otra.</p>
       <p className="mt-2 text-secundario">
         Fuera de la app quedan los PDF que ya entregaste, las órdenes firmadas en papel y las copias de seguridad: revísalos aparte.
       </p>
-      <Boton variante="secundario" className="mt-3" ocupado={ocupado} textoOcupado="Cerrando…" onClick={() => void cerrar()}>
+      <div className="mt-4 space-y-3 empty:hidden">
+        <Aviso>
+          {avisa && (
+            <>
+              {sinBorrar && <p className="font-semibold">Con esta solicitud no has borrado nada.</p>}
+              {pendientes.map(({ dato, quedan }) => (
+                <p key={dato} className="break-words">
+                  «{dato}» sigue en {cuantos(quedan, 'texto que no marcaste', 'textos que no marcaste')}.
+                </p>
+              ))}
+            </>
+          )}
+        </Aviso>
+        {avisa && (
+          <Casilla
+            id="confirmar-cierre"
+            marcada={marcada}
+            alCambiar={(valor) => {
+              setMarcada(valor)
+              setFalta(false)
+            }}
+            error={falta && !marcada ? 'Marca la casilla para cerrarla así.' : undefined}
+          >
+            {sinBorrar ? 'Revisé y quiero cerrarla sin borrar nada.' : 'Revisé esos textos y no hablan de esta persona.'}
+          </Casilla>
+        )}
+      </div>
+      <Boton type="submit" variante="secundario" className="mt-4" ocupado={ocupado} textoOcupado="Cerrando…">
         Cerrar la solicitud
       </Boton>
       <div className="mt-3 empty:hidden">
         <Aviso>{error}</Aviso>
       </div>
-    </>
+    </form>
   )
 }

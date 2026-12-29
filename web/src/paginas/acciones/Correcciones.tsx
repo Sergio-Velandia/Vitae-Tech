@@ -11,6 +11,7 @@ import type { CambioComponente, Equipo, Etapa, EventoHistorial, Servicio } from 
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto } from '../../componentes/Controles.tsx'
 import { FormularioPorPasos } from '../../componentes/FormularioPorPasos.tsx'
 import { aHoraColombia, desdeHoraColombia, ETAPAS, NOMBRE_ETAPA, numeroOrden } from '../../utilidades/formato.ts'
@@ -45,7 +46,7 @@ const corregidoDeAntes = (empresa: string) => `Guardaste la corrección. Solo la
 /** Antes de corregir algo de cuando el equipo era de otra empresa. Si no se pudo saber, lo dice: callar parecería que no pasa nada. */
 function AvisoDePeriodoAnterior({ sinSaber, anterior }: ReturnType<typeof usePeriodoAnterior>) {
   return (
-    <div className="mt-4 max-w-2xl">
+    <div className="mt-4">
       <Aviso tipo="informacion">
         {anterior && `Este registro es de cuando el equipo era de ${anterior}. El PDF para esa empresa no incluirá la corrección: queda como estaba el día del traslado.`}
         {sinSaber && 'No se pudo comprobar de qué empresa era el equipo entonces. Si era de otra, el PDF para esa empresa no incluirá la corrección.'}
@@ -319,7 +320,7 @@ function CargarServicio({ equipo, recargar }: PropsDeEquipo) {
   const registrada = esEtapa(etapa) ? servicio.etapas.find((e) => e.etapa === etapa) : undefined
   if (!registrada) {
     return (
-      <div className="mt-6 max-w-2xl">
+      <div className="mt-6">
         <Aviso tipo="informacion">Esa etapa todavía no se ha registrado en el servicio: no hay nada que corregir.</Aviso>
       </div>
     )
@@ -488,7 +489,7 @@ function CargarCambio({ equipo, recargar }: PropsDeEquipo) {
   }
   if (!resultado.evento?.cambio) {
     return (
-      <div className="mt-6 max-w-2xl">
+      <div className="mt-6">
         <Aviso tipo="informacion">Ese cambio de componente no está en la línea de vida de este equipo.</Aviso>
       </div>
     )
@@ -573,10 +574,10 @@ function FormularioCorregirCambio({ equipo, recargar, evento }: PropsDeEquipo & 
       >
         <>
           <Campo {...c('componente')} etiqueta="Componente" maxLength={200} />
-          <div className="grid gap-6 sm:grid-cols-2">
+          <Columnas>
             <Campo {...c('antes')} etiqueta="Lo que había" maxLength={500} />
             <Campo {...c('despues')} etiqueta="Lo que quedó" maxLength={500} />
-          </div>
+          </Columnas>
         </>
         <Revision cambios={cambios} motivo={c('motivo')} anterior={periodo.anterior} />
       </FormularioPorPasos>

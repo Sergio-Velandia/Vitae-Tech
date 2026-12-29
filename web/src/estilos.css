@@ -167,6 +167,7 @@
 .barra-gris {
   --panel: var(--bios-texto);
   --texto: var(--azul-vitae);
+  --borde: var(--azul-vitae);
   --acento: var(--azul-vitae);
 }
 
@@ -174,7 +175,74 @@
 [data-tema="oscuro"] .barra-gris {
   --panel: var(--pie-oscuro);
   --texto: var(--bios-texto);
+  --borde: var(--oscuro-borde);
   --acento: var(--azul-vitae-oscuro);
+}
+
+/* La casilla y el botón de autorizar quedan a la vista mientras se lee, si la pantalla es alta. En una baja (un celular acostado, o
+   con el teclado abierto) taparían el texto. */
+@media (min-height: 40rem) {
+  .accion-a-la-vista {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+/* En computador, los botones de un formulario se quedan abajo mientras no quepa entero. Lo enfocado con el teclado nunca queda debajo. */
+@media (min-width: 64rem) and (min-height: 40rem) {
+  .botones-a-la-vista {
+    position: sticky;
+    bottom: 0;
+    padding-block: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, var(--borde) 40%, transparent);
+    background-color: var(--fondo);
+  }
+
+  .bg-panel .botones-a-la-vista {
+    background-color: var(--panel);
+  }
+
+  html:has(.botones-a-la-vista) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+/* Los campos cortos, de a dos por fila en computador. Etiquetas, ayudas y controles quedan alineados aunque una ayuda ocupe más
+   líneas que la de al lado: cada campo reparte sus partes en las mismas cuatro filas. */
+.columnas {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    margin-bottom: 0;
+  }
+
+  .columnas > * {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    padding-bottom: 1.5rem;
+  }
+
+  .columnas > * > :first-child {
+    grid-row: 1;
+  }
+
+  .columnas > * > :nth-child(2) {
+    grid-row: 2;
+  }
+
+  .columnas > * > :nth-last-child(2) {
+    grid-row: 3;
+  }
+
+  .columnas > * > :last-child {
+    grid-row: 4;
+  }
 }
 
 /* El código VT de un equipo en su tarjeta, como la placa que lleva pegada, y la "VT" de la marca: plateada, de esquinas

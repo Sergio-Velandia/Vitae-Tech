@@ -10,6 +10,7 @@ import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto, Seleccion } from '../../componentes/Controles.tsx'
 import { FormularioPorPasos } from '../../componentes/FormularioPorPasos.tsx'
 import { conServicioAbierto, fecha, nombreCampo, numeroOrden } from '../../utilidades/formato.ts'
@@ -90,7 +91,7 @@ function CargarTraslado({ equipo, recargar }: { equipo: Equipo; recargar: Recarg
   const destinos = empresas.datos.elementos.filter((e) => e.activa && e.id !== equipo.empresaId)
   if (destinos.length === 0) {
     return (
-      <div className="mt-6 max-w-2xl space-y-4">
+      <div className="mt-6 space-y-4">
         <Aviso tipo="informacion">No hay otra empresa activa a la cual trasladarlo. Crea primero la que lo recibe.</Aviso>
         <EnlaceBoton a="/administracion/empresas/nueva">Crear empresa</EnlaceBoton>
       </div>
@@ -164,22 +165,24 @@ function FormularioTrasladar({ equipo, recargar, destinos, propuesta }: Props) {
               Si te falta anotar un trabajo que ya hiciste en este equipo, regístralo antes de trasladarlo. Después no podrás: la app no acepta
               servicios con fecha anterior al traslado.
             </Aviso>
-            <Seleccion
-              {...c('empresaId')}
-              etiqueta="Empresa que recibe el equipo"
-              vacia="Elige la empresa"
-              opciones={destinos.map((e) => ({ valor: e.id, texto: e.nombre }))}
-            />
+            <Columnas>
+              <Seleccion
+                {...c('empresaId')}
+                etiqueta="Empresa que recibe el equipo"
+                vacia="Elige la empresa"
+                opciones={destinos.map((e) => ({ valor: e.id, texto: e.nombre }))}
+              />
+              <Campo
+                {...c('codigoInterno')}
+                etiqueta="Código interno en la empresa nueva"
+                pista={equipo.serial ? 'El anterior no pasa.' : 'Este equipo no tiene serial, así que lo necesita. El anterior no pasa.'}
+                opcional={equipo.serial !== null}
+                maxLength={100}
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </Columnas>
             <AreaTexto {...c('motivo')} etiqueta="Motivo del traslado" pista="Solo lo ves tú." maxLength={500} rows={3} />
-            <Campo
-              {...c('codigoInterno')}
-              etiqueta="Código interno en la empresa nueva"
-              pista={equipo.serial ? 'El anterior no pasa.' : 'Este equipo no tiene serial, así que lo necesita. El anterior no pasa.'}
-              opcional={equipo.serial !== null}
-              maxLength={100}
-              autoComplete="off"
-              spellCheck={false}
-            />
           </div>,
           <div key="ficha" className="space-y-6">
             <p className="max-w-prose">Revisa los componentes. Escribe para qué y quién lo usará en la empresa nueva: lo anterior no pasa.</p>

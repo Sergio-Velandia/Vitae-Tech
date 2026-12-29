@@ -15,7 +15,7 @@ const solicitud: SolicitudDeBorrado = {
   cuentaBorrada: false,
   solicitadaEn: '2026-12-28',
   limite: '2099-01-18',
-  motivo: 'Lo pidió por correo.',
+  medio: 'correo',
   atendidaEn: null,
   borrados: 0,
 }
@@ -76,38 +76,39 @@ describe('solicitudes de borrado', () => {
   it('la lista dice hasta cuándo hay plazo y cuáles se vencieron', async () => {
     api({
       'GET /api/supresiones': () =>
-        json(lista([solicitud, { ...solicitud, id: 'so-2', limite: '2026-01-18' }, { ...solicitud, id: 'so-3', atendidaEn: '2026-12-30T15:00:00+00:00', borrados: 2 }])),
+        json(lista([solicitud, { ...solicitud, id: 'so-2', limite: '2026-01-18' }, { ...solicitud, id: 'so-3', atendidaEn: '2026-12-30T15:00:00+00:00', borrados: 2 }, { ...solicitud, id: 'so-4', atendidaEn: '2026-12-29T15:00:00+00:00' }])),
     })
     renderizarApp('/administracion/borrados')
     expect(await screen.findByText('Abierta. Atiéndela a más tardar el 18 de enero de 2099.')).toBeTruthy()
     expect(screen.getByText('Vencida: el límite era el 18 de enero de 2026.')).toBeTruthy()
     expect(screen.getByText('Cerrada el 30 de diciembre de 2026.')).toBeTruthy()
     expect(screen.getByText('2 datos borrados.')).toBeTruthy()
+    // Una cerrada ya no dice «todavía».
+    const cerrada = screen.getByText('Cerrada el 29 de diciembre de 2026.').closest('a')!
+    expect(cerrada.textContent).toContain('Se cerró sin borrar nada.')
+    expect(cerrada.textContent).not.toContain('Todavía')
   })
 
-  it('se registra desde la cuenta de la persona, y el motivo que la nombra se corrige en su campo', async () => {
-    let intentos = 0
+  it('se registra desde la cuenta de la persona, y cómo llegó se elige de una lista, sin escribir nada', async () => {
     const falsa = api({
       'GET /api/usuarios': () => json(lista([cuenta, { ...cuenta, id: 'us-2', nombre: 'Persona eliminada', datosBorradosEn: '2026-12-30T15:00:00+00:00' }])),
-      'POST /api/supresiones': () => (++intentos === 1 ? problema(400, { Motivo: ['El motivo repite el dato que se borra.'] }) : json({ solicitud, constancia: [] }, 201)),
+      'POST /api/supresiones': () => json({ solicitud, constancia: [] }, 201),
     })
     const { usuario, direccion } = renderizarApp('/administracion/borrados/nueva?cuenta=us-1')
     const elegida = await screen.findByLabelText<HTMLSelectElement>(/Su cuenta en Vitae Tech/)
     expect(elegida.value).toBe('us-1')
     expect(within(elegida).queryByText(/Persona eliminada/)).toBeNull()
     await usuario.click(screen.getByRole('button', { name: 'Registrar solicitud' }))
-    expect(screen.getByText('Escribe el motivo.')).toBeTruthy()
-    await usuario.type(screen.getByLabelText('Motivo'), `Lo pidió ${DATO}`)
-    await usuario.click(screen.getByRole('button', { name: 'Registrar solicitud' }))
-    expect(await screen.findByText('El motivo repite el dato que se borra.')).toBeTruthy()
-    // Lo escrito aquí puede nombrar a la persona: no queda en el navegador.
-    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain(DATO)
-
-    await usuario.clear(screen.getByLabelText('Motivo'))
-    await usuario.type(screen.getByLabelText('Motivo'), 'Lo pidió por correo.')
+    expect(screen.getByText('Elige cómo llegó la solicitud.')).toBeTruthy()
+    // Lo que se escribe aquí no se borra después: no hay dónde escribir el dato de la persona.
+    expect(screen.queryByRole('textbox')).toBeNull()
+    const medio = screen.getByLabelText<HTMLSelectElement>('Cómo llegó')
+    expect([...medio.options].map((o) => o.text)).toEqual(['Elige una opción', 'Por correo', 'Por teléfono', 'En persona', 'Por otro medio'])
+    await usuario.selectOptions(medio, 'En persona')
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('us-1')
     await usuario.click(screen.getByRole('button', { name: 'Registrar solicitud' }))
     await waitFor(() => expect(direccion()).toBe('/administracion/borrados/so-1'))
-    expect(cuerpo(falsa, 'POST /api/supresiones')).toMatchObject({ motivo: 'Lo pidió por correo.', usuarioId: 'us-1' })
+    expect(cuerpo(falsa, 'POST /api/supresiones')).toMatchObject({ medio: 'en_persona', usuarioId: 'us-1' })
   })
 })
 
@@ -138,6 +139,7 @@ describe('tachar un dato', () => {
     expect(screen.getByRole('checkbox', { name: 'Versión anterior de una corrección' }).closest('li')!.textContent).toContain('Asignado a: ')
 
     await usuario.click(casilla)
+    expect(screen.getByText('Queda 1 texto sin marcar: ahí el dato no se borra.')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Borrar el dato en 1 texto' }))
     expect(screen.getByText('Marca la casilla para confirmar.')).toBeTruthy()
     expect(falsa.contar(`POST ${RUTA}/tachar`)).toBe(0)
@@ -156,24 +158,6 @@ describe('tachar un dato', () => {
     expect(direccion()).toBe('/administracion/borrados/so-1')
     expect(falsa.peticiones.some((p) => decodeURIComponent(`${p.ruta}?${p.parametros}`).includes('Zoila'))).toBe(false)
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('Zoila')
-  })
-
-  it('si el motivo repite el dato, lleva a corregirlo', async () => {
-    const falsa = api({
-      [`POST ${RUTA}/buscar`]: () => problema(400, { Motivo: ['El motivo repite el dato que se borra.'] }),
-      [`PUT ${RUTA}/motivo`]: () => sinContenido(),
-    })
-    const { usuario } = renderizarApp('/administracion/borrados/so-1')
-    await buscar(usuario)
-    expect(await screen.findByText('El motivo repite el dato que se borra.')).toBeTruthy()
-    const motivo = screen.getByLabelText('Por qué se borran')
-    await waitFor(() => expect(document.activeElement).toBe(motivo))
-    await usuario.clear(motivo)
-    await usuario.type(motivo, 'Lo pidió por teléfono.')
-    await usuario.click(screen.getByRole('button', { name: 'Guardar motivo' }))
-    expect(await screen.findByText('Cambiaste el motivo.')).toBeTruthy()
-    expect(cuerpo(falsa, `PUT ${RUTA}/motivo`)).toEqual({ motivo: 'Lo pidió por teléfono.' })
-    expect(screen.queryByText('El motivo repite el dato que se borra.')).toBeNull()
   })
 
   it('si un texto cambió desde la búsqueda, dice que no se borró nada', async () => {
@@ -235,12 +219,69 @@ it('muestra todos los archivos de un equipo y borra uno completo', async () => {
   expect(await screen.findByText('Ya se borró: en su lugar hay una imagen que lo dice.')).toBeTruthy()
 })
 
+describe('cerrar la solicitud', () => {
+  const cerrarla = (usuario: ReturnType<typeof renderizarApp>['usuario']) => usuario.click(screen.getByRole('button', { name: 'Cerrar la solicitud' }))
+
+  it('sin haber borrado nada, avisa y pide confirmarlo', async () => {
+    let cerrada = false
+    const falsa = api({
+      [`GET ${RUTA}`]: () => json({ solicitud: { ...solicitud, atendidaEn: cerrada ? '2026-12-30T15:00:00+00:00' : null }, constancia: [] }),
+      [`POST ${RUTA}/cierre`]: () => {
+        cerrada = true
+        return sinContenido()
+      },
+    })
+    const { usuario } = renderizarApp('/administracion/borrados/so-1')
+    await screen.findByLabelText('Dato que se va a borrar')
+    expect(screen.queryByText('Con esta solicitud no has borrado nada.')).toBeNull()
+    await cerrarla(usuario)
+    expect(await screen.findByText('Con esta solicitud no has borrado nada.')).toBeTruthy()
+    const casilla = screen.getByRole('checkbox', { name: 'Revisé y quiero cerrarla sin borrar nada.' })
+    await waitFor(() => expect(document.activeElement).toBe(casilla))
+    await cerrarla(usuario)
+    expect(screen.getByText('Marca la casilla para cerrarla así.')).toBeTruthy()
+    expect(falsa.contar(`POST ${RUTA}/cierre`)).toBe(0)
+    await usuario.click(casilla)
+    await cerrarla(usuario)
+    expect(await screen.findByText('Se cerró sin borrar nada.')).toBeTruthy()
+    expect(falsa.peticiones.find((p) => p.ruta === `${RUTA}/cierre`)?.parametros.get('sinBorrar')).toBe('true')
+  })
+
+  it('si quedaron textos sin marcar, dice cuáles y pide confirmarlo', async () => {
+    const falsa = api(
+      { [`POST ${RUTA}/cierre`]: sinContenido },
+      { solicitud: { ...solicitud, borrados: 1 }, constancia: [{ fecha: '2026-12-30T15:00:00+00:00', autorNombre: 'Técnico', lugar: 'Motivo', registroId: 'x' }] },
+    )
+    const { usuario } = renderizarApp('/administracion/borrados/so-1')
+    await buscar(usuario)
+    await screen.findByText('Está en 2 textos.')
+    await cerrarla(usuario)
+    expect(await screen.findByText(`«${DATO}» sigue en 2 textos que no marcaste.`)).toBeTruthy()
+    expect(falsa.contar(`POST ${RUTA}/cierre`)).toBe(0)
+    await usuario.click(screen.getByRole('checkbox', { name: 'Revisé esos textos y no hablan de esta persona.' }))
+    await cerrarla(usuario)
+    await waitFor(() => expect(falsa.contar(`POST ${RUTA}/cierre`)).toBe(1))
+    expect(falsa.peticiones.find((p) => p.ruta === `${RUTA}/cierre`)?.parametros.has('sinBorrar')).toBe(false)
+  })
+
+  it('con todo borrado, se cierra de una vez', async () => {
+    const falsa = api({ [`POST ${RUTA}/cierre`]: sinContenido }, { solicitud: { ...solicitud, borrados: 1 } })
+    const { usuario } = renderizarApp('/administracion/borrados/so-1')
+    await screen.findByLabelText('Dato que se va a borrar')
+    await cerrarla(usuario)
+    await waitFor(() => expect(falsa.contar(`POST ${RUTA}/cierre`)).toBe(1))
+  })
+})
+
 it('una solicitud cerrada solo muestra su constancia', async () => {
   api({}, { solicitud: { ...solicitud, atendidaEn: '2026-12-30T15:00:00+00:00' } })
   renderizarApp('/administracion/borrados/so-1')
   expect(await screen.findByText('Cerrada el 30 de diciembre de 2026.')).toBeTruthy()
-  expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Motivo', 'Constancia'])
+  expect(screen.getAllByRole('region').map((r) => r.getAttribute('aria-label'))).toEqual(['Solicitud', 'Constancia'])
   expect(screen.queryByRole('textbox')).toBeNull()
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.getByText('Se cerró sin borrar nada.')).toBeTruthy()
+  expect(screen.queryByText(/Todavía no se ha borrado/)).toBeNull()
 })
 
 it('una cuenta borrada no ofrece editarla, invitarla ni reactivarla', async () => {
