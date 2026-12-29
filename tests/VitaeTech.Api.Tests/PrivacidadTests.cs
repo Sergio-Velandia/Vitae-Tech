@@ -347,7 +347,12 @@ public sealed partial class PrivacidadTests(ApiFixture api)
             var t = ApiFixture.Tecnico;
             var copia = new OpcionesTecnico
             {
-                NombreComercial = t.NombreComercial, Telefono = t.Telefono, Correo = t.Correo, Nit = t.Nit, Domicilio = t.Domicilio, Direccion = t.Direccion,
+                NombreComercial = t.NombreComercial,
+                Telefono = t.Telefono,
+                Correo = t.Correo,
+                Nit = t.Nit,
+                Domicilio = t.Domicilio,
+                Direccion = t.Direccion,
             };
             activar(copia);
             return copia;
