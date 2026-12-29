@@ -219,6 +219,56 @@ it('muestra todos los archivos de un equipo y borra uno completo', async () => {
   expect(await screen.findByText('Ya se borró: en su lugar hay una imagen que lo dice.')).toBeTruthy()
 })
 
+describe('con la cuenta de la persona', () => {
+  const conCuenta = (alBuscar: Manejador = () => json({ coincidencias: [], hayMas: false, cuentas: [] })) =>
+    api(
+      { 'GET /api/usuarios/us-1': () => json({ ...cuenta, nombre: 'Pepito Inventado' }), [`POST ${RUTA}/buscar`]: alBuscar },
+      { solicitud: { ...solicitud, usuarioId: 'us-1', usuarioNombre: 'Pepito Inventado' } },
+    )
+
+  it('sugiere buscar su nombre completo y su correo, y con un toque los busca', async () => {
+    const falsa = conCuenta()
+    const { usuario } = renderizarApp('/administracion/borrados/so-1')
+    await usuario.click(await screen.findByRole('button', { name: 'Buscar «Pepito Inventado»' }))
+    await waitFor(() => expect(cuerpo(falsa, `POST ${RUTA}/buscar`)).toMatchObject({ fragmento: 'Pepito Inventado' }))
+    expect(screen.getByLabelText<HTMLInputElement>('Dato que se va a borrar').value).toBe('Pepito Inventado')
+    await screen.findByText(/^Ese dato no está en ningún texto/)
+    await usuario.click(screen.getByRole('button', { name: 'Buscar «zoila@ejemplo.test»' }))
+    await waitFor(() => expect(cuerpo(falsa, `POST ${RUTA}/buscar`)).toMatchObject({ fragmento: 'zoila@ejemplo.test' }))
+  })
+
+  it('si se busca solo una parte del nombre, avisa que el resto se queda y ofrece el completo', async () => {
+    const falsa = conCuenta(() => json({ coincidencias: [texto({ antes: 'Lo trajo Pepito Inventado.', despues: 'Lo trajo [dato personal borrado] Inventado.' })], hayMas: false, cuentas: [] }))
+    const { usuario } = renderizarApp('/administracion/borrados/so-1')
+    await screen.findByRole('button', { name: 'Buscar «Pepito Inventado»' })
+    await buscar(usuario, 'pepito')
+    expect(await screen.findByText(/^«pepito» es solo una parte de «Pepito Inventado»/)).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Buscar el nombre completo' }))
+    await waitFor(() => expect(cuerpo(falsa, `POST ${RUTA}/buscar`)).toMatchObject({ fragmento: 'Pepito Inventado' }))
+    await waitFor(() => expect(screen.queryByText(/es solo una parte de/)).toBeNull())
+  })
+
+  it('antes de borrar la cuenta recomienda buscar, y deja de decirlo cuando ya se buscó', async () => {
+    let quedan = [texto()]
+    conCuenta(({ cuerpo: enviado }) => json({ coincidencias: (enviado as { fragmento: string }).fragmento.includes('@') ? [] : quedan, hayMas: false, cuentas: [] }))
+    const { usuario } = renderizarApp('/administracion/borrados/so-1')
+    expect(await screen.findByText('Falta buscar: «Pepito Inventado» y «zoila@ejemplo.test».')).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Ir a la búsqueda' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Dato que se va a borrar'))
+    // Da igual cómo se escriba, como en la búsqueda.
+    await buscar(usuario, 'PEPITO  inventado')
+    expect(await screen.findByText('«Pepito Inventado» sigue en 1 texto.')).toBeTruthy()
+    expect(screen.getByText('Falta buscar: «zoila@ejemplo.test».')).toBeTruthy()
+    quedan = []
+    await usuario.click(screen.getByRole('button', { name: 'Buscar «Pepito Inventado»' }))
+    await waitFor(() => expect(screen.queryByText(/sigue en 1 texto/)).toBeNull())
+    await usuario.click(screen.getByRole('button', { name: 'Buscar «zoila@ejemplo.test»' }))
+    await waitFor(() => expect(screen.queryByText('Antes de borrar la cuenta, busca en los textos')).toBeNull())
+    // Es un consejo: el botón estuvo siempre.
+    expect(screen.getByRole('button', { name: 'Borrar la cuenta' })).toBeTruthy()
+  })
+})
+
 describe('cerrar la solicitud', () => {
   const cerrarla = (usuario: ReturnType<typeof renderizarApp>['usuario']) => usuario.click(screen.getByRole('button', { name: 'Cerrar la solicitud' }))
 

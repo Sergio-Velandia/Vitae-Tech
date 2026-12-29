@@ -1,6 +1,6 @@
 // Una solicitud de borrado: buscar el dato y tacharlo, borrar archivos, borrar la cuenta y cerrarla. Lo que se busca vive solo en
 // la memoria de esta página.
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router'
 import { rutaUsuario } from '../../../api/administracion.ts'
 import { pedir } from '../../../api/cliente.ts'
@@ -16,7 +16,7 @@ import { EncabezadoDetalle, Seccion } from '../comun.tsx'
 import { mensajeDeFallo } from '../usuarios/comun.ts'
 import { ArchivosDeUnEquipo } from './ArchivosDeUnEquipo.tsx'
 import { BuscarYTachar } from './BuscarYTachar.tsx'
-import { cuantos, estadoDe, LISTA, MEDIO } from './comun.ts'
+import { cuantos, estadoDe, LISTA, MEDIO, normalizar } from './comun.ts'
 import { ConfirmarBorrado } from './ConfirmarBorrado.tsx'
 
 export function PaginaBorrado() {
@@ -60,13 +60,19 @@ function DetalleBorrado({ inicial }: { inicial: SolicitudConConstancia }) {
       {abierta && (
         <>
           <Seccion titulo="Buscar en los textos">
-            <BuscarYTachar solicitudId={solicitud.id} alBorrar={alBorrar} alHallar={(dato, quedan) => setHallados((antes) => new Map(antes).set(dato, quedan))} alElegirCuenta={solicitud.usuarioId ? null : setCuenta} />
+            <BuscarYTachar
+              solicitudId={solicitud.id}
+              alBorrar={alBorrar}
+              alHallar={(dato, quedan) => setHallados((antes) => new Map(antes).set(dato, quedan))}
+              cuenta={solicitud.cuentaBorrada ? null : cuenta}
+              alElegirCuenta={solicitud.usuarioId ? null : setCuenta}
+            />
           </Seccion>
           <Seccion titulo="Revisar fotos y archivos">
             <ArchivosDeUnEquipo solicitudId={solicitud.id} alBorrar={alBorrar} />
           </Seccion>
           <Seccion titulo="Cuenta de la persona">
-            <CuentaDeLaPersona solicitud={solicitud} elegida={cuenta} alBorrar={alBorrar} />
+            <CuentaDeLaPersona solicitud={solicitud} elegida={cuenta} alCargar={setCuenta} hallados={hallados} alBorrar={alBorrar} />
           </Seccion>
         </>
       )}
@@ -100,26 +106,33 @@ interface PropsCuenta {
   solicitud: SolicitudDeBorrado
   /** La que se eligió en la búsqueda, si la solicitud no tenía una. */
   elegida: CuentaCoincidente | null
+  /** Con la cuenta de la solicitud ya cargada: su nombre y su correo se sugieren en la búsqueda. */
+  alCargar: (cuenta: CuentaCoincidente) => void
+  hallados: ReadonlyMap<string, number>
   alBorrar: (hecho: string) => Promise<void>
 }
 
-function CuentaDeLaPersona({ solicitud, elegida, alBorrar }: PropsCuenta) {
+function CuentaDeLaPersona({ solicitud, elegida, alCargar, ...resto }: PropsCuenta) {
   if (solicitud.cuentaBorrada) return <p className="text-secundario">Sus datos ya se borraron y no puede entrar.</p>
-  if (solicitud.usuarioId) return <CuentaRegistrada id={solicitud.usuarioId} solicitudId={solicitud.id} alBorrar={alBorrar} />
-  if (elegida) return <BorrarLaCuenta cuenta={elegida} solicitudId={solicitud.id} alBorrar={alBorrar} />
+  if (solicitud.usuarioId) return <CuentaRegistrada id={solicitud.usuarioId} solicitudId={solicitud.id} alCargar={alCargar} {...resto} />
+  if (elegida) return <BorrarLaCuenta cuenta={elegida} solicitudId={solicitud.id} {...resto} />
   return <p className="text-secundario">Esta solicitud no tiene una cuenta. Si al buscar aparece la suya, elígela ahí.</p>
 }
 
-type PropsBorrarCuenta = Omit<PropsCuenta, 'solicitud' | 'elegida'> & { solicitudId: string }
+type PropsBorrarCuenta = Omit<PropsCuenta, 'solicitud' | 'elegida' | 'alCargar'> & { solicitudId: string }
 
-function CuentaRegistrada({ id, ...resto }: PropsBorrarCuenta & { id: string }) {
+function CuentaRegistrada({ id, alCargar, ...resto }: PropsBorrarCuenta & Pick<PropsCuenta, 'alCargar'> & { id: string }) {
   const [consulta, reintentar] = useConsulta<UsuarioAdministrado>(rutaUsuario(id))
+  const cuenta = consulta.estado === 'lista' ? consulta.datos : null
+  useEffect(() => {
+    if (cuenta) alCargar(cuenta)
+  }, [cuenta, alCargar])
   if (consulta.estado === 'cargando') return <CargaEnPagina texto="Cargando la cuenta" />
   if (consulta.estado === 'error') return <ErrorEnPagina error={consulta.error} alReintentar={reintentar} />
   return <BorrarLaCuenta cuenta={consulta.datos} {...resto} />
 }
 
-function BorrarLaCuenta({ cuenta, solicitudId, alBorrar }: PropsBorrarCuenta & { cuenta: CuentaCoincidente }) {
+function BorrarLaCuenta({ cuenta, solicitudId, hallados, alBorrar }: PropsBorrarCuenta & { cuenta: CuentaCoincidente }) {
   return (
     <>
       <p>
@@ -129,13 +142,12 @@ function BorrarLaCuenta({ cuenta, solicitudId, alBorrar }: PropsBorrarCuenta & {
         <li>Se borran su nombre, su correo y su contraseña, y se cierran sus sesiones. No podrá volver a entrar.</li>
         <li>Lo que registró sigue en el historial, a nombre de «Persona eliminada».</li>
         <li>Se conserva la fecha en que autorizó el aviso, sin su nombre.</li>
-        <li>Si su nombre está escrito en algún texto, bórralo también con la búsqueda.</li>
       </ul>
+      <BuscarAntes cuenta={cuenta} hallados={hallados} />
       <ConfirmarBorrado
         id="confirmar-cuenta"
         boton="Borrar la cuenta"
         accion="borró la cuenta"
-       
         alConfirmar={async () => {
           await borrarCuenta(solicitudId, cuenta.id)
           await alBorrar('Borraste los datos de la cuenta.')
@@ -144,6 +156,32 @@ function BorrarLaCuenta({ cuenta, solicitudId, alBorrar }: PropsBorrarCuenta & {
         Entiendo que borrar esta cuenta no se puede deshacer.
       </ConfirmarBorrado>
     </>
+  )
+}
+
+/** Con la cuenta borrada ya no se ven su nombre ni su correo, que son lo que hay que buscar. Es un consejo: no impide borrarla. */
+function BuscarAntes({ cuenta, hallados }: { cuenta: CuentaCoincidente; hallados: ReadonlyMap<string, number> }) {
+  const quedan = new Map([...hallados].map(([dato, n]) => [normalizar(dato), n]))
+  const datos = [cuenta.nombre, cuenta.correo]
+  const sinBuscar = datos.filter((dato) => !quedan.has(normalizar(dato)))
+  const siguen = datos.filter((dato) => (quedan.get(normalizar(dato)) ?? 0) > 0)
+  if (sinBuscar.length + siguen.length === 0) return null
+  return (
+    <div className="mt-4">
+      <Aviso tipo="informacion">
+        <p className="font-semibold">Antes de borrar la cuenta, busca en los textos</p>
+        <p className="mt-1">Después ya no verás su nombre ni su correo, y los necesitas para encontrar dónde están escritos.</p>
+        {sinBuscar.length > 0 && <p className="mt-1 break-words">Falta buscar: {sinBuscar.map((dato) => `«${dato}»`).join(' y ')}.</p>}
+        {siguen.map((dato) => (
+          <p key={dato} className="mt-1 break-words">
+            «{dato}» sigue en {cuantos(quedan.get(normalizar(dato))!, 'texto', 'textos')}.
+          </p>
+        ))}
+        <Boton variante="secundario" className="mt-3" onClick={() => document.getElementById('dato')?.focus()}>
+          Ir a la búsqueda
+        </Boton>
+      </Aviso>
+    </div>
   )
 }
 

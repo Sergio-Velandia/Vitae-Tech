@@ -9,7 +9,7 @@ import { Campo } from '../../../componentes/Campo.tsx'
 import { TextoComparado } from '../../../componentes/TextoComparado.tsx'
 import { fecha, nombreCampo } from '../../../utilidades/formato.ts'
 import { mensajeDeFallo } from '../usuarios/comun.ts'
-import { cuantos, errorDe } from './comun.ts'
+import { cuantos, errorDe, esParteDe } from './comun.ts'
 import { ConfirmarBorrado } from './ConfirmarBorrado.tsx'
 
 interface Props {
@@ -17,13 +17,15 @@ interface Props {
   alBorrar: (hecho: string) => Promise<void>
   /** Después de cada búsqueda: en cuántos textos sigue ese dato. */
   alHallar: (dato: string, quedan: number) => void
+  /** La cuenta de la persona, si se sabe cuál es: su nombre completo y su correo se sugieren para buscar. */
+  cuenta: CuentaCoincidente | null
   /** null si la solicitud ya tiene una cuenta. */
   alElegirCuenta: ((cuenta: CuentaCoincidente) => void) | null
 }
 
 const claveDe = (c: Coincidencia) => `${c.tabla} ${c.campo} ${c.registroId}`
 
-export function BuscarYTachar({ solicitudId, alBorrar, alHallar, alElegirCuenta }: Props) {
+export function BuscarYTachar({ solicitudId, alBorrar, alHallar, cuenta, alElegirCuenta }: Props) {
   const [texto, setTexto] = useState('')
   const [error, setError] = useState<string | undefined>()
   const [fallo, setFallo] = useState<string | null>(null)
@@ -40,10 +42,14 @@ export function BuscarYTachar({ solicitudId, alBorrar, alHallar, alElegirCuenta 
     alHallar(dato, resultado.coincidencias.length)
   }
 
-  async function alEnviar(evento: FormEvent) {
+  function alEnviar(evento: FormEvent) {
     evento.preventDefault()
+    void buscarLo(texto.trim())
+  }
+
+  async function buscarLo(dato: string) {
     if (ocupado) return
-    const dato = texto.trim()
+    setTexto(dato)
     setFallo(null)
     setError(dato.length < 3 ? 'Escribe al menos 3 caracteres.' : undefined)
     if (dato.length < 3) return document.getElementById('dato')?.focus()
@@ -58,13 +64,17 @@ export function BuscarYTachar({ solicitudId, alBorrar, alHallar, alElegirCuenta 
     setOcupado(false)
   }
 
+  // Del que se está buscando se sabe más que del campo: puede haberlo encontrado la propia búsqueda.
+  const parcial = hallado && [cuenta, ...hallado.resultado.cuentas].find((c) => c && esParteDe(hallado.dato, c.nombre))
+
   return (
     <>
-      <form noValidate onSubmit={(evento) => void alEnviar(evento)} className="space-y-3">
+      {cuenta && <Sugerencias cuenta={cuenta} alBuscar={(dato) => void buscarLo(dato)} />}
+      <form noValidate onSubmit={alEnviar} className="space-y-3">
         <Campo
           id="dato"
           etiqueta="Dato que se va a borrar"
-          pista="Su nombre, su correo, su teléfono o su usuario de Windows, uno a la vez. Prueba también solo el apellido: no reconoce apodos ni errores de escritura."
+          pista="Su nombre, su correo, su teléfono o su usuario de Windows, uno a la vez. Empieza por el nombre completo y sigue con cada parte sola: no reconoce apodos ni errores de escritura."
           valor={texto}
           alCambiar={setTexto}
           error={error}
@@ -79,6 +89,20 @@ export function BuscarYTachar({ solicitudId, alBorrar, alHallar, alElegirCuenta 
       </form>
       <div aria-live="polite" className="mt-5 empty:hidden">
         {hallado && <Resumen resultado={hallado.resultado} />}
+        {hallado && parcial && hallado.resultado.coincidencias.length > 0 && (
+          <div className="mt-3 flex gap-2.5 rounded-md border border-texto p-3">
+            <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" />
+            <div>
+              <p>
+                «{hallado.dato}» es solo una parte de «{parcial.nombre}». Si borras eso, el resto del nombre se queda en el texto. Borra primero el
+                nombre completo.
+              </p>
+              <Boton variante="secundario" className="mt-3" onClick={() => void buscarLo(parcial.nombre)}>
+                Buscar el nombre completo
+              </Boton>
+            </div>
+          </div>
+        )}
       </div>
       {hallado && alElegirCuenta && <Cuentas cuentas={hallado.resultado.cuentas} alElegir={alElegirCuenta} />}
       {hallado && hallado.resultado.coincidencias.length > 0 && (
@@ -124,6 +148,24 @@ export function BuscarYTachar({ solicitudId, alBorrar, alHallar, alElegirCuenta 
         </>
       )}
     </>
+  )
+}
+
+/** Lo que ya se sabe de la persona, para no escribirlo a mano ni a medias. */
+function Sugerencias({ cuenta, alBuscar }: { cuenta: CuentaCoincidente; alBuscar: (dato: string) => void }) {
+  return (
+    <section aria-label="Datos de su cuenta" className="mb-5">
+      <p>Busca primero estos dos, completos:</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {[cuenta.nombre, cuenta.correo].map((dato) => (
+          <li key={dato} className="max-w-full">
+            <Boton variante="secundario" className="max-w-full" onClick={() => alBuscar(dato)}>
+              <span className="min-w-0 break-words">Buscar «{dato}»</span>
+            </Boton>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

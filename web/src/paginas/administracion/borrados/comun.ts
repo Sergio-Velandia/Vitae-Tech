@@ -18,6 +18,16 @@ export function estadoDe({ atendidaEn, limite }: SolicitudDeBorrado): string {
   return limite < hoy() ? `Vencida: el límite era el ${dia(limite)}` : `Abierta. Atiéndela a más tardar el ${dia(limite)}`
 }
 
+/** Como busca la API: sin distinguir mayúsculas, tildes ni espacios dobles. */
+export const normalizar = (texto: string) =>
+  texto.normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')
+
+/** Si lo buscado es solo un pedazo del nombre: borrarlo así deja el resto en el texto ("[dato personal borrado] Inventado"). */
+export function esParteDe(dato: string, nombre: string): boolean {
+  const [parte, completo] = [normalizar(dato), normalizar(nombre)]
+  return parte !== completo && ` ${completo} `.includes(` ${parte} `)
+}
+
 /** Cómo llegó la solicitud. Es una lista y no un texto libre porque esto no se borra: nadie puede escribir aquí un dato de la persona. */
 export const MEDIO: Record<MedioSolicitud, string> = {
   correo: 'Por correo',
