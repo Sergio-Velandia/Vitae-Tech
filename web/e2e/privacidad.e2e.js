@@ -2,7 +2,7 @@
 // entra sin que se lo vuelvan a pedir. De paso, la AA de las dos pantallas con el aviso.
 import { expect, test } from '@playwright/test'
 import { sesionDe } from './personas.js'
-import { esperarContenido, revisarTemasYAnchos } from './revision.js'
+import { esperarContenido, revisarTemasYAnchos, seVeEntero } from './revision.js'
 
 test('una persona invitada autoriza al crear su contraseña y entra', async ({ browser }) => {
   const correo = `persona.${Date.now().toString(36)}@ejemplo.test`
@@ -25,15 +25,32 @@ test('una persona invitada autoriza al crear su contraseña y entra', async ({ b
   await suya.goto(`/invitacion${new URL(enlace).hash}`)
   const casilla = suya.getByRole('checkbox', { name: /^Leí el aviso y autorizo/ })
   await expect(casilla).not.toBeChecked()
+  // Lo plegado también se revisa: cerrado, no se mediría.
+  await suya.getByText('Leer el aviso completo').click()
+  await suya.getByText('Prefiero no autorizar').click()
   await expect(suya.getByRole('heading', { name: 'Cómo pedir que se borren tus datos' })).toBeVisible()
   expect(await revisarTemasYAnchos(suya)).toEqual([])
+
+  // Una que se adivina no se guarda, y dice por qué.
+  await suya.getByLabel('Contraseña nueva').fill('persona ficticia')
+  await casilla.check()
+  await suya.getByRole('button', { name: 'Guardar contraseña' }).click()
+  await expect(suya.getByText(/^Lleva tu nombre/)).toBeVisible()
+  await casilla.uncheck()
+
+  // Leer la política desde el pie y volver no pierde el enlace.
+  await suya.getByRole('contentinfo').getByRole('link', { name: 'Privacidad' }).click()
+  await expect(suya.getByRole('heading', { level: 1, name: 'Privacidad' })).toBeVisible()
+  await suya.getByRole('button', { name: 'Volver' }).click()
+  await expect(suya.getByLabel('Contraseña nueva')).toBeVisible()
+
   await suya.getByLabel('Contraseña nueva').fill('una frase larga de prueba')
   await suya.getByRole('button', { name: 'Guardar contraseña' }).click()
   await expect(suya.getByText(/^Marca la casilla para autorizar/)).toBeVisible()
   await expect(casilla).toBeFocused()
   await casilla.check()
   await suya.getByRole('button', { name: 'Guardar contraseña' }).click()
-  await suya.getByRole('link', { name: 'Iniciar sesión' }).click()
+  await suya.getByRole('main').getByRole('link', { name: 'Iniciar sesión' }).click()
   await suya.getByLabel('Correo').fill(correo)
   await suya.getByLabel('Contraseña', { exact: true }).fill('una frase larga de prueba')
   await suya.getByRole('button', { name: 'Iniciar sesión' }).click()
@@ -50,6 +67,53 @@ test('una persona invitada autoriza al crear su contraseña y entra', async ({ b
   await suya.reload()
   await expect(suya.getByRole('heading', { level: 1, name: 'Autoriza el uso de tus datos' })).toBeFocused()
   await esperarContenido(suya)
+  // La casilla y el botón, a la vista sin bajar.
+  for (const [width, height] of [[1440, 800], [768, 1024], [375, 667]]) {
+    await suya.setViewportSize({ width, height })
+    await seVeEntero(suya.getByRole('checkbox', { name: /^Leí el aviso y autorizo/ }))
+    await seVeEntero(suya.getByRole('button', { name: 'Autorizar y entrar' }))
+  }
   expect(await revisarTemasYAnchos(suya)).toEqual([])
   await contexto.close()
+})
+
+test('la política: el índice marca la sección que se lee y el borrado siempre está a la vista', async ({ page: p }) => {
+  await p.goto('/entrar')
+  await p.getByRole('contentinfo').getByRole('link', { name: 'Privacidad' }).click()
+  await esperarContenido(p)
+
+  await p.setViewportSize({ width: 1440, height: 800 })
+  const indice = p.getByRole('navigation', { name: 'En esta página' })
+  const marcada = indice.locator('[aria-current=location]')
+  await expect(marcada).toHaveText(/^1\. /)
+  await p.getByRole('heading', { level: 2, name: /^5\. / }).evaluate((t) => window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 100))
+  await expect(marcada).toHaveText(/^5\. /)
+  await seVeEntero(marcada)
+  await seVeEntero(p.getByRole('link', { name: 'Cómo pedirlo' }))
+  await indice.getByRole('link', { name: /^3\. / }).click()
+  await expect(p.getByRole('heading', { level: 2, name: /^3\. / })).toBeFocused()
+  await expect(marcada).toHaveText(/^3\. /)
+  // Cada una queda marcada al elegirla, también las cortas y las últimas, que no alcanzan a subir.
+  for (const enlace of await indice.getByRole('link').all()) {
+    await enlace.click()
+    await expect(enlace).toHaveAttribute('aria-current', 'location')
+  }
+
+  await p.setViewportSize({ width: 375, height: 667 })
+  await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2))
+  await seVeEntero(p.getByRole('link', { name: 'Borrar mis datos' }).first())
+  await p.locator('summary').filter({ hasText: 'En esta página' }).click()
+  expect(await revisarTemasYAnchos(p)).toEqual([])
+  await p.setViewportSize({ width: 375, height: 667 })
+  await indice.getByRole('link', { name: /^4\. / }).click()
+  const titulo = p.getByRole('heading', { level: 2, name: /^4\. / })
+  await expect(titulo).toBeFocused()
+  await expect(indice).toBeHidden()
+  // La barra que se queda arriba no tapa el título.
+  await seVeEntero(titulo)
+
+  // Con todo lo que se recorrió, «Volver» sale de la política.
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await p.getByRole('button', { name: 'Volver' }).click()
+  await expect(p).toHaveURL(/\/entrar$/)
 })

@@ -22,7 +22,7 @@ const PERSONAS = {
  * pantalla, una sola vez. La primera vez que entra un cliente, además, la app le pide autorizar el uso de sus datos.
  */
 async function terminarDeEntrar(pagina, inicio) {
-  const autorizar = pagina.getByRole('button', { name: 'Autorizar y continuar' })
+  const autorizar = pagina.getByRole('button', { name: 'Autorizar y entrar' })
   const titulo = pagina.getByRole('heading', { level: 1, name: inicio })
   const espera = pagina.getByText(/^Demasiados intentos seguidos\. Espera \d+ segundos?/)
   await expect(autorizar.or(titulo).or(espera)).toBeVisible()

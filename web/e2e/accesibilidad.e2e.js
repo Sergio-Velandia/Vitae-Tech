@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { sesionDe } from './personas.js'
-import { esperarContenido, revisar, revisarConAxe, revisarTemasYAnchos, revisarTodo } from './revision.js'
+import { esperarContenido, revisar, revisarConAxe, revisarTemasYAnchos, revisarTodo, seVeEntero } from './revision.js'
 
 const FICHA = '/equipos/VT-TREB0001'
 const PAGINAS = {
@@ -31,6 +31,12 @@ async function recorrerConTeclado(p) {
   for (let i = 0; i < 200; i++) {
     await p.keyboard.press('Tab')
     const actual = await p.evaluate(() => {
+      // Una barra que se queda arriba o abajo no puede tapar lo enfocado.
+      const tapadoPorUnaBarra = (elemento, { left, top, width, height }) => {
+        const encima = document.elementFromPoint(left + width / 2, top + height / 2)
+        const barra = encima?.closest('.botones-a-la-vista, .accion-a-la-vista, .sticky')
+        return Boolean(barra) && !barra.contains(elemento)
+      }
       const el = document.activeElement
       if (!el || el === document.body) return null
       window.visitadosConTab ??= new WeakSet()
@@ -45,12 +51,14 @@ async function recorrerConTeclado(p) {
         que: `<${el.tagName.toLowerCase()}> "${(el.textContent || el.id).trim().slice(0, 40)}"`,
         seVe: e.outlineStyle !== 'none' && parseFloat(e.outlineWidth) >= 2,
         enPantalla: caja.bottom > 0 && caja.top < window.innerHeight,
+        tapado: tapadoPorUnaBarra(el, caja),
       }
     })
     if (!actual) break
     if (actual === 'sigue') continue
     vistos.push(actual.que)
     if (!actual.seVe) problemas.push(`foco que no se ve: ${actual.que}`)
+    if (actual.tapado) problemas.push(`foco tapado: ${actual.que}`)
     if (!actual.enPantalla) problemas.push(`foco fuera de la pantalla: ${actual.que}`)
   }
   const esperados = await p.evaluate(() =>
@@ -84,7 +92,10 @@ for (const quien of Object.keys(PAGINAS)) {
     expect(await revisarPaginas(pagina, PAGINAS[quien])).toEqual([])
 
     // Aquí y no en una prueba aparte: la API deja iniciar cinco sesiones por minuto con el mismo correo.
-    if (quien === 'tecnico') await revisarPanelEnElCelular(pagina)
+    if (quien === 'tecnico') {
+      await revisarBotonesALaVista(pagina)
+      await revisarPanelEnElCelular(pagina)
+    }
     if (!PAGINAS[quien].includes(FICHA)) return
     await pagina.goto(FICHA)
     await expect(pagina.getByText('Etapa 2 de 4, Diagnóstico.')).toBeAttached()
@@ -92,6 +103,28 @@ for (const quien of Object.keys(PAGINAS)) {
     await expect(pagina.getByText(/Lleva \d+ día|Ingresó hoy/)).toHaveCount(quien === 'tecnico' ? 1 : 0)
     await expect(pagina.getByText('El técnico ya encontró la falla. Falta repararla.')).toHaveCount(quien === 'tecnico' ? 0 : 1)
   })
+}
+
+/** En computador, el botón de cada formulario se ve sin bajar. El que repasa lo que se va a guardar, no: antes se lee. */
+async function revisarBotonesALaVista(p) {
+  await p.setViewportSize({ width: 1440, height: 720 })
+  const enviar = p.locator('main form button[type=submit]').first()
+  for (const ruta of [
+    '/equipos/nuevo', `${FICHA}/servicio/etapa`, '/equipos/VT-TREB0002/trasladar', '/equipos/VT-TREB0003/confirmar/ajustar',
+    '/administracion/empresas/nueva', '/administracion/usuarios/nuevo', '/administracion/borrados/nueva', `${FICHA}/corregir`,
+  ]) {
+    await p.goto(ruta)
+    await esperarContenido(p)
+    await seVeEntero(enviar)
+  }
+  await p.getByLabel('Marca').fill('Marca corregida')
+  for (const paso of ['Ficha técnica', 'Más datos', 'Revisa la corrección']) {
+    await enviar.click()
+    await expect(p.locator('form h2')).toHaveText(paso)
+    // Los botones no responden justo después de cambiar de paso.
+    await p.waitForTimeout(600)
+    if (paso !== 'Revisa la corrección') await seVeEntero(enviar)
+  }
 }
 
 /** En el celular, el panel dice en qué lista se está y sus botones ocupan todo el ancho. */
@@ -135,13 +168,14 @@ test('con la API caída, el recuadro del sistema cumple AA y tiene su letra', as
   expect(await revisarTodo(page)).toEqual([])
 })
 
-test('el pie está al final de la página, con la versión del proyecto, y la marca lleva la VT323', async ({ page }) => {
+test('en las páginas públicas el pie es el completo, está al final con la versión del proyecto, y la marca lleva la VT323', async ({ page }) => {
   const { version } = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   await page.setViewportSize({ width: 375, height: 1200 })
   await page.goto('/entrar')
   await esperarContenido(page)
   const pie = page.getByRole('contentinfo')
-  await expect(pie).toHaveText(`Vitae Tech v${version}Privacidad`)
+  await expect(pie.getByRole('link')).toHaveText(['Iniciar sesión', 'Equipos', 'Privacidad', 'Borrar mis datos'])
+  await expect(pie.getByText(`v${version}`, { exact: true })).toBeVisible()
   const caja = await pie.boundingBox()
   expect(caja.y + caja.height).toBe(1200)
   for (const marca of [pie, page.getByRole('banner')]) {

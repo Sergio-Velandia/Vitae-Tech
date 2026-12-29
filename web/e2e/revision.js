@@ -100,6 +100,16 @@ export async function revisarConAxe(p) {
 
 export const revisarTodo = async (p) => [...(await p.evaluate(revisar)), ...(await revisarConAxe(p))]
 
+/** Está completo en la pantalla y nada lo tapa: una barra que se queda arriba o abajo lo dejaría "visible" pero debajo. */
+export async function seVeEntero(localizador) {
+  await expect(localizador).toBeInViewport({ ratio: 1 })
+  await expect.poll(() => localizador.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect()
+    const encima = document.elementFromPoint(left + width / 2, top + height / 2)
+    return el === encima || el.contains(encima) || encima?.contains(el)
+  })).toBe(true)
+}
+
 export async function esperarContenido(p) {
   await expect(p.locator('h1').first()).toBeVisible()
   await p.waitForLoadState('networkidle')

@@ -48,7 +48,7 @@ test('borrar los datos de una persona no borra el historial', async ({ browser }
 
   await p.goto(cuenta)
   await p.getByRole('link', { name: 'Registrar su solicitud' }).click()
-  await p.getByLabel('Motivo').fill('Lo pidió por correo.')
+  await p.getByLabel('Cómo llegó').selectOption('Por correo')
   expect(await revisarTemasYAnchos(p)).toEqual([])
   await p.getByRole('button', { name: 'Registrar solicitud' }).click()
   await expect(p.getByText('Registraste la solicitud. Ahora busca los datos.')).toBeVisible()
@@ -58,6 +58,13 @@ test('borrar los datos de una persona no borra el historial', async ({ browser }
   await p.getByLabel('Dato que se va a borrar').fill(nombre)
   await p.getByRole('button', { name: 'Buscar', exact: true }).click()
   await expect(p.getByText('Está en 2 textos.')).toBeVisible()
+
+  // Cerrarla ahora dejaría todo como estaba: avisa y no la cierra.
+  await p.getByRole('button', { name: 'Cerrar la solicitud' }).click()
+  await expect(p.getByText('Con esta solicitud no has borrado nada.')).toBeVisible()
+  await expect(p.getByText(`«${nombre}» sigue en 2 textos que no marcaste.`)).toBeVisible()
+  await expect(p.getByRole('checkbox', { name: 'Revisé y quiero cerrarla sin borrar nada.' })).toBeFocused()
+  expect(await revisarTemasYAnchos(p)).toEqual([])
   await p.getByRole('button', { name: 'Marcar todos' }).click()
   await p.getByLabel('Código del equipo').fill(codigo)
   await p.getByRole('button', { name: 'Ver sus archivos' }).click()
@@ -78,6 +85,8 @@ test('borrar los datos de una persona no borra el historial', async ({ browser }
   await expect(p.getByRole('region', { name: 'Constancia' }).getByRole('listitem')).toHaveCount(4)
   await p.getByRole('button', { name: 'Cerrar la solicitud' }).click()
   await expect(p.getByText(/^Cerrada el /)).toBeVisible()
+  // Lo cerrado no se edita.
+  await expect(p.getByRole('main').locator('input, select, textarea, form')).toHaveCount(0)
   expect(await revisarTemasYAnchos(p)).toEqual([])
 
   // En la ficha, en la cuenta y en la solicitud ya no está; el equipo y su servicio siguen.
