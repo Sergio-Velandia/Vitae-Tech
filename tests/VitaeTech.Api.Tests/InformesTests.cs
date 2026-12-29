@@ -218,6 +218,66 @@ public class InformesTests(ApiFixture api)
     }
 
     [Fact]
+    public void El_tachado_no_se_come_los_espacios()
+    {
+        var pdf = PdfHistorial.Generar(EquipoDePrueba(), [Correccion("diagnostico", "Solo tiene 4 GB de RAM.", "Solo tiene 8 GB de RAM.")],
+            "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, _hora);
+
+        // A cada lado de la raya queda al menos lo que mide un espacio entre dos palabras sin marca.
+        var (antes, despues, normal) = Pdf.AireDelTachado(pdf, "tiene", "GB", "Solo");
+        Assert.InRange(antes, normal * 0.9, normal * 2);
+        Assert.InRange(despues, normal * 0.9, normal * 2);
+    }
+
+    private static EventoHistorialDto ServicioLargo(int renglones)
+    {
+        EtapaDto Etapa(Etapa etapa, string? diagnostico = null, string? hecho = null) =>
+            new(etapa, _hora, Guid.NewGuid(), "Autor", diagnostico, null, hecho, null, null);
+        var largo = string.Join('\n', Enumerable.Range(1, renglones).Select(i => $"renglon{i:000}"));
+        return new(Guid.NewGuid(), TipoEvento.Servicio, _hora, Guid.NewGuid(), "Autor", Rol.Admin, null, null, new ServicioDto(
+            Guid.NewGuid(), Guid.NewGuid(), 27, _hora, Guid.NewGuid(), "Autor", "No enciende.", Dominio.Etapa.Tratamiento, false,
+            [Etapa(Dominio.Etapa.Ingreso), Etapa(Dominio.Etapa.Diagnostico, "La fuente falla."), Etapa(Dominio.Etapa.Tratamiento, hecho: largo)], [], []), null, null);
+    }
+
+    [Fact]
+    public void Un_servicio_partido_entre_paginas_dice_de_cual_es_la_continuacion()
+    {
+        var baja = new EventoHistorialDto(Guid.NewGuid(), TipoEvento.Baja, _hora, Guid.NewGuid(), "Autor", Rol.Admin, "Fin.", null, null, null, null);
+        var varias = 0;
+        // Con cada largo el corte cae en un sitio distinto, también justo al terminar el servicio.
+        foreach (var renglones in Enumerable.Range(1, 110))
+        {
+            var paginas = Pdf.Paginas(PdfHistorial.Generar(EquipoDePrueba(), [ServicioLargo(renglones), baja], "https://app.vitae.test/equipos/VT-CONTROL1",
+                ApiFixture.Tecnico, _hora));
+            // La lleva toda página que sigue con el servicio, y ninguna otra.
+            foreach (var pagina in paginas.Skip(1))
+            {
+                var primero = pagina.IndexOf("renglon", StringComparison.Ordinal);
+                var titulo = pagina.IndexOf("ENTREGADO", StringComparison.Ordinal) + pagina.IndexOf("EN CURSO", StringComparison.Ordinal);
+                var sigue = primero >= 0 && titulo < 0;
+                // El número va en otra letra y el lector lo saca después de la frase.
+                Assert.Equal(sigue, pagina.Contains(", continuación", StringComparison.Ordinal) && pagina.Contains("000027", StringComparison.Ordinal));
+                Assert.Equal(sigue, pagina.Contains("continuación", StringComparison.Ordinal));
+                varias += sigue ? 1 : 0;
+            }
+
+            Assert.Equal(renglones, paginas.Sum(p => p.Split("renglon").Length - 1));
+        }
+
+        Assert.True(varias > 50);
+    }
+
+    [Fact]
+    public void Diagnostico_sale_una_sola_vez_como_titulo_de_su_etapa()
+    {
+        var evento = ServicioLargo(1);
+        var historial = Pdf.Texto(PdfHistorial.Generar(EquipoDePrueba(), [evento], "https://app.vitae.test/equipos/VT-CONTROL1", ApiFixture.Tecnico, _hora));
+        Assert.DoesNotContain("Diagnóstico Diagnóstico", historial, StringComparison.Ordinal);
+        Assert.Matches("Diagnóstico [^.]{0,60}La fuente falla\\.", historial);
+        Assert.Equal(1, historial.Split("Diagnóstico").Length - 1);
+    }
+
+    [Fact]
     public void Ninguna_pagina_termina_en_un_titulo_o_en_una_regla_sin_su_evento()
     {
         // Con cada cantidad de eventos, el corte de página cae en un sitio distinto.
@@ -314,6 +374,9 @@ public class InformesTests(ApiFixture api)
         {
             Assert.Contains(esperado, pagina, StringComparison.Ordinal);
         }
+
+        // El título de la etapa y el texto de ejemplo, que empieza igual. Una vez más sería la etiqueta repetida.
+        Assert.DoesNotContain("Diagnóstico Diagnóstico Diagnóstico", pagina, StringComparison.Ordinal);
 
         // Las personas siguen fuera: ni quien registró las etapas ni el cliente que descarga, ni "asignado a".
         foreach (var persona in new[] { api.Datos.Admin.Nombre, cliente.Nombre, cliente.Correo, "Área de pruebas" })

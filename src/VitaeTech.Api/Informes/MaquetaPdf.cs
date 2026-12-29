@@ -162,6 +162,9 @@ internal sealed class MaquetaPdf
 
     public int Paginas => paginas.Count;
 
+    /// <summary>Lo que encabeza cada página nueva mientras un bloque largo siga: "Servicio N.º 000012, continuación". Null, nada.</summary>
+    public (float Alto, Action<SKCanvas, float> Dibujar)? Continuacion { get; set; }
+
     /// <summary>Si la página actual todavía no tiene contenido.</summary>
     public bool AlComienzo => Y <= arribaActual;
 
@@ -169,6 +172,14 @@ internal sealed class MaquetaPdf
     {
         paginas.Add([]);
         arribaActual = paginas.Count == 1 ? arribaPrimera : arribaSiguientes;
+        if (Continuacion is { } continuacion)
+        {
+            var arriba = arribaActual;
+            paginas[^1].Add(lienzo => continuacion.Dibujar(lienzo, arriba));
+            // Cuenta como el borde de la página: con solo este título, la página sigue vacía.
+            arribaActual += continuacion.Alto;
+        }
+
         Y = arribaActual;
     }
 
@@ -220,9 +231,9 @@ internal sealed class MaquetaPdf
 
     /// <summary>
     /// Un dato con su etiqueta encima: "Diagnóstico" y luego el texto. La etiqueta no queda sola al pie de una página.
-    /// Si el valor está vacío no se dibuja nada.
+    /// Si el valor está vacío no se dibuja nada. Sin etiqueta, va solo el texto: cuando el título de encima ya dice lo mismo.
     /// </summary>
-    public void Campo(string etiqueta, string? valor, float sangria = 0, Estilo? estilo = null)
+    public void Campo(string? etiqueta, string? valor, float sangria = 0, Estilo? estilo = null)
     {
         if (string.IsNullOrWhiteSpace(valor))
         {
@@ -231,8 +242,12 @@ internal sealed class MaquetaPdf
 
         estilo ??= Estilos.Cuerpo;
         var lineas = estilo.Envolver(valor.Trim(), PapelPdf.AnchoUtil - sangria);
-        Asegurar(Estilos.Etiqueta.AltoLinea + (Math.Min(2, lineas.Count) * estilo.AltoLinea));
-        Texto(etiqueta, Estilos.Etiqueta, sangria);
+        Asegurar((etiqueta is null ? 0 : Estilos.Etiqueta.AltoLinea) + (Math.Min(2, lineas.Count) * estilo.AltoLinea));
+        if (etiqueta is not null)
+        {
+            Texto(etiqueta, Estilos.Etiqueta, sangria);
+        }
+
         foreach (var linea in lineas)
         {
             Bloque(estilo.AltoLinea, (lienzo, y) => estilo.Dibujar(lienzo, linea, PapelPdf.Margen + sangria, y));

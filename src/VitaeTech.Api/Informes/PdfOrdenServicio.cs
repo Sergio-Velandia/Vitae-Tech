@@ -173,7 +173,8 @@ internal static class PdfOrdenServicio
         {
             maqueta.Espacio(4);
             Titulo(maqueta, diagnostico);
-            maqueta.Campo("Diagnóstico", diagnostico.Diagnostico);
+            // Sin etiqueta: el título de la etapa ya dice "Diagnóstico".
+            maqueta.Campo(null, diagnostico.Diagnostico);
             maqueta.Campo("Solución propuesta", diagnostico.SolucionPropuesta);
             maqueta.Campo("Observación", diagnostico.Observacion);
         }

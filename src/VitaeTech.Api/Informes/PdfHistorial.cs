@@ -356,6 +356,14 @@ internal static class PdfHistorial
             Estilos.NumeroPequeno.Dibujar(lienzo, TextosPdf.NumeroOrden(servicio.NumeroOrden), x, y);
             Lineas.Sello(lienzo, servicio.Entregado, PapelPdf.Margen + PapelPdf.AnchoUtil - 4, y, 9);
         });
+        maqueta.Continuacion = (Estilos.Subseccion.AltoLinea + 6, (lienzo, y) =>
+        {
+            Estilos.Subseccion.Dibujar(lienzo, "Servicio N.º", PapelPdf.Margen, y);
+            var x = PapelPdf.Margen + Estilos.Subseccion.Medir("Servicio N.º ");
+            var numero = TextosPdf.NumeroOrden(servicio.NumeroOrden);
+            Estilos.NumeroPequeno.Dibujar(lienzo, numero, x, y);
+            Estilos.Subseccion.Dibujar(lienzo, ", continuación", x + Estilos.NumeroPequeno.Medir(numero), y);
+        });
 
         foreach (var etapa in servicio.Etapas)
         {
@@ -363,6 +371,7 @@ internal static class PdfHistorial
         }
 
         Evidencias(maqueta, servicio.Evidencias, enLinea);
+        maqueta.Continuacion = null;
         maqueta.Espacio(6);
     }
 
@@ -390,7 +399,8 @@ internal static class PdfHistorial
             maqueta.Campo("Lo que busca el cliente", servicio.LoQueBuscaCliente, sangria);
         }
 
-        maqueta.Campo("Diagnóstico", etapa.Diagnostico, sangria);
+        // Sin etiqueta: el título de la etapa ya dice "Diagnóstico".
+        maqueta.Campo(null, etapa.Diagnostico, sangria);
         maqueta.Campo("Solución propuesta", etapa.SolucionPropuesta, sangria);
         maqueta.Campo("Lo que se hizo", etapa.LoQueSeHizo, sangria);
         maqueta.Campo("Por qué se hizo", etapa.Motivo, sangria);

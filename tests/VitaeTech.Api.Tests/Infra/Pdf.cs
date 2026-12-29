@@ -115,6 +115,33 @@ public static class Pdf
         return (tachadas, subrayadas);
     }
 
+    /// <summary>
+    /// El aire entre el único tachado y las palabras de al lado, y el que hay entre dos palabras sin marca (<paramref name="normal"/> y la
+    /// siguiente), en puntos. La raya sobresale de la palabra tachada: el aire se mide desde la raya.
+    /// </summary>
+    public static (double Antes, double Despues, double Normal) AireDelTachado(byte[] pdf, string izquierda, string derecha, string normal)
+    {
+        using var documento = PdfDocument.Open(pdf);
+        foreach (var pagina in documento.GetPages())
+        {
+            var palabras = pagina.GetWords().ToList();
+            var primera = palabras.FindIndex(p => p.Text == normal);
+            if (primera < 0)
+            {
+                continue;
+            }
+
+            var renglon = palabras[primera].Letters[0].StartBaseLine.Y;
+            var raya = pagina.Paths.Where(p => p.IsStroked).SelectMany(p => p).Select(s => s.GetBoundingRectangle()).OfType<PdfRectangle>()
+                .Single(r => r.Height < 0.1 && r.Bottom - renglon is > 1.5 and < 4.5);
+            // El cuadro de una letra no llega hasta su avance: el espacio normal se mide igual, de cuadro a cuadro.
+            return (raya.Left - palabras.First(p => p.Text == izquierda).BoundingBox.Right, palabras.First(p => p.Text == derecha).BoundingBox.Left - raya.Right,
+                palabras[primera + 1].BoundingBox.Left - palabras[primera].BoundingBox.Right);
+        }
+
+        throw new InvalidOperationException($"No está la palabra {normal}.");
+    }
+
     public static (string? Titulo, string? Autor, string? Asunto) Metadatos(byte[] pdf)
     {
         using var documento = PdfDocument.Open(pdf);
