@@ -18,7 +18,7 @@ export function RutaProtegida() {
 
   switch (estado.tipo) {
     case 'comprobando':
-      return <PantallaCarga />
+      return <PantallaCarga texto="Comprobando la sesión" />
     case 'sin-conexion':
       return <PantallaSinConexion alReintentar={reintentar} />
     case 'espera':

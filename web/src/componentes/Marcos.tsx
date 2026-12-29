@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
 import { ErrorSinConexion } from '../api/errores.ts'
+import { CargaEnPagina } from '../arranque/EnPagina.tsx'
+import { ESPERA_CARGA_MS } from '../arranque/Pantallas.tsx'
 import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.tsx'
 import { useSesion, useUsuario } from '../sesion/contexto.ts'
 import { BotonTema } from '../tema/BotonTema.tsx'
@@ -185,6 +187,30 @@ export function MarcoAutorizacion({ children }: { children: ReactNode }) {
   )
 }
 
+/**
+ * La página actual. Si la siguiente tarda en descargarse, la carga ocupa su lugar; la actual queda oculta y no se pierde, por si la
+ * descarga falla.
+ */
+function Paginas() {
+  const descargando = useNavigation().state === 'loading'
+  const [tarda, setTarda] = useState(false)
+  useEffect(() => {
+    const temporizador = descargando ? setTimeout(() => setTarda(true), ESPERA_CARGA_MS) : undefined
+    return () => {
+      clearTimeout(temporizador)
+      setTarda(false)
+    }
+  }, [descargando])
+  return (
+    <>
+      {tarda && <CargaEnPagina texto="Abriendo la página" />}
+      <div hidden={tarda}>
+        <Outlet />
+      </div>
+    </>
+  )
+}
+
 /** Páginas con sesión: encabezado con la navegación, el tema y el cierre de sesión. */
 export function MarcoApp() {
   const usuario = useUsuario()
@@ -211,7 +237,7 @@ export function MarcoApp() {
       </Encabezado>
       {cierre.fallo}
       <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">
-        <Outlet />
+        <Paginas />
       </Contenido>
       <Pie />
     </div>

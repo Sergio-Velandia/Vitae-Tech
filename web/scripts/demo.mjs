@@ -14,7 +14,7 @@ const [argumento] = process.argv.slice(2)
 const parar = argumento === 'parar'
 const minutos = parar ? 120 : Number(argumento ?? 120)
 if (!Number.isInteger(minutos) || minutos < 2 || minutos > 1440) {
-  console.error('Los minutos entre reinicios van de 2 a 1440. Ejemplo: npm run demo -- 3')
+  process.stderr.write('Los minutos entre reinicios van de 2 a 1440. Ejemplo: npm run demo -- 3' + '\n')
   process.exit(1)
 }
 
@@ -50,7 +50,7 @@ try {
   await esperarApi()
   if (correr(process.execPath, vite('build', '--emptyOutDir')) !== 0) throw new Error('No se pudo compilar la app de la demo.')
 
-  console.log(`\nDemo lista en http://localhost:5180. Se reinicia cada ${minutos} minutos. Ctrl + C la detiene y la borra.\n`)
+  process.stdout.write(`\nDemo lista en http://localhost:5180. Se reinicia cada ${minutos} minutos. Ctrl + C la detiene y la borra.\n\n`)
   const servidor = spawn(process.execPath, vite('preview', '--port', '5180'), { cwd: web, env: entorno, stdio: 'inherit' })
   // Ctrl + C llega también al servidor: aquí solo se espera a que cierre, para borrar los contenedores después.
   process.on('SIGINT', () => {})
@@ -58,7 +58,7 @@ try {
   await new Promise((cerrado) => servidor.on('close', cerrado))
   salida = 0
 } catch (error) {
-  console.error(error.message)
+  process.stderr.write(error.message + '\n')
 } finally {
   compose('down', '--volumes')
 }
