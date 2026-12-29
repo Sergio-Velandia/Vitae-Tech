@@ -20,7 +20,7 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 | 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
 | 3 | Historial: servicios por etapas, cambios de componente, correcciones, evidencias, foto y parte interna | hecha, `v0.3.0` |
 | 4 | Vistas y PDF: app para los dos roles, panel, correcciones, administración, PDF del historial y orden de servicio | hecha, `v0.4.0` |
-| 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas | pendiente |
+| 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas, borrado de datos y demo | hecha, `v0.5.0`, sin publicar |
 | 6 | Publicación | pendiente |
 | 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
 
@@ -57,6 +57,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
 | `src/VitaeTech.Api/Informes` | Informes (servicio de PDF) | PDF del historial y de la orden de servicio con SkiaSharp: `MaquetaPdf` (líneas y páginas), `PapelPdf` (hoja, tintas y fuentes TTF incrustadas), `PiezasPdf` (datos del técnico, QR y texto marcado), `DiferenciasTexto` (la misma comparación de `diferencias.ts`) y `TextosPdf` (fechas en hora de Colombia) |
 | `src/VitaeTech.Api/Privacidad` | — | Aviso y política (`Textos/*.md`, borradores), `EdicionesPrivacidad` (huella de cada edición y si se vuelve a pedir), `PublicadorAvisos`, `ServicioAutorizaciones` y `ExigirAutorizacion` (403 al cliente que no ha autorizado). Borrado de datos: `SupresionesController`, `ServicioSupresiones` y `CamposConTexto` (cada columna de texto donde se busca y se tacha) |
+| `src/VitaeTech.Api/Demo` | — | La demo (RF-22): `ModoDemo` (no arranca si la configuración es ambigua), `MarcaDemo`, `ReinicioDemo` (**borra su base**), `CompuertaDemo`, `EstadoDemo` (cupos) y `ConfiguracionDemo` (sus rutas y permisos, solo en modo demo). `Datos/DatosDeEjemplo.cs` son los datos que comparte con el seed |
 | `src/VitaeTech.Api/Validacion` | — | `SinSecretos`: rechaza claves de licencia y contraseñas en textos libres. `EnlaceEnumSnakeCase`: enums de la URL en snake_case (`?estado=de_baja`). `VersionDesactualizada`: el 409 de quien edita con datos viejos |
 | `src/VitaeTech.Api/OpcionesApp.cs` | — | `App:UrlFrontend` y su validación al arrancar |
 | `src/VitaeTech.Api/OpcionesTecnico.cs` | — | `App:Tecnico:*`: datos del técnico que encabezan la orden de servicio y el PDF del historial, validados al arrancar |
@@ -74,10 +75,13 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (una página por archivo en `usuarios/`; la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/paginas/administracion/borrados` | SPA | Borrar los datos de una persona: solicitud, búsqueda, archivos, cuenta y constancia. Lo buscado vive solo en memoria |
 | `web/src/paginas/Autorizar.tsx`, `Privacidad.tsx` | SPA | Lo que ve un cliente sin autorización, en la dirección a la que iba, y la política pública en `/privacidad`, con su índice (`politica.ts`). `TextoLegal.tsx` pinta los textos sin interpretar HTML. Los resúmenes de `Consentimiento.tsx` y `Privacidad.tsx` se revisan con cada edición nueva: `politica.test.js` lo exige |
+| `web/src/demo` | SPA | Lo que solo existe compilando con `--mode demo` (`ES_DEMO`): aviso fijo, entrada por papel y lo no disponible |
+| `web/src/partes.ts` | SPA | Las partes que se descargan al abrirlas (administración y formularios) y `ErrorDeDescarga` |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con una API y una base propias (`scripts/e2e.mjs`, `docker-compose.e2e.yml`), que se borran al terminar (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
 | `docs/recuperar-el-acceso-del-tecnico.md` | — | Cómo genera su enlace el técnico que olvidó la contraseña, hasta la Fase 6 |
+| `docs/demo.md` | — | Cómo verla en local, sus límites y por qué no puede borrar una base real |
 | `docs/borrar-los-datos-de-una-persona.md` | — | Qué hace el técnico cuando alguien pide borrar sus datos, también fuera de la app |
 | `docs/guia-de-estudio.md` | — | Guía para explicar el proyecto (entrevista y sustentación): si cambia algo que describe, se actualiza |
 | `docs/trazabilidad.md` | — | Cada requisito del mapa, dónde se cumple y qué prueba lo demuestra: se actualiza al completar uno |
@@ -112,6 +116,8 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   `[SirveSinAutorizacion]`. Al técnico no se le pide. Si cambia un texto de `Privacidad/Textos`, va una edición nueva en
   `EdicionesPrivacidad.cs`, que dice si se vuelve a pedir. Lo publicado no se cambia. El NIT, el teléfono, el domicilio y la dirección del
   técnico solo se muestran si se activa cada `App:Tecnico:Mostrar…`.
+- **El reinicio de la demo nunca puede tocar otra base.** Sus cinco barreras están en `docs/demo.md`, y cada una tiene su prueba en `BarrerasDemoTests`: no se
+  quita ni se afloja ninguna. Toda ruta que no sea GET lleva `[EnDemo(…)]`; una tabla nueva va en la lista de triggers de `TRUNCATE`.
 - Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
   llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
 - Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
@@ -138,6 +144,7 @@ npm run dev                                     # http://localhost:5173, reenví
 npm run dev:red                                 # https en la red local con el certificado de .certs/
 npm test && npm run lint && npm run build       # pruebas (API simulada), lint y build con typecheck
 npm run contrato                                # tras cambiar un DTO: regenera contrato.gen.ts (API en API_DESTINO)
+npm run demo                                    # la demo en http://localhost:5180, con su propia base (npm run demo -- 3: cada 3 minutos)
 npm run e2e                                     # punta a punta y AA, con su propia API y base: Docker y Chrome
 ```
 
@@ -266,11 +273,15 @@ Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), apro
 la C), con los ajustes que pidió ya hechos y sin unir. `MedioDeLaSolicitud` está aplicada a su base desde ese día, con su OK, otra copia y un
 ensayo.
 
-**Siguiente:** D2 (demo y cierre), cuando el dueño apruebe su plan. El reinicio de la demo debe ser imposible contra su base de desarrollo.
+Tanda D2 (demo y cierre), hecha el 2026-12-29 en `feat/fase-5-tanda-d2` (sale de la D1), sin unir y esperando la prueba del dueño. **`MarcaDemo` no está
+aplicada a su base:** hace falta su OK, con copia y ensayo. Hasta entonces no se reconstruye su API desde esta rama, porque en Development aplica las
+migraciones al arrancar.
+
+**Siguiente:** que el dueño pruebe la D2; después, unir las cinco ramas de la fase, el tag y el release `v0.5.0`, con su OK.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
-- Del repaso: el 24, en el bloque 8 de la Fase 5. El 21 quedó cerrado en el bloque 5.
+- Del repaso no queda nada: el 24 (carga por partes) se cerró en la D2.

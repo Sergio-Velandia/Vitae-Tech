@@ -66,6 +66,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-21: [los tres bocetos y el PDF del historial](#2026-12-21-los-tres-bocetos-y-el-pdf-del-historial)
 - 2026-12-23: [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual)
 - 2026-12-29: [diseño de las páginas públicas, los formularios y los PDF (tanda D1 de la Fase 5)](#2026-12-29-diseño-de-las-páginas-públicas-los-formularios-y-los-pdf-tanda-d1-de-la-fase-5)
+- 2026-12-29: [demo que se reinicia sola y carga por partes (tanda D2 de la Fase 5)](#2026-12-29-demo-que-se-reinicia-sola-y-carga-por-partes-tanda-d2-de-la-fase-5)
 
 **Documentos en PDF**
 
@@ -1326,3 +1327,36 @@ de seguridad del 2026-12-29 y, hasta que PostgreSQL lo recicle, el registro de t
 La ficha en la app también repetía "Diagnóstico", como etapa y como etiqueta. Se quitó con el OK del dueño, para que diga lo mismo que el PDF.
 
 Pendiente para el cierre de la fase (D2): las capturas del README, que son de la `v0.4.0`.
+
+## 2026-12-29: demo que se reinicia sola y carga por partes (tanda D2 de la Fase 5)
+
+El dueño aprobó el plan con seis condiciones. Cómo quedó cada una:
+
+- **La entrada sin contraseña solo existe en modo demo.** En modo normal la ruta no se registra y responde 404. Para que fuera un 404 de verdad hubo
+  que cambiar algo general: una dirección inexistente respondía 401 a quien no tenía sesión, porque toda ruta la pide.
+- **Apagada por defecto, y sin arranque ante la duda.** Tampoco arranca si hay opciones de la demo y no está activada.
+- **Límites:** 240 peticiones por minuto y 40 registros por visitante, y 300 registros entre todos por reinicio. Lo que no se guarda no gasta cupo.
+- **Aviso fijo** en todas las páginas: otros ven lo escrito y a qué hora se borra.
+- **Reinicio con gente adentro:** las peticiones esperan cerca de un segundo; la sesión se cierra y la entrada lo explica.
+- **Las barreras se probaron contra una copia restaurada,** quitándolas una por una. La huella de todas las tablas no cambió en ningún paso.
+
+Otras decisiones:
+
+- **Servidor de PostgreSQL propio.** El plan decía "otro usuario sin permiso para conectarse a la real", pero en PostgreSQL cualquier usuario
+  puede conectarse a cualquier base mientras no se le quite ese permiso. Otro servidor, en otra red, no depende de acordarse.
+- **La demo inicia sesión por el camino normal,** con una contraseña al azar por reinicio. Así la autenticación no tiene un camino que se la salte, y las
+  contraseñas del seed, que son públicas, no abren nada.
+- **Cada ruta que escribe dice qué pasa en la demo** (`[EnDemo]`). Si a una le falta, queda bloqueada y falla una prueba.
+- **La app de la demo es otra compilación** (`--mode demo`): la normal no lleva ni el aviso ni la entrada.
+- **`TRUNCATE` prohibido en toda base que no sea la demo.** Los triggers del historial no lo cubrían.
+- **La letra del recorrido de un servicio depende del ancho de su tarjeta,** no del de la pantalla: a 1024 px "Entrega" se salía. La revisión AA ahora
+  mide a 375, 768, 1024 y 1440 px; antes, a 375 y 1280.
+- **La versión pasa a `0.5.0`** en el código. El tag, el release y la fecha en el CHANGELOG esperan el OK del dueño.
+
+Por confirmar:
+
+- Los números de los límites, cuando haya visitantes de verdad.
+- Los cupos por visitante usan la IP. En local, y detrás de un proxy hasta la Fase 6 (`ForwardedHeaders`), todos llegan con la misma y comparten el
+  cupo de uno.
+- La demo admite una sola instancia de la API: la espera y los cupos viven en memoria.
+- Un visitante puede escribir algo ofensivo y otros lo verán hasta el reinicio. El riesgo se acepta por ahora; bajar los minutos lo reduce.

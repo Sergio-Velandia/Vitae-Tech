@@ -1,13 +1,13 @@
 # Trazabilidad de los requisitos
 
-Dónde se cumple cada requisito funcional del mapa del proyecto (RF-01 a RF-21) y qué prueba lo demuestra. Estado al
-cierre de la Fase 4 (`0.4.0`), más lo que ya está hecho de la Fase 5.
+Dónde se cumple cada requisito funcional del mapa del proyecto (RF-01 a RF-22) y qué prueba lo demuestra. Estado al
+cierre de la Fase 5 (`0.5.0`).
 
 Las pruebas de la API están en `tests/VitaeTech.Api.Tests` y corren contra PostgreSQL real. Las del frontend están junto
 a cada página en `web/src` y simulan la API. Las de punta a punta (`web/e2e`) usan la app, la API y la base reales en
 Chrome. Todas corren en la CI.
 
-**Resumen:** 20 de 21 se cumplen. RF-02 se cumple a medias: la contraseña se recupera, pero no por correo.
+**Resumen:** 21 de 22 se cumplen. RF-02 se cumple a medias: la contraseña se recupera, pero no por correo.
 
 ## Requisitos funcionales
 
@@ -34,8 +34,7 @@ Chrome. Todas corren en la CI.
 | **RF-19** Etiqueta QR imprimible que abre la hoja de vida según el rol | Ambos | API: `GET /api/equipos/{id}/etiqueta`. App: `/equipos/:codigo` | `EtiquetaTests`; `FichaEquipo.test.tsx`, `Entrar.test.tsx`; escaneada con un celular real el 2026-12-20 |
 | **RF-20** Trasladar un equipo a otra empresa, que solo ve el diagnóstico del traslado y lo que pase después | Admin | API: `Inventario/` y los filtros de `Datos/`. App: "Trasladar el equipo" en la ficha | `TrasladosTests` (recorre todas las rutas como cliente de cada empresa), `EmpresaDelHistorialTests`; `Trasladar.test.tsx`; punta a punta: `servicio-completo.e2e.js` |
 | **RF-21** Borrar los datos personales de quien lo pida, sin borrar el historial | Admin | API: `Privacidad/` y los triggers de `Supresiones`. App: `/administracion/borrados` | `SupresionesTests` (una marca única en cada lugar, que después se busca en todas las columnas de la base y en los registros), `RecorridoDeRutasTests`; `Borrados.test.tsx`; punta a punta: `borrado.e2e.js` |
-
-RF-22 (demo que se reinicia sola) es del bloque 7 de la Fase 5.
+| **RF-22** Demo con datos ficticios que se reinicia sola, separada de los datos reales | Visitante | API: `Demo/` y los triggers de `MarcaDemo`. App: `web/src/demo`. Guía: `docs/demo.md`. Lista y probada en local; se publica en la Fase 6 | `BarrerasDemoTests` (una por cada condición que impide borrar otra base), `DemoTests`; `Demo.test.tsx` |
 
 **Nota sobre RNF-03** ("ningún registro se borra"): tiene una excepción, aprobada el 2026-12-26. Un dato personal dentro de un texto se reemplaza por
 "[dato personal borrado]", y un archivo, por una imagen que lo dice. El registro, su fecha y su autor no cambian, y queda constancia.

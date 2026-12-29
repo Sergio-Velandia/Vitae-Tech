@@ -6,8 +6,12 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
-Trae seis migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado`, `AvisosYAutorizaciones`, `Supresiones` y
-`MedioDeLaSolicitud`. En Development se aplican al arrancar: saca una copia de tu base antes de actualizar. La última borra para siempre los
+## [0.5.0] - pendiente de publicar
+
+Fase 5: legal, traslado de equipos, demo y pulido.
+
+Trae siete migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado`, `AvisosYAutorizaciones`, `Supresiones`,
+`MedioDeLaSolicitud` y `MarcaDemo`. En Development se aplican al arrancar: saca una copia de tu base antes de actualizar. `MedioDeLaSolicitud` borra para siempre los
 motivos que se escribieron a mano en las solicitudes de borrado, porque podían llevar el nombre de la persona.
 
 ### Cambios incompatibles
@@ -24,6 +28,7 @@ motivos que se escribieron a mano en las solicitudes de borrado, porque podían 
   sesión, menos `GET /api/auth/me` y `POST /api/privacidad/autorizacion`. Los clientes que ya existían lo verán una vez.
 - Crear un cliente exige `personaAutorizo: true`, y aceptar una invitación, `versionAviso` y `acepto` si la persona no ha autorizado.
 - Fuera de Development, la API no arranca si se activa `App__Tecnico__MostrarNit`, `MostrarDomicilio` o `MostrarDireccion` y falta ese dato.
+- Una dirección de la API que no existe responde 404 también sin sesión. Antes respondía 401.
 - Una contraseña nueva se rechaza si es fácil de adivinar, aunque tenga 12 caracteres. Las que ya existen siguen sirviendo.
 - Una solicitud de borrado lleva `medio` (`correo`, `telefono`, `en_persona` u `otro_medio`) en vez de `motivo`, y ya no se edita. Cerrarla sin
   haber borrado nada responde 409 con `codigo: "sin_borrados"`, salvo con `?sinBorrar=true`.
@@ -39,6 +44,10 @@ motivos que se escribieron a mano en las solicitudes de borrado, porque podían 
 
 ### Agregado
 
+- **Demo que se reinicia sola (RF-22),** con su propia base: `npm run demo`. Se entra como técnico o como cliente sin contraseña, y un aviso
+  fijo dice que otros ven lo escrito y a qué hora se borra. No admite archivos ni cambios en cuentas, empresas o borrados, y limita las
+  peticiones y los registros. En la aplicación de siempre no existe nada de esto. Guía: `docs/demo.md`.
+- PostgreSQL rechaza vaciar cualquier tabla (`TRUNCATE`) de una base que no sea la de la demo.
 - **`/privacidad` más fácil de leer:** resumen en cuatro fichas, índice que marca la sección (desplegable en el celular), datos en filas, botón
   "Volver" y el acceso a "Borrar mis datos" siempre a la vista.
 - **Autorizar y crear la contraseña** en una tarjeta con lo esencial, "¿Por qué te lo pedimos?" y el aviso completo desplegable. La casilla, que
@@ -78,6 +87,8 @@ motivos que se escribieron a mano en las solicitudes de borrado, porque podían 
 
 ### Cambiado
 
+- La administración y los formularios se descargan al abrirlos: la primera carga baja de 170 a 146 kB. Si una parte no se puede descargar,
+  por ejemplo porque se publicó otra versión, la app ofrece recargar y el borrador sigue ahí.
 - El contenido va centrado en toda la app. En computador, los campos cortos van en dos columnas y el botón del formulario se ve sin bajar, salvo
   cuando antes hay algo que leer: el último repaso, una baja o un rechazo.
 - Los PDF llevan la marca y su azul, la ficha en dos columnas y los mismos estados y textos de la app. El sello de una orden abierta dice EN CURSO,
@@ -102,6 +113,8 @@ motivos que se escribieron a mano en las solicitudes de borrado, porque podían 
 
 ### Corregido
 
+- En el panel, a 1024 px de ancho, la palabra "Entrega" del recorrido se salía de la tarjeta.
+- En la ficha, el Diagnóstico ya no repite su nombre como título y como etiqueta.
 - Una solicitud cerrada ya no dice "Todavía no se ha borrado nada", y lo que quedó guardado ya no parece editable.
 - La empresa que recibía un equipo veía cuándo se registró con la anterior, en la ficha, la lista y el PDF. Ahora ve desde cuándo
   está en la suya.

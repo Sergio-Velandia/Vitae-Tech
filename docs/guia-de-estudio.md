@@ -1,6 +1,6 @@
 # Guía de estudio de Vitae Tech
 
-Para explicar el proyecto en una entrevista o en la sustentación. Describe la versión 0.4.0 y cada afirmación está
+Para explicar el proyecto en una entrevista o en la sustentación. Describe la versión 0.5.0 y cada afirmación está
 comprobada contra el código.
 
 **Cómo estudiarla.** Lee un tema, abre los archivos que nombra y responde las tres preguntas en voz alta antes de leer
@@ -21,6 +21,7 @@ El backend es una API en .NET 10 con PostgreSQL 17 y el frontend, una app en Rea
 8. [Pruebas con Testcontainers y sabotajes](#8-pruebas-con-testcontainers-y-sabotajes)
 9. [Docker y CI](#9-docker-y-ci)
 10. [CORS, HTTPS, certificados y mkcert](#10-cors-https-certificados-y-mkcert)
+11. [Una demo que borra su base sin poner en riesgo la real](#11-una-demo-que-borra-su-base-sin-poner-en-riesgo-la-real)
 
 ---
 
@@ -619,3 +620,51 @@ Que el celular va a creer cualquier certificado firmado por ella. Por eso solo s
 llave `rootCA-key.pem` nunca se comparte: con ella se podría suplantar cualquier sitio ante ese celular. Al terminar las
 pruebas se quita. Otro detalle: el certificado vale para una IP concreta, así que si el router le asigna otra al
 computador hay que generarlo de nuevo, pero la autoridad del celular sigue sirviendo.
+
+---
+
+## 11. Una demo que borra su base sin poner en riesgo la real
+
+### Qué es
+
+La demo deja entrar sin contraseña y cada dos horas borra todo y vuelve a los datos de ejemplo. Es la función más peligrosa del
+proyecto: el mismo programa, mal configurado, borraría la base de verdad. Por eso no depende de una sola comprobación, sino de cinco
+independientes: es **defensa en profundidad**.
+
+1. El modo demo viene apagado, y el reinicio no es una ruta de la API.
+2. En modo demo solo se lee la cadena de conexión de la demo. Si también está la real, la API no arranca.
+3. El nombre de la base termina en `_demo`.
+4. La base tiene una marca que un trigger solo deja poner cuando no hay personas ni empresas.
+5. Otro trigger rechaza `TRUNCATE` si faltan la marca o el nombre.
+
+### Por qué lo usamos
+
+Las tres primeras viven en la configuración, y la configuración se copia mal. Las dos últimas viven en PostgreSQL y no dependen de que mi
+código esté bien. Ante una duda, la API **falla al arrancar** y dice por qué, en vez de adivinar.
+
+### En qué archivo está
+
+- [ModoDemo.cs](../src/VitaeTech.Api/Demo/ModoDemo.cs): lee la configuración y no arranca si es ambigua.
+- [ReinicioDemo.cs](../src/VitaeTech.Api/Demo/ReinicioDemo.cs): comprueba, vacía y siembra en una sola transacción.
+- [CompuertaDemo.cs](../src/VitaeTech.Api/Demo/CompuertaDemo.cs): las peticiones esperan mientras dura el reinicio.
+- La migración `MarcaDemo`: la marca y los triggers.
+- [BarrerasDemoTests.cs](../tests/VitaeTech.Api.Tests/BarrerasDemoTests.cs): una prueba por cada barrera.
+
+### Qué pasaría sin eso
+
+Un error al copiar una variable de entorno borraría el historial de todos los clientes, sin aviso.
+
+### Preguntas de entrevista
+
+**1. ¿Cómo sabes que las barreras funcionan?**
+Apunté el reinicio a una copia restaurada de una base con datos y quité las barreras una por una, hasta dejar solo las de PostgreSQL. En cada paso
+comparé una huella de todas las tablas: la copia quedó igual. Y comprobé lo contrario, que en una base de demo sí funciona; sin ese control,
+una prueba que nunca borra nada también pasaría.
+
+**2. ¿Por qué `TRUNCATE` y no `DELETE`?**
+Porque los triggers del historial prohíben borrar filas, y no quise abrirles una excepción para la demo. `TRUNCATE` no dispara los triggers por
+fila, y eso era también un hueco en la base real: ahora tiene el suyo.
+
+**3. ¿La entrada sin contraseña no es una puerta trasera?**
+Lo sería si existiera en la aplicación normal. Ahí la ruta no se registra y responde 404, y hay una prueba que lo comprueba. En la demo, por dentro, es
+un inicio de sesión normal con una contraseña al azar que cambia en cada reinicio y que nadie ve.
