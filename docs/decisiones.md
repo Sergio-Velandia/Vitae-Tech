@@ -1319,6 +1319,10 @@ Ajustes del mismo día, después de que el dueño probara y aprobara la tanda:
   borrar la cuenta; se recomienda, porque después la app ya no sabe qué buscar.
 - **Los botones fijos son solo para ventanas de 1024 px de ancho y 640 px de alto o más.** En una más pequeña taparían los campos.
 
+La migración `MedioDeLaSolicitud` se aplicó a la base de desarrollo el mismo día, con una copia restaurada y comprobada, un ensayo y los conteos
+iguales: solo cambió el motivo de las tres solicitudes. El nombre mal escrito ya no está en ningún texto de la base. Siguen teniéndolo las copias
+de seguridad del 2026-12-29 y, hasta que PostgreSQL lo recicle, el registro de transacciones (WAL).
+
 Por confirmar: la ficha en la app también repite "Diagnóstico", como etapa y como etiqueta. El dueño pidió quitarlo en el PDF, y solo se quitó ahí.
 
 Pendiente para el cierre de la fase (D2): las capturas del README, que son de la `v0.4.0`.

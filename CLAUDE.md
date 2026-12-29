@@ -262,11 +262,11 @@ De su prueba salieron tres arreglos, ya hechos en la misma rama. Le falta escane
 Tanda C (aviso, autorización y borrado de datos), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-c` (sale de la B) y sin unir. Le
 faltan dos pruebas: el enlace de invitación ya usado y la etiqueta con el celular.
 
-Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), hecha el 2026-12-29 en `feat/fase-5-tanda-d1` (sale de la C), sin unir y
-pendiente de su revisión. Trae la migración `MedioDeLaSolicitud`, que borra para siempre los motivos escritos a mano: **no se aplica a la base del
-dueño sin su OK**, una copia y un ensayo.
+Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d1` (sale de
+la C), con los ajustes que pidió ya hechos y sin unir. `MedioDeLaSolicitud` está aplicada a su base desde ese día, con su OK, otra copia y un
+ensayo.
 
-**Siguiente:** D2 (demo y cierre), cuando el dueño apruebe la D1.
+**Siguiente:** D2 (demo y cierre), cuando el dueño apruebe su plan. El reinicio de la demo debe ser imposible contra su base de desarrollo.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
