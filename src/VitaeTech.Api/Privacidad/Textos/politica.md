@@ -10,11 +10,12 @@ Vitae Tech es la aplicación con la que lleva la hoja de vida de los equipos que
 
 ## 2. Qué datos se tratan
 
-- De quien tiene cuenta: nombre, correo, contraseña cifrada, empresas a las que pertenece, y la fecha y la versión del aviso que autorizó.
-- De quien usa la aplicación: qué registró y cuándo, por ejemplo un equipo nuevo o una baja.
-- De la empresa o la persona dueña del equipo: su nombre y un dato de contacto.
-- De quien aparece en la información de un equipo, tenga cuenta o no: a quién está asignado, dónde y a qué horas se usa, y lo que se escriba en los textos del servicio.
-- En fotos, capturas y archivos: lo que se alcance a ver, como una cara, un correo en la pantalla o el nombre de usuario del equipo.
+| Tu cuenta | Nombre, correo, empresas a las que perteneces, y la fecha y la versión del aviso que autorizaste. |
+| Tu contraseña | Se guarda de forma que nadie puede leerla ni recuperarla. |
+| Tu actividad | Qué registraste y cuándo, por ejemplo un equipo nuevo o una baja. |
+| Dueño del equipo | El nombre de la empresa o la persona, y un dato de contacto. |
+| Quien usa el equipo | Aunque no tenga cuenta: a quién está asignado, dónde y a qué horas se usa, y lo que se escriba en los textos del servicio. |
+| Fotos y archivos | Lo que se alcance a ver, como una cara, un correo en la pantalla o el nombre de usuario del equipo. |
 
 No se piden datos sensibles, como los de salud, ni datos de niños, niñas o adolescentes. Si aparecen por error, se puede pedir que se borren.
 
@@ -54,9 +55,9 @@ Una cookie que mantiene la sesión, el tema claro u oscuro que elijas y, mientra
 
 Escribe a {correo} o llama al {telefono}. No necesitas tener cuenta. Di quién eres, qué pides y en qué empresa o equipo aparecen tus datos, para poder encontrarlos.
 
-- Consulta (qué datos hay sobre ti): se responde en máximo 10 días hábiles. Si no alcanza, se te explica por qué y se responde en máximo 5 días hábiles más.
-- Reclamo (corregir, actualizar, borrar o retirar la autorización): se responde en máximo 15 días hábiles, contados desde el día siguiente a recibirlo. Si no alcanza, se te explica por qué y se responde en máximo 8 días hábiles más.
-- Si al reclamo le falta información, se te pide en los 5 días hábiles siguientes. Si pasan 2 meses sin respuesta tuya, se entiende que desististe.
+| Consulta | Para saber qué datos hay sobre ti. Se responde en máximo 10 días hábiles. Si no alcanza, se te explica por qué y se responde en máximo 5 días hábiles más. |
+| Reclamo | Para corregir, actualizar, borrar o retirar la autorización. Se responde en máximo 15 días hábiles, contados desde el día siguiente a recibirlo. Si no alcanza, se te explica por qué y se responde en máximo 8 días hábiles más. |
+| Falta información | Si al reclamo le falta algo, se te pide en los 5 días hábiles siguientes. Si pasan 2 meses sin respuesta tuya, se entiende que desististe. |
 
 ## 8. Qué pasa cuando pides que se borren tus datos
 
@@ -70,7 +71,7 @@ Escribe a {correo} o llama al {telefono}. No necesitas tener cuenta. Di quién e
 
 ## 9. Cómo se protegen
 
-Las contraseñas se guardan cifradas de forma que nadie puede leerlas, cada cliente ve solo los equipos de sus empresas y los archivos no se abren sin iniciar sesión. Ningún sistema es infalible: si un incidente pone en riesgo tus datos, se informa a la SIC y a las personas afectadas.
+Las contraseñas se guardan de forma que nadie puede leerlas ni recuperarlas, cada cliente ve solo los equipos de sus empresas y los archivos no se abren sin iniciar sesión. Ningún sistema es infalible: si un incidente pone en riesgo tus datos, se informa a la SIC y a las personas afectadas.
 
 ## 10. Cuánto tiempo se conservan
 

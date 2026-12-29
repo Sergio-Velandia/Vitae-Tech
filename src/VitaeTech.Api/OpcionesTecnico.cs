@@ -9,6 +9,11 @@ namespace VitaeTech.Api;
 /// privacidad (sección "App:Tecnico"). En la orden son la
 /// otra parte del documento que firma el cliente. Llegan por variables de entorno (App__Tecnico__NombreComercial, App__Tecnico__Telefono,
 /// App__Tecnico__Correo, App__Tecnico__Nit, App__Tecnico__Domicilio y App__Tecnico__Direccion); nunca van escritos en el código. Solo Development trae valores, ficticios.
+/// <para>
+/// La política es pública: la lee cualquiera, sin iniciar sesión. Por eso muestra solo el nombre comercial y el correo. Los demás datos
+/// salen únicamente si se activa cada uno (App__Tecnico__MostrarNit, MostrarTelefono, MostrarDomicilio, MostrarDireccion). Los PDF, que solo
+/// recibe un cliente, llevan siempre el teléfono y el NIT.
+/// </para>
 /// </summary>
 public sealed class OpcionesTecnico
 {
@@ -26,18 +31,30 @@ public sealed class OpcionesTecnico
     /// <summary>Opcional: NIT o RUT.</summary>
     public string? Nit { get; set; }
 
-    /// <summary>Ciudad del responsable. Solo sale en la política de privacidad, que la ley pide con domicilio y dirección.</summary>
+    /// <summary>Ciudad del responsable. Solo sale en la política de privacidad, y solo si <see cref="MostrarDomicilio"/>.</summary>
     public string? Domicilio { get; set; }
 
-    /// <summary>Dirección del responsable. Solo sale en la política de privacidad.</summary>
+    /// <summary>Dirección del responsable. Solo sale en la política de privacidad, y solo si <see cref="MostrarDireccion"/>.</summary>
     public string? Direccion { get; set; }
+
+    /// <summary>Si la política pública dice el NIT.</summary>
+    public bool MostrarNit { get; set; }
+
+    /// <summary>Si la política pública dice el teléfono.</summary>
+    public bool MostrarTelefono { get; set; }
+
+    /// <summary>Si la política pública dice la ciudad.</summary>
+    public bool MostrarDomicilio { get; set; }
+
+    /// <summary>Si la política pública dice la dirección.</summary>
+    public bool MostrarDireccion { get; set; }
 }
 
 /// <summary>
 /// Revisa los datos del técnico al arrancar: sin ellos la orden de servicio no diría quién presta el servicio, así que
 /// la API no inicia. Los mensajes dicen qué variable falta o está mal.
 /// </summary>
-public sealed partial class ValidacionOpcionesTecnico(IHostEnvironment entorno) : IValidateOptions<OpcionesTecnico>
+public sealed partial class ValidacionOpcionesTecnico : IValidateOptions<OpcionesTecnico>
 {
     public ValidateOptionsResult Validate(string? name, OpcionesTecnico o)
     {
@@ -63,14 +80,19 @@ public sealed partial class ValidacionOpcionesTecnico(IHostEnvironment entorno) 
                 + "Corrige la variable App__Tecnico__Nit (por ejemplo, 900123456-7) o déjala vacía.");
         }
 
-        // En Development pueden faltar: la política los muestra como pendientes. Publicada, los necesita.
-        foreach (var (valor, campo, que, ejemplo) in new[]
+        // Activar un dato que no está dejaría un renglón vacío en la política.
+        if (o.MostrarNit && string.IsNullOrWhiteSpace(o.Nit))
         {
-            (o.Domicilio, "Domicilio", "la ciudad del responsable", "Bogotá, D. C."),
-            (o.Direccion, "Direccion", "la dirección del responsable", "Calle 0 # 0-00"),
+            errores.Add("Falta App:Tecnico:Nit y App:Tecnico:MostrarNit está activo. Define App__Tecnico__Nit o desactiva App__Tecnico__MostrarNit.");
+        }
+
+        foreach (var (mostrar, valor, campo, que, ejemplo) in new[]
+        {
+            (o.MostrarDomicilio, o.Domicilio, "Domicilio", "la ciudad del responsable", "Bogotá, D. C."),
+            (o.MostrarDireccion, o.Direccion, "Direccion", "la dirección del responsable", "Calle 0 # 0-00"),
         })
         {
-            if (!entorno.IsDevelopment() || !string.IsNullOrWhiteSpace(valor))
+            if (mostrar || !string.IsNullOrWhiteSpace(valor))
             {
                 Texto(errores, valor, campo, que, 2, 150, ejemplo, "que va en la política de privacidad");
             }

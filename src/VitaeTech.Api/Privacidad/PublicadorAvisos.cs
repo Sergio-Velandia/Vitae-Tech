@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using VitaeTech.Api.Datos;
@@ -9,7 +10,7 @@ namespace VitaeTech.Api.Privacidad;
 /// Publica el aviso y la política con los datos del responsable: guarda una versión nueva si cambió la edición de los textos o los datos
 /// de <see cref="OpcionesTecnico"/>. Se hace una sola vez por arranque, antes de la primera petición que lo necesite.
 /// </summary>
-public sealed class PublicadorAvisos(IServiceScopeFactory ambitos, IOptions<OpcionesTecnico> tecnico, TimeProvider reloj, ILogger<PublicadorAvisos> log)
+public sealed partial class PublicadorAvisos(IServiceScopeFactory ambitos, IOptions<OpcionesTecnico> tecnico, TimeProvider reloj, ILogger<PublicadorAvisos> log)
     : IDisposable
 {
     private readonly SemaphoreSlim _turno = new(1, 1);
@@ -103,25 +104,61 @@ public sealed class PublicadorAvisos(IServiceScopeFactory ambitos, IOptions<Opci
         };
     }
 
+    /// <summary>Quién es, completo. Se guarda para saber si cambió el responsable, no se publica: mostrar u ocultar el NIT no obliga a nadie a autorizar de nuevo.</summary>
     private static string Responsable(OpcionesTecnico t) =>
         string.IsNullOrWhiteSpace(t.Nit) ? t.NombreComercial.Trim() : $"{t.NombreComercial.Trim()}, NIT {t.Nit.Trim()}";
 
     private static string ConResponsable(string texto, OpcionesTecnico t)
     {
-        static string OPendiente(string? valor) => string.IsNullOrWhiteSpace(valor) ? "pendiente de completar" : valor.Trim();
-        var ficha = $"""
-            - Nombre: {Responsable(t)}
-            - Domicilio: {OPendiente(t.Domicilio)}
-            - Dirección: {OPendiente(t.Direccion)}
-            - Correo: {t.Correo.Trim()}
-            - Teléfono: {t.Telefono.Trim()}
-            """.ReplaceLineEndings("\n");
-        return texto
-            .Replace("{responsable}", ficha, StringComparison.Ordinal)
+        var ficha = new (bool Mostrar, string Nombre, string? Valor)[]
+        {
+            (true, "Nombre", t.NombreComercial),
+            (t.MostrarNit, "NIT", t.Nit),
+            (t.MostrarDomicilio, "Domicilio", t.Domicilio),
+            (t.MostrarDireccion, "Dirección", t.Direccion),
+            (true, "Correo", t.Correo),
+            (t.MostrarTelefono, "Teléfono", t.Telefono),
+        };
+        return (t.MostrarTelefono ? texto : texto.Replace(" o llama al {telefono}", string.Empty, StringComparison.Ordinal))
+            .Replace("{responsable}", string.Join('\n', ficha.Where(d => d.Mostrar).Select(d => $"| {d.Nombre} | {d.Valor!.Trim()} |")), StringComparison.Ordinal)
             .Replace("{nombre}", t.NombreComercial.Trim(), StringComparison.Ordinal)
             .Replace("{correo}", t.Correo.Trim(), StringComparison.Ordinal)
             .Replace("{telefono}", t.Telefono.Trim(), StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// Un texto ya publicado, sin los datos del responsable que hoy no se muestran. Una versión anterior los dice, y no se puede cambiar: se
+    /// quitan al entregarla, y el texto lo avisa.
+    /// </summary>
+    internal static string ParaMostrar(string texto, OpcionesTecnico t)
+    {
+        var visible = texto;
+        foreach (var (mostrar, dato) in new[]
+        {
+            (t.MostrarNit, NitPublicado()),
+            (t.MostrarTelefono, TelefonoPublicado()),
+            (t.MostrarDomicilio, DomicilioPublicado()),
+            (t.MostrarDireccion, DireccionPublicada()),
+        })
+        {
+            visible = mostrar ? visible : dato.Replace(visible, string.Empty);
+        }
+
+        return visible == texto ? texto : $"> De esta versión no se muestran algunos datos de contacto del responsable. El texto completo se conserva.\n\n{visible}";
+    }
+
+    // Los datos salen en la ficha del responsable, como lista en la primera edición y en filas desde la segunda, y el teléfono también en una frase.
+    [GeneratedRegex(@"(?<=^- Nombre: .*), NIT [0-9A-Za-z.\-]+$|^\| NIT \|.*\n", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex NitPublicado();
+
+    [GeneratedRegex(@"\n- Teléfono: .*$|^\| Teléfono \|.*\n| o llama al \+?[0-9 ()\-]+", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex TelefonoPublicado();
+
+    [GeneratedRegex(@"^(- Domicilio: |\| Domicilio \|).*\n", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex DomicilioPublicado();
+
+    [GeneratedRegex(@"^(- Dirección: |\| Dirección \|).*\n", RegexOptions.CultureInvariant | RegexOptions.Multiline)]
+    private static partial Regex DireccionPublicada();
 
     public void Dispose() => _turno.Dispose();
 }

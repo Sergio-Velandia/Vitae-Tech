@@ -6,13 +6,13 @@ namespace VitaeTech.Api.Privacidad;
 /// <summary>El aviso y la política de tratamiento de datos personales de una versión publicada.</summary>
 /// <param name="Version" example="1">Se devuelve al autorizar.</param>
 /// <param name="PublicadoEn">Desde cuándo rige.</param>
-/// <param name="Aviso">El texto corto que se lee antes de autorizar. Títulos con "## ", listas con "- " y notas con "> ".</param>
+/// <param name="Aviso">El texto corto que se lee antes de autorizar. Títulos con "## ", listas con "- ", filas con "| nombre | valor |" y notas con "> ".</param>
 /// <param name="Politica">La política completa, con el mismo formato.</param>
 /// <param name="Responsable" example="Vitae Tech Servicio Técnico (ficticio)">Quién trata los datos.</param>
 /// <param name="Correo" example="contacto@vitaetech.test">A dónde escribir para ejercer los derechos.</param>
-/// <param name="Telefono" example="300 000 0000">Teléfono de contacto.</param>
+/// <param name="Telefono" example="300 000 0000">Teléfono de contacto; null si el responsable no lo publica.</param>
 public sealed record PrivacidadDto(
-    int Version, DateTimeOffset PublicadoEn, string Aviso, string Politica, string Responsable, string Correo, string Telefono);
+    int Version, DateTimeOffset PublicadoEn, string Aviso, string Politica, string Responsable, string Correo, string? Telefono);
 
 /// <summary>Autorización del tratamiento de datos personales.</summary>
 /// <param name="VersionAviso" example="1">La versión del aviso que la persona leyó.</param>

@@ -33,8 +33,9 @@ public sealed class PrivacidadController(
         return publicado is null
             ? Problem(title: "Versión no encontrada", detail: "No hay un aviso publicado con ese número.", statusCode: StatusCodes.Status404NotFound)
             // Los datos de contacto son siempre los de hoy: una versión vieja puede tener un correo que ya no se lee.
-            : Ok(new PrivacidadDto(publicado.Version, publicado.PublicadoEn, publicado.Aviso, publicado.Politica,
-                tecnico.Value.NombreComercial.Trim(), tecnico.Value.Correo.Trim(), tecnico.Value.Telefono.Trim()));
+            : Ok(new PrivacidadDto(publicado.Version, publicado.PublicadoEn, PublicadorAvisos.ParaMostrar(publicado.Aviso, tecnico.Value),
+                PublicadorAvisos.ParaMostrar(publicado.Politica, tecnico.Value), tecnico.Value.NombreComercial.Trim(), tecnico.Value.Correo.Trim(),
+                tecnico.Value.MostrarTelefono ? tecnico.Value.Telefono.Trim() : null));
     }
 
     /// <summary>Autoriza el tratamiento de los datos personales de quien inició sesión. Solo clientes.</summary>

@@ -35,7 +35,11 @@ services:
       App__Tecnico__Telefono: ${App__Tecnico__Telefono:-300 000 0000}
       App__Tecnico__Correo: ${App__Tecnico__Correo:-contacto@vitaetech.test}
       App__Tecnico__Nit: ${App__Tecnico__Nit:-900000000-0}
-      # Solo salen en la política de privacidad. Vacíos, la política dice que están pendientes.
+      # Qué datos del técnico muestra la política de privacidad, que es pública, además del nombre comercial y el correo.
+      App__Tecnico__MostrarNit: ${App__Tecnico__MostrarNit:-false}
+      App__Tecnico__MostrarTelefono: ${App__Tecnico__MostrarTelefono:-false}
+      App__Tecnico__MostrarDomicilio: ${App__Tecnico__MostrarDomicilio:-false}
+      App__Tecnico__MostrarDireccion: ${App__Tecnico__MostrarDireccion:-false}
       App__Tecnico__Domicilio: ${App__Tecnico__Domicilio:-}
       App__Tecnico__Direccion: ${App__Tecnico__Direccion:-}
       # Equipos que un cliente puede registrar por hora. El técnico no tiene límite.

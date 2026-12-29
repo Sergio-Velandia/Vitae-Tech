@@ -23,6 +23,8 @@ public static class EdicionesPrivacidad
     public static readonly IReadOnlyList<Edicion> Todas =
     [
         new(1, PideAceptar: true, "f96369c1e09f80948c0c2ef158e4d04d1eb96a6cb54c0b9f9d816d4cb6aa13e2"),
+        // Los mismos datos, para lo mismo y vistos por los mismos: más corto, en filas, y dice bien cómo se guarda la contraseña.
+        new(2, PideAceptar: false, "0e25fcd1fdfb8ed6d993639882363e49ee751c46b08d46093c8e00b2981af4a5"),
     ];
 
     public static Edicion Vigente => Todas[^1];

@@ -283,8 +283,7 @@ public sealed partial class PrivacidadTests(ApiFixture api)
         var anonimo = api.ClienteAnonimo();
         var primera = await (await anonimo.GetAsync("/api/privacidad?version=1")).LeerAsync<PrivacidadDto>();
 
-        Assert.Equal((ApiFixture.Tecnico.NombreComercial, ApiFixture.Tecnico.Correo, ApiFixture.Tecnico.Telefono),
-            (primera.Responsable, primera.Correo, primera.Telefono));
+        Assert.Equal((ApiFixture.Tecnico.NombreComercial, ApiFixture.Tecnico.Correo), (primera.Responsable, primera.Correo));
         foreach (var texto in new[] { primera.Aviso, primera.Politica })
         {
             Assert.StartsWith("> Borrador, pendiente de revisión por una persona calificada.", texto);
@@ -294,14 +293,87 @@ public sealed partial class PrivacidadTests(ApiFixture api)
 
         foreach (var parte in new[]
         {
-            ApiFixture.Tecnico.Domicilio!, ApiFixture.Tecnico.Direccion!, ApiFixture.Tecnico.Nit!, "15 días hábiles", "10 días hábiles",
-            "No necesitas tener cuenta", "Di quién eres, qué pides",
+            "15 días hábiles", "10 días hábiles", "No necesitas tener cuenta", "Di quién eres, qué pides", "nadie puede leerla ni recuperarla",
         })
         {
             Assert.Contains(parte, primera.Politica);
         }
 
         Assert.Equal(HttpStatusCode.NotFound, (await anonimo.GetAsync("/api/privacidad?version=9999")).StatusCode);
+    }
+
+    private static readonly string[] _reservados =
+        [ApiFixture.Tecnico.Nit!, ApiFixture.Tecnico.Telefono, ApiFixture.Tecnico.Domicilio!, ApiFixture.Tecnico.Direccion!];
+
+    /// <summary>La lee cualquiera: sin activarlos, el NIT, el teléfono, la ciudad y la dirección no salen, tampoco en una versión anterior.</summary>
+    [Fact]
+    public async Task La_politica_publica_no_dice_los_datos_del_tecnico_que_no_se_activaron()
+    {
+        var t = ApiFixture.Tecnico;
+        // Como se publicó la primera edición, con todo.
+        var antigua = $"""
+            > Borrador, pendiente de revisión por una persona calificada.
+
+            - Nombre: {t.NombreComercial}, NIT {t.Nit}
+            - Domicilio: {t.Domicilio}
+            - Dirección: {t.Direccion}
+            - Correo: {t.Correo}
+            - Teléfono: {t.Telefono}
+
+            Escribe a {t.Correo} o llama al {t.Telefono}. No necesitas tener cuenta.
+            """.ReplaceLineEndings("\n");
+        var version = await PublicarAsync(pideAceptar: false, antigua);
+
+        foreach (var ruta in new[] { "/api/privacidad", "/api/privacidad?version=1", $"/api/privacidad?version={version}" })
+        {
+            var publico = await (await api.ClienteAnonimo().GetAsync(ruta)).LeerAsync<PrivacidadDto>();
+            Assert.Null(publico.Telefono);
+            Assert.All(_reservados, dato => Assert.DoesNotContain(dato, publico.Aviso + publico.Politica, StringComparison.Ordinal));
+        }
+
+        var recortada = (await (await api.ClienteAnonimo().GetAsync($"/api/privacidad?version={version}")).LeerAsync<PrivacidadDto>()).Politica;
+        Assert.StartsWith("> De esta versión no se muestran algunos datos", recortada);
+        Assert.Contains($"- Nombre: {t.NombreComercial}\n- Correo: {t.Correo}\n\nEscribe a {t.Correo}. No necesitas", recortada);
+        // Lo guardado no cambia: es la prueba de lo que se publicó.
+        await using var db = api.Datos.NuevoContexto();
+        Assert.Equal(antigua, (await db.AvisosPublicados.AsNoTracking().SingleAsync(a => a.Version == version)).Politica);
+    }
+
+    [Fact]
+    public void Cada_dato_del_tecnico_se_activa_por_separado_y_no_obliga_a_autorizar_de_nuevo()
+    {
+        OpcionesTecnico Con(Action<OpcionesTecnico> activar)
+        {
+            var t = ApiFixture.Tecnico;
+            var copia = new OpcionesTecnico
+            {
+                NombreComercial = t.NombreComercial, Telefono = t.Telefono, Correo = t.Correo, Nit = t.Nit, Domicilio = t.Domicilio, Direccion = t.Direccion,
+            };
+            activar(copia);
+            return copia;
+        }
+
+        AvisoPublicado? Publicar(AvisoPublicado? anterior, OpcionesTecnico tecnico) => PublicadorAvisos.Siguiente(anterior, EdicionesPrivacidad.Todas,
+            EdicionesPrivacidad.Aviso, EdicionesPrivacidad.Politica, tecnico, DateTimeOffset.UtcNow);
+
+        var sinActivar = Publicar(null, Con(_ => { }))!;
+        Assert.All(_reservados, dato => Assert.DoesNotContain(dato, sinActivar.Aviso + sinActivar.Politica, StringComparison.Ordinal));
+        foreach (var (activar, dato) in new (Action<OpcionesTecnico>, string)[]
+        {
+            (t => t.MostrarNit = true, ApiFixture.Tecnico.Nit!),
+            (t => t.MostrarTelefono = true, ApiFixture.Tecnico.Telefono),
+            (t => t.MostrarDomicilio = true, ApiFixture.Tecnico.Domicilio!),
+            (t => t.MostrarDireccion = true, ApiFixture.Tecnico.Direccion!),
+        })
+        {
+            var tecnico = Con(activar);
+            var activado = Publicar(sinActivar, tecnico)!;
+            Assert.Equal([dato], _reservados.Where(d => activado.Politica.Contains(d, StringComparison.Ordinal)));
+            Assert.False(activado.PideAceptar);
+            // Lo activado se entrega tal cual, y al desactivarlo se deja de entregar.
+            Assert.Equal(activado.Politica, PublicadorAvisos.ParaMostrar(activado.Politica, tecnico));
+            Assert.DoesNotContain(dato, PublicadorAvisos.ParaMostrar(activado.Politica, ApiFixture.Tecnico), StringComparison.Ordinal);
+        }
     }
 
     // Lo que decide qué se publica, sin base de datos.
@@ -313,7 +385,7 @@ public sealed partial class PrivacidadTests(ApiFixture api)
         PublicadorAvisos.Siguiente(anterior, ediciones, aviso, "Política. {responsable} {telefono}", tecnico, DateTimeOffset.UtcNow);
 
     private static OpcionesTecnico Tecnico(string nombre = "Taller Uno", string telefono = "601 555 0100") =>
-        new() { NombreComercial = nombre, Telefono = telefono, Correo = "uno@pruebas.test" };
+        new() { NombreComercial = nombre, Telefono = telefono, Correo = "uno@pruebas.test", MostrarTelefono = true };
 
     [Fact]
     public void Los_textos_del_codigo_son_los_de_su_edicion()
@@ -337,7 +409,7 @@ public sealed partial class PrivacidadTests(ApiFixture api)
     {
         var primera = Siguiente(null, _unaEdicion, Tecnico())!;
         Assert.Equal((1, 1, true), (primera.Version, primera.Edicion, primera.PideAceptar));
-        Assert.Contains("- Domicilio: pendiente de completar", primera.Politica);
+        Assert.Equal("Política. | Nombre | Taller Uno |\n| Correo | uno@pruebas.test |\n| Teléfono | 601 555 0100 | 601 555 0100", primera.Politica);
         Assert.Null(Siguiente(primera, _unaEdicion, Tecnico()));
 
         // Otro teléfono se publica, pero no obliga a nadie. Otro responsable sí: se había autorizado al anterior.
@@ -358,7 +430,7 @@ public sealed partial class PrivacidadTests(ApiFixture api)
     }
 
     /// <summary>Publica en la base una versión más, como si hubiera salido una edición nueva.</summary>
-    private async Task<int> PublicarAsync(bool pideAceptar)
+    private async Task<int> PublicarAsync(bool pideAceptar, string? politica = null)
     {
         await using var db = api.Datos.NuevoContexto();
         var ultima = await db.AvisosPublicados.AsNoTracking().OrderByDescending(a => a.Version).FirstAsync();
@@ -368,9 +440,9 @@ public sealed partial class PrivacidadTests(ApiFixture api)
             Version = ultima.Version + 1,
             Edicion = ultima.Edicion,
             Aviso = aviso,
-            Politica = ultima.Politica,
+            Politica = politica ?? ultima.Politica,
             Responsable = ultima.Responsable,
-            Huella = EdicionesPrivacidad.HuellaDe(aviso, ultima.Politica),
+            Huella = EdicionesPrivacidad.HuellaDe(aviso, politica ?? ultima.Politica),
             PublicadoEn = DateTimeOffset.UtcNow,
             PideAceptar = pideAceptar,
         });
