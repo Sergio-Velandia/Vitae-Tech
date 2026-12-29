@@ -19,7 +19,7 @@ export function BuscadorEquipos({ inicial = '', alBuscar }: { inicial?: string; 
 
   return (
     <search className="mt-6 block max-w-xl">
-      <form onSubmit={buscar} className="flex items-end gap-2 sm:gap-3">
+      <form onSubmit={buscar} className="flex items-start gap-2 sm:gap-3">
         <div className="min-w-0 flex-1">
           <Campo
             id="buscar"
@@ -39,8 +39,9 @@ export function BuscadorEquipos({ inicial = '', alBuscar }: { inicial?: string; 
             placeholder={esAdmin ? undefined : 'VT-EJEMPLO1'}
           />
         </div>
-        {/* En el celular queda solo la lupa; el texto sigue siendo su nombre para los lectores de pantalla. */}
-        <Boton type="submit" variante="secundario" className="shrink-0 max-sm:w-12 max-sm:px-0">
+        {/* A la altura de la caja: la baja lo que mide la etiqueta, 1,5 rem y su margen. En el celular queda solo la lupa; el texto
+            sigue siendo su nombre para los lectores de pantalla. */}
+        <Boton type="submit" variante="secundario" className="mt-7.5 shrink-0 max-sm:w-12 max-sm:px-0">
           <Search aria-hidden className="size-5 shrink-0" />
           <span className="max-sm:sr-only">Buscar</span>
         </Boton>
