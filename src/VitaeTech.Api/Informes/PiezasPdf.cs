@@ -3,9 +3,31 @@ using SkiaSharp;
 
 namespace VitaeTech.Api.Informes;
 
-/// <summary>Las piezas que comparten los documentos: los datos del técnico, el QR y el texto con diferencias marcadas.</summary>
+/// <summary>Las piezas que comparten los documentos: la marca, los datos del técnico, el QR y el texto con diferencias marcadas.</summary>
 internal static class PiezasPdf
 {
+    public const float AltoMarca = 20;
+
+    /// <summary>La marca como en el encabezado de la app: la placa plateada con "VT" y el nombre, aquí en azul sobre el papel.</summary>
+    public static void DibujarMarca(SKCanvas lienzo, float x, float y)
+    {
+        var placa = SKRect.Create(x, y, 36, AltoMarca);
+        using (var pintura = new SKPaint { Color = PapelPdf.Plata, IsAntialias = true })
+        {
+            lienzo.DrawRoundRect(placa, 1.5f, 1.5f, pintura);
+            pintura.Color = PapelPdf.PlataTexto;
+            lienzo.DrawCircle(placa.Left + 5, placa.MidY, 1.1f, pintura);
+            lienzo.DrawCircle(placa.Right - 5, placa.MidY, 1.1f, pintura);
+            pintura.Color = PapelPdf.PlataBorde;
+            pintura.IsStroke = true;
+            pintura.StrokeWidth = 0.75f;
+            lienzo.DrawRoundRect(placa, 1.5f, 1.5f, pintura);
+        }
+
+        Estilos.PlacaMarca.Dibujar(lienzo, "VT", placa.MidX, y + ((AltoMarca - Estilos.PlacaMarca.AltoLinea) / 2), SKTextAlign.Center);
+        Estilos.NombreMarca.Dibujar(lienzo, "Vitae Tech", placa.Right + 8, y + ((AltoMarca - Estilos.NombreMarca.AltoLinea) / 2));
+    }
+
     /// <summary>
     /// Quién presta el servicio: nombre comercial, teléfono, correo y NIT/RUT si lo hay, en líneas que no pasan de
     /// <paramref name="ancho"/>. Teléfono y correo van juntos y se parten solo si no caben.

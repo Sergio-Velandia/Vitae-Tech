@@ -17,6 +17,8 @@ internal static class TextosPdf
 
     public const string NotaHora = "Fechas y horas en hora de Colombia.";
 
+    public const string EtapaCorregida = "Se corrigió después: la corrección, con su motivo, está en la línea de vida.";
+
     private static readonly string[] Meses =
     [
         "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",

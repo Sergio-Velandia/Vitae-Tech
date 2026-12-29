@@ -66,15 +66,15 @@ public class InformesTests(ApiFixture api)
         foreach (var esperado in new[]
         {
             "Historial del equipo", e.Equipo.CodigoQr, e.Empresa.Nombre, "Marca de prueba", e.Equipo.Serial!, "Ficha técnica",
-            "Procesador de prueba", "8 GB", "256 GB, SSD", "Línea de vida", "Alta", $"Servicio N.º {numero}", "ENTREGADO",
-            "Lo que buscaba el cliente", "Lo que busca el cliente (prueba)", "Etapa: Ingreso", "Etapa: Diagnóstico (corregida)",
-            "Después", "Solución de prueba", "Etapa: Tratamiento", "Lo que se hizo (prueba)", "Etapa: Entrega", "Cambio de hardware",
-            "Memoria RAM", "16 GB", "Corrección", "Motivo de prueba", $"Corrige el servicio N.º {numero}, etapa Diagnóstico",
+            "Procesador de prueba", "8 GB", "256 GB SSD", "Datos del equipo", "Línea de vida", "Alta", $"Servicio N.º {numero}", "ENTREGADO",
+            "Lo que busca el cliente Lo que busca el cliente (prueba)", "Ingreso", "Se corrigió después: la corrección, con su motivo",
+            "Después", "Solución de prueba", "Tratamiento", "Lo que se hizo (prueba)", "Entrega", "Cambio de componente",
+            $"Memoria RAM (hardware), en el servicio N.º {numero}.", "16 GB", "Corrección", "Motivo de prueba", $"Qué corrige Diagnóstico del servicio N.º {numero}",
             "Evidencia de prueba", $"/equipos/{e.Equipo.CodigoQr}", "Página 1 de", "Generado con Vitae Tech el",
             // Quién atiende el equipo, con los mismos datos que la orden.
             ApiFixture.Tecnico.NombreComercial, $"Teléfono: {ApiFixture.Tecnico.Telefono}. Correo: {ApiFixture.Tecnico.Correo}",
             $"NIT/RUT: {ApiFixture.Tecnico.Nit}",
-            "Resumen Servicios realizados 1 Último servicio entregado",
+            $"Resumen Servicios realizados 1 Último servicio N.º {numero}, entregado el",
         })
         {
             Assert.Contains(esperado, texto, StringComparison.Ordinal);
@@ -89,7 +89,7 @@ public class InformesTests(ApiFixture api)
         Assert.Contains(url, string.Concat(primera.Where(p => p.Caja.Top < caja.Bottom && p.Caja.Right > caja.Left && p.Caja.Top > caja.Bottom - 45).Select(p => p.Texto)),
             StringComparison.Ordinal);
         // Del más antiguo al más reciente.
-        var orden = new[] { "Etapa: Ingreso", "Cambio de hardware", "Corrige el servicio" }.Select(t => texto.IndexOf(t, StringComparison.Ordinal)).ToList();
+        var orden = new[] { "Lo que busca el cliente", "Cambio de componente", "Qué corrige" }.Select(t => texto.IndexOf(t, StringComparison.Ordinal)).ToList();
         Assert.Equal(orden.Order(), orden);
 
         Assert.Empty(Fugas(texto));
@@ -141,14 +141,14 @@ public class InformesTests(ApiFixture api)
         var http = await api.ClienteComoAsync(api.Datos.Admin);
         async Task<string> TextoAsync() => Pdf.Texto(await (await http.GetAsync($"/api/equipos/{equipo.Id}/historial.pdf")).Content.ReadAsByteArrayAsync());
 
-        Assert.Contains("Servicios realizados 0 Último servicio entregado Ninguno todavía Identificación", await TextoAsync(), StringComparison.Ordinal);
+        Assert.Contains("Servicios realizados 0 Último servicio Sin servicios todavía Datos del equipo", await TextoAsync(), StringComparison.Ordinal);
 
         await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega, _hora.AddDays(-30));
         var ultimo = await api.Datos.CrearServicioAsync(equipo, Etapa.Entrega, _hora);
         var enCurso = await api.Datos.CrearServicioAsync(equipo, Etapa.Diagnostico, _hora.AddDays(10));
 
-        Assert.Contains($"Servicios realizados 2 Último servicio entregado N.º {await NumeroOrdenAsync(ultimo.Id)}, el 14 de marzo de 2026 "
-            + $"Servicio en curso N.º {await NumeroOrdenAsync(enCurso.Id)}, en la etapa Diagnóstico Identificación", await TextoAsync(), StringComparison.Ordinal);
+        Assert.Contains($"Servicios realizados 2 Último servicio N.º {await NumeroOrdenAsync(ultimo.Id)}, entregado el 14 de marzo de 2026 "
+            + $"Servicio en curso N.º {await NumeroOrdenAsync(enCurso.Id)}, desde el 24 de marzo de 2026, en Diagnóstico Datos del equipo", await TextoAsync(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -170,6 +170,29 @@ public class InformesTests(ApiFixture api)
         // La zona silenciosa: cuatro módulos en blanco. Un QR de este tamaño tiene 33 módulos o más.
         var margen = caja.Width / 33 * 4;
         Assert.Empty(Pdf.PalabrasDeLaPrimera(pdf).Where(p => p.Caja.Right > caja.Left - margen && p.Caja.Top > caja.Bottom - margen).Select(p => p.Texto));
+    }
+
+    [Fact]
+    public void El_historial_empieza_con_la_marca_y_pone_los_datos_cortos_en_dos_columnas()
+    {
+        var largo = string.Concat(Enumerable.Repeat("Programa ", 30));
+        var ficha = new FichaTecnicaDto("CPU", 8, TipoAlmacenamiento.Ssd, 512, "SO", "11", "Oficina", "Área de pruebas", null, null, null,
+            null, null, null, null, null, largo, "Antivirus", null, "Recepción", null);
+        var palabras = Pdf.PalabrasDeLaPrimera(PdfHistorial.Generar(EquipoDePrueba() with { Ficha = ficha }, [], "https://app.vitae.test/equipos/VT-CONTROL1",
+            ApiFixture.Tecnico, _hora)).ToList();
+        UglyToad.PdfPig.Core.PdfRectangle Caja(string texto) => palabras.First(p => p.Texto == texto).Caja;
+
+        // Lo primero que se lee, arriba a la izquierda.
+        Assert.Equal(["VT", "Vitae", "Tech"], palabras.OrderByDescending(p => Math.Round(p.Caja.Centroid.Y / 6)).ThenBy(p => p.Caja.Left).Take(3).Select(p => p.Texto));
+        // Dos datos en cada renglón, y la segunda columna empieza siempre en el mismo sitio.
+        foreach (var (izquierda, derecha) in new[] { ("Código", "Estado"), ("Procesador", "RAM"), ("Almacenamiento", "Sistema") })
+        {
+            Assert.InRange(Math.Abs(Caja(izquierda).Bottom - Caja(derecha).Bottom), 0, 3);
+            Assert.InRange(Caja(derecha).Left, 315, 317);
+        }
+
+        // Un texto largo toma el ancho completo: no queda apretado en media hoja.
+        Assert.True(palabras.Where(p => p.Texto == "Programa").Max(p => p.Caja.Right) > 500);
     }
 
     private static EventoHistorialDto Correccion(string campo, string antes, string ahora) =>
@@ -280,7 +303,7 @@ public class InformesTests(ApiFixture api)
         var pagina = Assert.Single(paginas);
         foreach (var esperado in new[]
         {
-            "Orden de servicio", $"N.º {numero}", "Copia: cliente", "EN REVISIÓN", "Etapa: Diagnóstico",
+            "Orden de servicio", "N.º", numero, "Copia: cliente", "EN CURSO", "Etapa: Diagnóstico",
             "Ingresó el 14 de marzo de 2026, 10:30", "Cliente y equipo", empresa.Nombre, equipo.CodigoQr, "Lo que busca el cliente (prueba)",
             "Diagnóstico de prueba", "Solución de prueba", "Etapas pendientes: Tratamiento y Entrega", "Firma y nombre del cliente",
             "Firma y nombre del técnico", "Página 1 de 1",
@@ -321,10 +344,10 @@ public class InformesTests(ApiFixture api)
         {
             Assert.Contains($"Copia: {copia}", pagina, StringComparison.Ordinal);
             Assert.Contains("ENTREGADO", pagina, StringComparison.Ordinal);
-            Assert.DoesNotContain("EN REVISIÓN", pagina, StringComparison.Ordinal);
+            Assert.DoesNotContain("EN CURSO", pagina, StringComparison.Ordinal);
             // La orden lleva los cambios dentro del Tratamiento y la versión vigente de la etapa corregida.
             Assert.Contains("Memoria RAM (hardware)", pagina, StringComparison.Ordinal);
-            Assert.Contains("Diagnóstico (corregida)", pagina, StringComparison.Ordinal);
+            Assert.Contains("Se corrigió después: la corrección, con su motivo", pagina, StringComparison.Ordinal);
             Assert.Empty(Fugas(pagina));
         }
     }

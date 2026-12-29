@@ -9,7 +9,7 @@ using VitaeTech.Api.Inventario;
 namespace VitaeTech.Api.Informes;
 
 /// <summary>
-/// PDF del historial de un equipo (CU-11): datos del técnico, QR, resumen, identificación, ficha técnica y la línea de vida
+/// PDF del historial de un equipo (CU-11): la marca, datos del técnico, QR, resumen, datos del equipo, ficha técnica y la línea de vida
 /// completa, del evento más antiguo al más reciente (en la app va al revés: un documento se lee desde el principio). Se arma solo con los DTO que ven los dos roles, así que no puede llevar la parte interna
 /// (RNF-02), ni siquiera cuando lo descarga el admin. Tampoco lleva "asignado a" ni nombres de personas: es un
 /// documento que se imprime y circula (Ley 1581).
@@ -45,8 +45,8 @@ internal static class PdfHistorial
 
         Encabezado(maqueta, equipo, hasta is null ? urlFicha : null, tecnico, hasta);
         Resumen(maqueta, eventos);
-        Identificacion(maqueta, equipo, conEstado: hasta is null);
-        Ficha(maqueta, equipo.Ficha);
+        DatosDelEquipo(maqueta, equipo, conEstado: hasta is null);
+        Ficha(maqueta, equipo);
         LineaDeVida(maqueta, equipo.CodigoQr, eventos, enLinea: hasta is null);
 
         var titulo = $"Historial del equipo {equipo.CodigoQr}";
@@ -77,6 +77,7 @@ internal static class PdfHistorial
     /// </summary>
     private static void Encabezado(MaquetaPdf maqueta, EquipoDto equipo, string? urlFicha, OpcionesTecnico tecnico, DateTimeOffset? hasta)
     {
+        const float espacioTrasMarca = 10;
         const float espacioTrasTecnico = 14;
         // 12 puntos: los cuatro módulos en blanco que un lector necesita alrededor del QR.
         const float espacioTrasQr = 12;
@@ -95,11 +96,12 @@ internal static class PdfHistorial
         var enlace = urlFicha is null ? [] : LineasDelEnlace(urlFicha);
         var qr = urlFicha is null ? null : QrCode.EncodeText(urlFicha, QrCode.Ecc.Quartile);
 
-        var altoIzquierda = lineasTecnico.Concat(lineasTitulo).Sum(l => l.Estilo.AltoLinea) + espacioTrasTecnico;
+        var altoIzquierda = lineasTecnico.Concat(lineasTitulo).Sum(l => l.Estilo.AltoLinea) + espacioTrasTecnico + PiezasPdf.AltoMarca + espacioTrasMarca;
         var altoDerecha = qr is null ? 0 : LadoQr + espacioTrasQr + (enlace.Count * Estilos.MonoPequeno.AltoLinea) + Estilos.Secundario.AltoLinea;
         maqueta.Bloque(Math.Max(altoIzquierda, altoDerecha), (lienzo, y) =>
         {
-            var arriba = y;
+            PiezasPdf.DibujarMarca(lienzo, PapelPdf.Margen, y);
+            var arriba = y + PiezasPdf.AltoMarca + espacioTrasMarca;
             foreach (var (texto, estilo) in lineasTecnico)
             {
                 estilo.Dibujar(lienzo, texto, PapelPdf.Margen, arriba);
@@ -132,7 +134,7 @@ internal static class PdfHistorial
             Estilos.Secundario.Dibujar(lienzo, "En línea, con las evidencias", derecha, arriba, SKTextAlign.Right);
         });
 
-        maqueta.Regla(10, 14);
+        maqueta.Regla(10, 14, deMarca: true);
     }
 
     /// <summary>El enlace en una línea si cabe; si no, partido antes de "/equipos/", donde menos estorba para copiarlo.</summary>
@@ -156,12 +158,13 @@ internal static class PdfHistorial
 
         Seccion(maqueta, "Resumen");
         maqueta.Fila("Servicios realizados", servicios.Count(s => s.Entregado).ToString(CultureInfo.InvariantCulture));
-        maqueta.Fila("Último servicio entregado", ultimo is { } u
-            ? $"N.º {TextosPdf.NumeroOrden(u.NumeroOrden)}, el {TextosPdf.Fecha(u.Entrega)}"
-            : "Ninguno todavía");
+        maqueta.Fila("Último servicio", ultimo is { } u
+            ? $"N.º {TextosPdf.NumeroOrden(u.NumeroOrden)}, entregado el {TextosPdf.Fecha(u.Entrega)}"
+            : servicios.Count == 0 ? "Sin servicios todavía" : null);
         if (servicios.FirstOrDefault(s => !s.Entregado) is { } enCurso)
         {
-            maqueta.Fila("Servicio en curso", $"N.º {TextosPdf.NumeroOrden(enCurso.NumeroOrden)}, en la etapa {TextosPdf.Nombre(enCurso.EtapaActual)}");
+            maqueta.Fila("Servicio en curso", $"N.º {TextosPdf.NumeroOrden(enCurso.NumeroOrden)}, desde el "
+                + $"{TextosPdf.Fecha(enCurso.Fecha)}, en {TextosPdf.Nombre(enCurso.EtapaActual)}");
         }
 
         maqueta.Espacio(12);
@@ -175,51 +178,55 @@ internal static class PdfHistorial
         maqueta.Espacio(4);
     }
 
-    private static void Identificacion(MaquetaPdf maqueta, EquipoDto equipo, bool conEstado)
+    private static void DatosDelEquipo(MaquetaPdf maqueta, EquipoDto equipo, bool conEstado)
     {
-        Seccion(maqueta, "Identificación");
-        maqueta.Fila("Empresa", equipo.EmpresaNombre);
-        maqueta.Fila("Código VT", equipo.CodigoQr, Estilos.Mono);
-        maqueta.Fila("Tipo", TextosPdf.Nombre(equipo.Tipo));
-        maqueta.Fila("Marca", equipo.Marca);
-        maqueta.Fila("Modelo", equipo.Modelo);
-        maqueta.Fila("Serial", equipo.Serial, Estilos.Mono);
-        maqueta.Fila("Código interno", equipo.CodigoInterno, Estilos.Mono);
-        maqueta.Fila("Estado", conEstado ? TextosPdf.Nombre(equipo.Estado) : null);
-        // El documento es de una sola empresa: si el equipo le llegó de otra, no dice cuándo se registró, ni siquiera si lo saca el técnico.
-        maqueta.Fila(equipo.EnLaEmpresaDesde == equipo.RegistradoEn ? "Registrado el" : "En esta empresa desde", TextosPdf.Fecha(equipo.EnLaEmpresaDesde));
+        Seccion(maqueta, "Datos del equipo");
+        maqueta.DosColumnas(
+            ("Código VT", equipo.CodigoQr, Estilos.Mono),
+            ("Estado", conEstado ? TextosPdf.Nombre(equipo.Estado) : null, null),
+            ("Tipo", TextosPdf.Nombre(equipo.Tipo), null),
+            ("Marca", equipo.Marca, null),
+            ("Modelo", equipo.Modelo, null),
+            ("Serial", equipo.Serial, Estilos.Mono),
+            ("Código interno", equipo.CodigoInterno, Estilos.Mono),
+            ("Empresa", equipo.EmpresaNombre, null),
+            // El documento es de una sola empresa: si el equipo le llegó de otra, no dice cuándo se registró, ni siquiera si lo saca el técnico.
+            (equipo.EnLaEmpresaDesde == equipo.RegistradoEn ? "Registrado el" : "En esta empresa desde", TextosPdf.Fecha(equipo.EnLaEmpresaDesde), null));
         maqueta.Espacio(12);
     }
 
-    private static void Ficha(MaquetaPdf maqueta, FichaTecnicaDto? ficha)
+    private static void Ficha(MaquetaPdf maqueta, EquipoDto equipo)
     {
         Seccion(maqueta, "Ficha técnica");
-        if (ficha is null)
+        if (equipo.Ficha is not { } ficha)
         {
-            maqueta.Texto("Este equipo no tiene ficha técnica: se registró antes de que existiera.", Estilos.Secundario);
+            maqueta.Texto(equipo.Estado == EstadoEquipo.Activo
+                ? "Este equipo se registró antes de la ficha técnica y todavía no la tiene."
+                : "Este equipo no llegó a tener ficha técnica.", Estilos.Secundario);
             maqueta.Espacio(12);
             return;
         }
 
         // "Asignado a" no va: puede nombrar a una persona y el documento circula. Se consulta en la app.
-        maqueta.Fila("Procesador", ficha.Procesador);
-        maqueta.Fila("RAM", $"{ficha.RamGb} GB");
-        maqueta.Fila("Almacenamiento", $"{ficha.AlmacenamientoGb} GB, {TextosPdf.Nombre(ficha.AlmacenamientoTipo)}");
-        maqueta.Fila("Sistema operativo", $"{ficha.SistemaOperativo} {ficha.VersionSo}");
-        maqueta.Fila("Uso principal", ficha.UsoPrincipal);
-        maqueta.Fila("Placa base", ficha.PlacaBase);
-        maqueta.Fila("Gráfica", ficha.Grafica);
-        maqueta.Fila("Fuente de poder", ficha.Fuente);
-        maqueta.Fila("Red", ficha.Red);
-        maqueta.Fila("Periféricos", ficha.Perifericos);
-        maqueta.Fila("Software principal", ficha.SoftwarePrincipal);
-        maqueta.Fila("Antivirus", ficha.Antivirus);
-        maqueta.Fila("Licencias al día", ficha.LicenciasAlDia is { } licencias ? TextosPdf.SiNo(licencias) : null);
-        maqueta.Fila("Estado físico", ficha.EstadoFisico is { } estado ? TextosPdf.Nombre(estado) : null);
-        maqueta.Fila("Ubicación", ficha.Ubicacion);
-        maqueta.Fila("Horario de uso", ficha.HorarioUso);
-        maqueta.Fila("Fecha de compra", ficha.FechaCompra is { } compra ? TextosPdf.Fecha(compra) : null);
-        maqueta.Fila("Garantía hasta", ficha.GarantiaHasta is { } garantia ? TextosPdf.Fecha(garantia) : null);
+        maqueta.DosColumnas(
+            ("Procesador", ficha.Procesador, null),
+            ("RAM", $"{ficha.RamGb} GB", null),
+            ("Almacenamiento", $"{ficha.AlmacenamientoGb} GB {TextosPdf.Nombre(ficha.AlmacenamientoTipo)}", null),
+            ("Sistema operativo", $"{ficha.SistemaOperativo} {ficha.VersionSo}", null),
+            ("Uso principal", ficha.UsoPrincipal, null),
+            ("Ubicación", ficha.Ubicacion, null),
+            ("Horario de uso", ficha.HorarioUso, null),
+            ("Placa base", ficha.PlacaBase, null),
+            ("Gráfica", ficha.Grafica, null),
+            ("Fuente de poder", ficha.Fuente, null),
+            ("Red", ficha.Red, null),
+            ("Periféricos", ficha.Perifericos, null),
+            ("Software principal", ficha.SoftwarePrincipal, null),
+            ("Antivirus", ficha.Antivirus, null),
+            ("Licencias al día", ficha.LicenciasAlDia is { } licencias ? TextosPdf.SiNo(licencias) : null, null),
+            ("Estado físico", ficha.EstadoFisico is { } estado ? TextosPdf.Nombre(estado) : null, null),
+            ("Fecha de compra", ficha.FechaCompra is { } compra ? TextosPdf.Fecha(compra) : null, null),
+            ("Garantía hasta", ficha.GarantiaHasta is { } garantia ? TextosPdf.Fecha(garantia) : null, null));
         maqueta.Espacio(12);
     }
 
@@ -367,16 +374,20 @@ internal static class PdfHistorial
     {
         var cambios = servicio.Cambios.Count;
         const float sangria = 12;
-        var nombre = TextosPdf.Nombre(etapa.Etapa) + (etapa.Corregida ? " (corregida)" : string.Empty);
         maqueta.Asegurar(Estilos.Subseccion.AltoLinea + Estilos.Etiqueta.AltoLinea + (2 * Estilos.Cuerpo.AltoLinea));
         maqueta.Bloque(Estilos.Subseccion.AltoLinea, (lienzo, y) =>
         {
-            Estilos.Subseccion.Dibujar(lienzo, $"Etapa: {nombre}", PapelPdf.Margen + sangria, y);
+            Estilos.Subseccion.Dibujar(lienzo, TextosPdf.Nombre(etapa.Etapa), PapelPdf.Margen + sangria, y);
             Estilos.Secundario.Dibujar(lienzo, TextosPdf.FechaHora(etapa.Fecha), PapelPdf.Margen + PapelPdf.AnchoUtil, y + 1, SKTextAlign.Right);
         });
+        if (etapa.Corregida)
+        {
+            maqueta.Texto(TextosPdf.EtapaCorregida, Estilos.Secundario, sangria);
+        }
+
         if (etapa.Etapa == Dominio.Etapa.Ingreso)
         {
-            maqueta.Campo("Lo que buscaba el cliente", servicio.LoQueBuscaCliente, sangria);
+            maqueta.Campo("Lo que busca el cliente", servicio.LoQueBuscaCliente, sangria);
         }
 
         maqueta.Campo("Diagnóstico", etapa.Diagnostico, sangria);
@@ -415,15 +426,12 @@ internal static class PdfHistorial
     private static void Cambio(MaquetaPdf maqueta, EventoHistorialDto evento, CambioDto cambio)
     {
         var clase = cambio.Clase == ClaseCambio.Hardware ? "hardware" : "software";
-        TituloEvento(maqueta, evento, $"Cambio de {clase}{(cambio.Corregido ? " (corregido)" : string.Empty)}");
-        if (cambio.NumeroOrden is { } numero)
-        {
-            maqueta.Texto($"En el servicio N.º {TextosPdf.NumeroOrden(numero)}.", Estilos.Secundario);
-        }
-
-        maqueta.Fila("Componente", cambio.Componente);
-        maqueta.Fila("Antes", cambio.Antes ?? "(nada: se instaló)");
-        maqueta.Fila("Después", cambio.Despues ?? "(nada: se retiró)");
+        TituloEvento(maqueta, evento, "Cambio de componente");
+        var servicio = cambio.NumeroOrden is { } numero ? $", en el servicio N.º {TextosPdf.NumeroOrden(numero)}" : string.Empty;
+        var corregido = cambio.Corregido ? " Se corrigió después: la corrección está en la línea de vida." : string.Empty;
+        maqueta.Texto($"{cambio.Componente} ({clase}){servicio}.{corregido}", Estilos.Cuerpo);
+        maqueta.Fila("Antes", cambio.Antes);
+        maqueta.Fila("Después", cambio.Despues);
         maqueta.Fila("Ficha actualizada", cambio.CampoFicha is { } campo ? TextosPdf.Nombre(campo) : null);
         maqueta.Fila("La pieza salió de", cambio.EquipoOrigenCodigo, Estilos.Mono);
         maqueta.Fila("La pieza fue a", cambio.EquipoDestinoCodigo, Estilos.Mono);
@@ -435,12 +443,11 @@ internal static class PdfHistorial
     {
         TituloEvento(maqueta, evento, salio ? "Pieza que salió de este equipo" : "Pieza que llegó de otro equipo");
         // El otro equipo puede ser hoy de otra empresa: entonces ni su código ni su servicio llegan hasta aquí.
-        maqueta.Texto(cambio.NumeroOrden is { } numero
-            ? $"En el servicio N.º {TextosPdf.NumeroOrden(numero)}, hecho en el otro equipo."
-            : "En un servicio hecho en el otro equipo.", Estilos.Secundario);
-        maqueta.Fila("Componente", cambio.Componente);
+        var donde = cambio is { EquipoCodigo: { } codigo, NumeroOrden: { } numero }
+            ? $"{codigo} en el servicio N.º {TextosPdf.NumeroOrden(numero)} de ese equipo."
+            : "otro equipo, en un servicio de ese equipo.";
+        maqueta.Texto($"{cambio.Componente}. {(salio ? "Pasó a" : "Vino de")} {donde}", Estilos.Cuerpo);
         maqueta.Fila("Pieza", salio ? cambio.Despues : cambio.Antes);
-        maqueta.Fila(salio ? "Pasó a" : "Vino de", cambio.EquipoCodigo, Estilos.Mono);
         maqueta.Espacio(6);
     }
 
@@ -459,7 +466,7 @@ internal static class PdfHistorial
         }
 
         TituloEvento(maqueta, evento, "Corrección");
-        maqueta.Texto(QueCorrige(correccion, porId), Estilos.Secundario);
+        maqueta.Campo("Qué corrige", QueCorrige(correccion, porId));
         maqueta.Campo("Motivo", correccion.Motivo);
 
         // Lo registrado no se edita: la corrección guarda cómo estaba y cómo quedó cada campo.
@@ -490,7 +497,7 @@ internal static class PdfHistorial
     {
         if (correccion.Objetivo == ObjetivoCorreccion.Equipo)
         {
-            return "Corrige los datos del equipo.";
+            return "Datos del equipo";
         }
 
         var etapa = correccion.VersionNueva.TryGetProperty(VersionVigente.ClaveEtapa, out var valor) && valor.GetString() is { } texto
@@ -499,11 +506,11 @@ internal static class PdfHistorial
         return correccion.EventoCorregidoId is { } id && porId.TryGetValue(id, out var corregido)
             ? corregido switch
             {
-                { Servicio: { } s } => $"Corrige el servicio N.º {TextosPdf.NumeroOrden(s.NumeroOrden)}{(etapa is null ? string.Empty : $", etapa {etapa}")}.",
-                { Cambio: { NumeroOrden: { } numero } c } => $"Corrige el cambio de {c.Componente} del servicio N.º {TextosPdf.NumeroOrden(numero)}.",
-                _ => "Corrige un evento anterior.",
+                { Servicio: { } s } => $"{etapa ?? "Datos"} del servicio N.º {TextosPdf.NumeroOrden(s.NumeroOrden)}",
+                { Cambio: { } c } => $"Cambio de {c.Componente}{(c.NumeroOrden is { } numero ? $" del servicio N.º {TextosPdf.NumeroOrden(numero)}" : string.Empty)}",
+                _ => "Un evento anterior",
             }
-            : "Corrige un evento anterior.";
+            : "Un evento anterior";
     }
 
     /// <summary>

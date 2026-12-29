@@ -270,6 +270,65 @@ internal sealed class MaquetaPdf
     }
 
     /// <summary>
+    /// Datos cortos en dos columnas, de izquierda a derecha, como en la ficha de la app. Los vacíos no se dibujan, y uno largo toma el
+    /// ancho completo para no estirar la columna.
+    /// </summary>
+    public void DosColumnas(params (string Etiqueta, string? Valor, Estilo? Estilo)[] datos)
+    {
+        const float separacion = 20, anchoEtiqueta = 104, columna = (PapelPdf.AnchoUtil - separacion) / 2;
+        const int maximoLineas = 3;
+        var fila = new List<(List<string> Etiqueta, List<string> Valor, Estilo Estilo)>();
+        void Dibujar()
+        {
+            if (fila.Count == 0)
+            {
+                return;
+            }
+
+            var celdas = fila.ToList();
+            fila.Clear();
+            var alto = celdas.Max(c => Math.Max(c.Etiqueta.Count * Estilos.Etiqueta.AltoLinea, c.Valor.Count * c.Estilo.AltoLinea));
+            Bloque(alto + 3, (lienzo, y) =>
+            {
+                for (var i = 0; i < celdas.Count; i++)
+                {
+                    var (etiqueta, valor, estilo) = celdas[i];
+                    var x = PapelPdf.Margen + (i * (columna + separacion));
+                    for (var n = 0; n < etiqueta.Count; n++)
+                    {
+                        Estilos.Etiqueta.Dibujar(lienzo, etiqueta[n], x, y + ((estilo.AltoLinea - Estilos.Etiqueta.AltoLinea) / 2) + (n * Estilos.Etiqueta.AltoLinea));
+                    }
+
+                    for (var n = 0; n < valor.Count; n++)
+                    {
+                        estilo.Dibujar(lienzo, valor[n], x + anchoEtiqueta, y + (n * estilo.AltoLinea));
+                    }
+                }
+            });
+        }
+
+        foreach (var (etiqueta, valor, otroEstilo) in datos.Where(d => !string.IsNullOrWhiteSpace(d.Valor)))
+        {
+            var estilo = otroEstilo ?? Estilos.Cuerpo;
+            var lineas = estilo.Envolver(valor!.Trim(), columna - anchoEtiqueta);
+            if (lineas.Count > maximoLineas)
+            {
+                Dibujar();
+                Fila(etiqueta, valor, estilo, anchoEtiqueta);
+                continue;
+            }
+
+            fila.Add((Estilos.Etiqueta.Envolver(etiqueta, anchoEtiqueta - 6), lineas, estilo));
+            if (fila.Count == 2)
+            {
+                Dibujar();
+            }
+        }
+
+        Dibujar();
+    }
+
+    /// <summary>
     /// Un campo corregido: cómo estaba y cómo quedó, con las palabras que cambiaron marcadas. Va línea por línea, no en un
     /// solo bloque como <see cref="Fila"/>, porque dos textos largos no caben en una página.
     /// </summary>
@@ -299,11 +358,12 @@ internal sealed class MaquetaPdf
         Espacio(3);
     }
 
-    /// <summary>Una línea horizontal fina, de margen a margen.</summary>
-    public void Regla(float espacioAntes = 6, float espacioDespues = 8)
+    /// <summary>Una línea horizontal de margen a margen: fina, o la gruesa y azul que cierra el encabezado de un documento.</summary>
+    public void Regla(float espacioAntes = 6, float espacioDespues = 8, bool deMarca = false)
     {
         Espacio(espacioAntes);
-        Bloque(espacioDespues, (lienzo, y) => Lineas.Horizontal(lienzo, y, PapelPdf.Margen, PapelPdf.Margen + PapelPdf.AnchoUtil));
+        Bloque(espacioDespues, (lienzo, y) => Lineas.Horizontal(lienzo, y, PapelPdf.Margen, PapelPdf.Margen + PapelPdf.AnchoUtil,
+            deMarca ? 1.5f : 0.5f, deMarca ? PapelPdf.AzulVitae : null));
     }
 
     /// <summary>Dibuja las páginas en el documento, cada una con su marco.</summary>
@@ -365,13 +425,13 @@ internal static class Lineas
     }
 
     /// <summary>
-    /// Sello en tinta azul: EN REVISIÓN lleva borde simple; ENTREGADO, doble. Va derecho, sin girar: girado, un lector de
+    /// Sello en tinta azul, con el mismo estado que muestra la app: EN CURSO lleva borde simple; ENTREGADO, doble. Va derecho, sin girar: girado, un lector de
     /// pantalla o quien copie el texto lo recibiría letra por letra. <paramref name="derecha"/> y
     /// <paramref name="arriba"/> ubican su esquina superior derecha.
     /// </summary>
     public static void Sello(SKCanvas lienzo, bool entregado, float derecha, float arriba, float tamano)
     {
-        var texto = entregado ? "ENTREGADO" : "EN REVISIÓN";
+        var texto = TextoSello(entregado);
         var estilo = new Estilo(PapelPdf.SansSeminegrita, tamano, PapelPdf.AzulVitae, 1.2f);
         var relleno = tamano * 0.7f;
         var ancho = estilo.Medir(texto) + (2 * relleno);
@@ -389,11 +449,13 @@ internal static class Lineas
         estilo.Dibujar(lienzo, texto, caja.MidX, caja.Top + (relleno / 2), SKTextAlign.Center);
     }
 
+    private static string TextoSello(bool entregado) => entregado ? "ENTREGADO" : "EN CURSO";
+
     /// <summary>Ancho y alto de un sello, para reservarle espacio.</summary>
     public static SKSize MedidaSello(bool entregado, float tamano)
     {
         var estilo = new Estilo(PapelPdf.SansSeminegrita, tamano, PapelPdf.AzulVitae, 1.2f);
         var relleno = tamano * 0.7f;
-        return new SKSize(estilo.Medir(entregado ? "ENTREGADO" : "EN REVISIÓN") + (2 * relleno), estilo.AltoLinea + relleno);
+        return new SKSize(estilo.Medir(TextoSello(entregado)) + (2 * relleno), estilo.AltoLinea + relleno);
     }
 }

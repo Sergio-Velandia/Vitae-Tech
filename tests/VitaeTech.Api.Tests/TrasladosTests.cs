@@ -231,7 +231,7 @@ public sealed class TrasladosTests(ApiFixture api)
         Assert.Equal((e.OtroCodigo, antes.Componente), (despues.EquipoOrigenCodigo, despues.Componente));
         var pdf = Pdf.Texto(await http.GetByteArrayAsync($"/api/equipos/{e.OtroEquipoId}/historial.pdf"));
         Assert.Contains("Pieza que salió de este equipo", pdf);
-        Assert.Contains("En un servicio hecho en el otro equipo.", pdf);
+        Assert.Contains("otro equipo, en un servicio de ese equipo.", pdf);
         Assert.DoesNotContain(e.Codigo, pdf);
         // Quien está en las dos empresas puede ver los dos equipos, pero ese registro es de la anterior y no los relaciona. El PDF que
         // saca el técnico tampoco: es para la empresa.

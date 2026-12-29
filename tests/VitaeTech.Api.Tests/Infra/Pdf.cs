@@ -30,7 +30,9 @@ public static class Pdf
     {
         using var documento = PdfDocument.Open(pdf);
         var pagina = documento.GetPage(1);
-        var cajas = pagina.Paths.Where(p => p.IsFilled).SelectMany(p => p).Select(s => s.GetBoundingRectangle()).OfType<PdfRectangle>().ToList();
+        // El QR está en la mitad derecha; a la izquierda, la placa de la marca también es una forma rellena.
+        var cajas = pagina.Paths.Where(p => p.IsFilled).SelectMany(p => p).Select(s => s.GetBoundingRectangle()).OfType<PdfRectangle>()
+            .Where(c => c.Left > pagina.Width / 2).ToList();
         const int Escala = 4;
         int ancho = (int)pagina.Width * Escala, alto = (int)pagina.Height * Escala;
         var pixeles = Enumerable.Repeat((byte)255, ancho * alto).ToArray();
