@@ -14,7 +14,7 @@ import { TextoLegal } from '../componentes/TextoLegal.tsx'
 import { fecha } from '../utilidades/formato.ts'
 import { useConsulta } from '../utilidades/useConsulta.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
-import { partirPolitica, seccionALaVista, type SeccionPolitica } from './politica.ts'
+import { lineaDeLectura, partirPolitica, seccionALaVista, type SeccionPolitica } from './politica.ts'
 
 /** Pública: la lee también quien no tiene cuenta. Con ?version=, la que autorizó alguien, con el aviso que leyó. */
 export function PaginaPrivacidad() {
@@ -92,24 +92,25 @@ function Resumen() {
   )
 }
 
-/** Hasta dónde sube una sección para contar como la que se lee. Un poco más que el margen con el que llega su título (5 rem): con más,
- *  si es corta, se marcaría la siguiente. */
-const LINEA_DE_LECTURA = 120
-
 /** Cuál sección se está leyendo, para marcarla en el índice. */
 function useSeccionActual(ids: string[]) {
   const [actual, setActual] = useState(ids[0])
-  const elegida = useLocation().hash.slice(1)
+  const ubicacion = useLocation()
   useEffect(() => {
+    // La que se eligió en el índice queda marcada mientras la página siga donde ese enlace la dejó, aunque sea corta y ya se vea la siguiente.
+    const elegida = ids.find((id) => id === ubicacion.hash.slice(1))
+    let alturaElegida: number | null = null
     let cuadro = 0
     function medir() {
       cuadro = 0
+      alturaElegida ??= window.scrollY
+      if (elegida && Math.abs(window.scrollY - alturaElegida) < 4) return setActual(elegida)
       const secciones = ids.flatMap((id) => {
         const titulo = document.getElementById(id)
         return titulo ? [{ id, arriba: titulo.getBoundingClientRect().top }] : []
       })
-      const alFinal = window.scrollY > 0 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-      setActual(seccionALaVista(secciones, LINEA_DE_LECTURA, alFinal, elegida))
+      const restante = window.scrollY > 0 ? document.documentElement.scrollHeight - window.innerHeight - window.scrollY : Infinity
+      setActual(seccionALaVista(secciones, lineaDeLectura(window.innerHeight, restante)))
     }
     const pedir = () => {
       cuadro ||= requestAnimationFrame(medir)
@@ -122,7 +123,7 @@ function useSeccionActual(ids: string[]) {
       window.removeEventListener('scroll', pedir)
       window.removeEventListener('resize', pedir)
     }
-  }, [ids, elegida])
+  }, [ids, ubicacion])
   return actual
 }
 

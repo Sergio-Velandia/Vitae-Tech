@@ -86,8 +86,11 @@ test('la política: el índice marca la sección que se lee y el borrado siempre
   const indice = p.getByRole('navigation', { name: 'En esta página' })
   const marcada = indice.locator('[aria-current=location]')
   await expect(marcada).toHaveText(/^1\. /)
-  await p.getByRole('heading', { level: 2, name: /^5\. / }).evaluate((t) => window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 100))
-  await expect(marcada).toHaveText(/^5\. /)
+  // Cada sección se marca cuando su título llega a la parte alta de la pantalla, no cuando ya está saliendo.
+  for (const numero of [2, 5, 8]) {
+    await p.getByRole('heading', { level: 2, name: new RegExp(`^${numero}\\. `) }).evaluate((t) => window.scrollTo(0, t.getBoundingClientRect().top + window.scrollY - 300))
+    await expect(marcada).toHaveText(new RegExp(`^${numero}\\. `))
+  }
   await seVeEntero(marcada)
   await seVeEntero(p.getByRole('link', { name: 'Cómo pedirlo' }))
   await indice.getByRole('link', { name: /^3\. / }).click()

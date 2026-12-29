@@ -48,6 +48,9 @@ describe('la autorización al entrar', () => {
     expect([politica.getAttribute('href'), politica.target]).toEqual(['/privacidad', '_blank'])
     expect(screen.getByText('Hola, Persona. Un paso antes de entrar')).toBeTruthy()
     expect(screen.getByText('¿Por qué te lo pedimos?')).toBeTruthy()
+    // El porqué va primero: al final lo tapaba la barra de la casilla.
+    const aviso = screen.getByRole('region', { name: 'Aviso de privacidad' }).textContent!
+    expect(aviso.indexOf('¿Por qué te lo pedimos?')).toBe(0)
     // El aviso completo y lo de no autorizar empiezan plegados.
     expect([...document.querySelectorAll('details')].map((d) => d.open)).toEqual([false, false])
     await usuario.click(screen.getByText('Prefiero no autorizar'))

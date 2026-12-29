@@ -8,7 +8,7 @@ import { TextoLegal } from './TextoLegal.tsx'
 
 export const FALTA_CASILLA = 'Marca la casilla para autorizar el uso de tus datos. Sin ella no puedes seguir.'
 
-// El resumen lo escribe la app y el texto completo llega de la API: si cambia el aviso, se revisan las dos cosas (resumen.test.js).
+// El resumen lo escribe la app y el texto completo llega de la API: si cambia el aviso, se revisan las dos cosas (paginas/politica.test.js).
 const RESUMEN = [
   { Icono: User, titulo: 'Qué usamos', texto: 'Tu nombre, tu correo, tu empresa y lo que registras.' },
   { Icono: Wrench, titulo: 'Para qué', texto: 'Mostrarte tus equipos y documentar su servicio.' },
@@ -19,6 +19,12 @@ const RESUMEN = [
 export function ResumenDelAviso({ privacidad }: { privacidad: Privacidad }) {
   return (
     <section aria-label="Aviso de privacidad">
+      <div className="mb-4 rounded-md border border-acento/50 bg-acento/10 p-3.5">
+        <p className="font-semibold">¿Por qué te lo pedimos?</p>
+        <p className="mt-1">
+          Así sabemos quién eres y qué equipos mostrarte. Autorizar es tu decisión, pero sin esos datos no podemos abrirte la cuenta.
+        </p>
+      </div>
       <ul className="divide-y divide-borde/40">
         {RESUMEN.map(({ Icono, titulo, texto }) => (
           <li key={titulo} className="flex gap-3.5 py-3 first:pt-0">
@@ -42,12 +48,6 @@ export function ResumenDelAviso({ privacidad }: { privacidad: Privacidad }) {
             Leer la política completa (se abre en otra pestaña)
           </a>
         </Desplegable>
-      </div>
-      <div className="mt-2 rounded-md border border-acento/50 bg-acento/10 p-3.5">
-        <p className="font-semibold">¿Por qué te lo pedimos?</p>
-        <p className="mt-1">
-          Así sabemos quién eres y qué equipos mostrarte. Autorizar es tu decisión, pero sin esos datos no podemos abrirte la cuenta.
-        </p>
       </div>
     </section>
   )

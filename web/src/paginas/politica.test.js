@@ -1,7 +1,7 @@
 // Lee del disco los textos de la API: el índice y los resúmenes de la app tienen que corresponder a la edición que se publica.
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { partirPolitica, seccionALaVista } from './politica.ts'
+import { lineaDeLectura, partirPolitica, seccionALaVista } from './politica.ts'
 
 const privacidad = '../src/VitaeTech.Api/Privacidad'
 const politica = fs.readFileSync(`${privacidad}/Textos/politica.md`, 'utf8').replaceAll('\r\n', '\n')
@@ -28,13 +28,13 @@ describe('la política', () => {
 describe('la sección que se marca en el índice', () => {
   const secciones = (...arribas) => arribas.map((arriba, i) => ({ id: `s${i + 1}`, arriba }))
   it.each([
-    ['al comienzo, la primera', secciones(500, 900, 1300), false, 's1'],
-    ['la última que pasó la línea', secciones(-400, 100, 700), false, 's2'],
-    ['al final de la página, la última', secciones(-400, 100, 700), true, 's3'],
-    ['al final, la que se eligió, si se ve', secciones(-400, 100, 700), true, 's2', 's2'],
-    ['al final, la última si la elegida ya pasó', secciones(-400, 100, 700), true, 's3', 's1'],
-    ['sin secciones, ninguna', [], false, undefined],
-  ])('%s', (_, lista, alFinal, esperada, elegida) => {
-    expect(seccionALaVista(lista, 120, alFinal, elegida)).toBe(esperada)
+    ['al comienzo, la primera', secciones(500, 900, 1300), Infinity, 's1'],
+    ['la que ya llegó a la parte alta de la pantalla', secciones(-400, 300, 700), 2000, 's2'],
+    ['todavía no, si va por la mitad', secciones(-400, 450, 900), 2000, 's1'],
+    ['en la última pantalla, las que no alcanzan a subir', secciones(-400, 450, 700), 400, 's2'],
+    ['al final, la última', secciones(-400, 100, 780), 0, 's3'],
+    ['sin secciones, ninguna', [], 2000, undefined],
+  ])('%s', (_, lista, restante, esperada) => {
+    expect(seccionALaVista(lista, lineaDeLectura(800, restante))).toBe(esperada)
   })
 })

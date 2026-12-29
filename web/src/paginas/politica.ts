@@ -42,9 +42,16 @@ export function partirPolitica(texto: string): PoliticaPartida {
   }
 }
 
-/** La última sección que ya pasó por la línea de lectura. Al final de la página las últimas no alcanzan a subir hasta ahí: se marca la
- *  que la persona eligió en el índice, si sigue a la vista, o la última. */
-export function seccionALaVista(secciones: { id: string; arriba: number }[], linea: number, alFinal: boolean, elegida?: string): string | undefined {
-  if (alFinal) return (secciones.find((s) => s.id === elegida && s.arriba >= 0) ?? secciones.at(-1))?.id
+/**
+ * A qué altura de la pantalla se cuenta que una sección se está leyendo: a dos quintos de arriba. Las últimas no alcanzan a subir hasta ahí,
+ * así que en la última pantalla la línea baja a su encuentro y llega al borde de abajo cuando ya no hay más que bajar.
+ */
+export function lineaDeLectura(alto: number, restante: number): number {
+  const parte = 0.4
+  return alto * (parte + (1 - parte) * (1 - Math.min(1, restante / alto)))
+}
+
+/** La última sección que ya pasó por la línea de lectura; antes de la primera, la primera. */
+export function seccionALaVista(secciones: { id: string; arriba: number }[], linea: number): string | undefined {
   return (secciones.findLast((s) => s.arriba <= linea) ?? secciones[0])?.id
 }
