@@ -1323,6 +1323,6 @@ La migración `MedioDeLaSolicitud` se aplicó a la base de desarrollo el mismo d
 iguales: solo cambió el motivo de las tres solicitudes. El nombre mal escrito ya no está en ningún texto de la base. Siguen teniéndolo las copias
 de seguridad del 2026-12-29 y, hasta que PostgreSQL lo recicle, el registro de transacciones (WAL).
 
-Por confirmar: la ficha en la app también repite "Diagnóstico", como etapa y como etiqueta. El dueño pidió quitarlo en el PDF, y solo se quitó ahí.
+La ficha en la app también repetía "Diagnóstico", como etapa y como etiqueta. Se quitó con el OK del dueño, para que diga lo mismo que el PDF.
 
 Pendiente para el cierre de la fase (D2): las capturas del README, que son de la `v0.4.0`.

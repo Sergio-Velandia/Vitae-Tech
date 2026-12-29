@@ -46,7 +46,8 @@ function EtapaDelServicio({ servicio, etapa }: { servicio: Servicio; etapa: Serv
         <time dateTime={etapa.fecha}>{fechaHora(etapa.fecha)}</time>
         {etapa.corregida && '. Se corrigió después: la corrección, con su motivo, está en la línea de vida.'}
       </p>
-      <Texto nombre="Diagnóstico">{etapa.diagnostico}</Texto>
+      {/* Sin nombre: el título de la etapa ya dice "Diagnóstico". */}
+      <Texto>{etapa.diagnostico}</Texto>
       <Texto nombre="Solución propuesta">{etapa.solucionPropuesta}</Texto>
       <Texto nombre="Lo que se hizo">{etapa.loQueSeHizo}</Texto>
       <Texto nombre="Por qué se hizo">{etapa.motivo}</Texto>

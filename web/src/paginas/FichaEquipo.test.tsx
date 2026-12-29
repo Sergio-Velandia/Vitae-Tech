@@ -244,6 +244,8 @@ describe('ficha del equipo', () => {
       ])
       expect(within(etapas[0]!).getByText('18 de diciembre de 2026, 13:38')).toBeTruthy()
       expect(within(etapas[1]!).getByText('Reemplazar la batería.')).toBeTruthy()
+      // Una sola vez: es el título de la etapa, no otra etiqueta debajo.
+      expect(within(etapas[1]!).getAllByText('Diagnóstico')).toHaveLength(1)
       // Lo que falta se ve arriba, en el recorrido.
       expect(screen.getByText('Etapa 2 de 4, Diagnóstico.')).toBeTruthy()
       expect(screen.getByText('En curso, en Diagnóstico')).toBeTruthy()

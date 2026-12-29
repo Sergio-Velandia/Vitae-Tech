@@ -1,11 +1,11 @@
 import { Link } from 'react-router'
 
-/** Un texto con su nombre encima. Los vacíos no se muestran. */
-export function Texto({ nombre, children }: { nombre: string; children: string | null | undefined }) {
+/** Un texto con su nombre encima, si lo que tiene encima no lo dice ya. Los vacíos no se muestran. */
+export function Texto({ nombre, children }: { nombre?: string; children: string | null | undefined }) {
   if (!children) return null
   return (
     <div className="mt-3 max-w-prose">
-      <p className="text-sm text-secundario">{nombre}</p>
+      {nombre && <p className="text-sm text-secundario">{nombre}</p>}
       <p className="whitespace-pre-line break-words">{children}</p>
     </div>
   )
