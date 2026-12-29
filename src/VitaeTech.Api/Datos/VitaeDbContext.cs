@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Usuarios;
 
@@ -67,6 +68,9 @@ public class VitaeDbContext(DbContextOptions<VitaeDbContext> opciones, IContexto
     /// <summary>Solicitudes de borrado de datos personales y su constancia. Solo el técnico las ve.</summary>
     public DbSet<Supresion> Supresiones => Set<Supresion>();
     public DbSet<RegistroSupresion> RegistrosSupresion => Set<RegistroSupresion>();
+
+    /// <summary>La marca de la base de la demo. En cualquier otra está vacía.</summary>
+    public DbSet<MarcaDemo> MarcasDemo => Set<MarcaDemo>();
 
     // EF evalúa estas propiedades en cada consulta (son miembros del contexto), no al construir el modelo.
     private AlcanceDatos Alcance => contextoUsuario.Alcance;

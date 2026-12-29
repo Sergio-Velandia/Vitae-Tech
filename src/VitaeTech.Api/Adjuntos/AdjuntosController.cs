@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
@@ -45,6 +46,7 @@ public sealed class AdjuntosController(
     /// <response code="413">El archivo pasa de 10 MB o la imagen, de 40 megapíxeles.</response>
     /// <response code="415">El tipo de archivo no se admite para ese tipo de evidencia.</response>
     [HttpPost("servicios/{id:guid}/evidencias")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(OpcionesAdjuntos.TopePeticionBytes)]
@@ -135,6 +137,7 @@ public sealed class AdjuntosController(
     /// <response code="413">El archivo pasa de 10 MB o la imagen, de 40 megapíxeles.</response>
     /// <response code="415">No es JPEG, PNG ni WebP.</response>
     [HttpPost("equipos/{id:guid}/foto")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(OpcionesAdjuntos.TopePeticionBytes)]

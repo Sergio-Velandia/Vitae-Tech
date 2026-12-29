@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Validacion;
@@ -61,6 +62,7 @@ public sealed class TrasladosController(
     /// <response code="404">El equipo o la empresa no existe.</response>
     /// <response code="409">El equipo no está activo, tiene un servicio abierto o cambió entre tanto, o la empresa está inactiva.</response>
     [HttpPost]
+    [EnDemo(PermisoEnDemo.Registra)]
     [ProducesResponseType<TrasladoReservadoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Usuarios;
@@ -44,6 +45,7 @@ public sealed class MembresiasController(VitaeDbContext db) : ControllerBase
     /// <response code="404">El usuario o la empresa no existen.</response>
     /// <response code="409">Los datos de esa cuenta se borraron.</response>
     [HttpPut("{empresaId:guid}")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -93,6 +95,7 @@ public sealed class MembresiasController(VitaeDbContext db) : ControllerBase
     /// <response code="204">Quitado.</response>
     /// <response code="404">La membresía no existe.</response>
     [HttpDelete("{empresaId:guid}")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Quitar(Guid usuarioId, Guid empresaId, CancellationToken ct)

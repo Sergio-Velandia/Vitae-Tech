@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Privacidad;
 
@@ -27,6 +28,7 @@ public sealed class InvitacionesController(
     /// <response code="400">Enlace no válido.</response>
     /// <response code="429">Demasiadas consultas desde la misma IP (60 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("consulta")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [AllowAnonymous]
     [EnableRateLimiting(LimiteIntentos.PoliticaRenovacion)]
     [ProducesResponseType<InvitacionConsultada>(StatusCodes.Status200OK)]
@@ -57,6 +59,7 @@ public sealed class InvitacionesController(
     /// <response code="409">El aviso de privacidad cambió en algo importante mientras lo leía (<c>codigo: aviso_cambio</c>).</response>
     /// <response code="429">Demasiados intentos desde la misma IP (5 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("aceptar")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [AllowAnonymous]
     [EnableRateLimiting(LimiteIntentos.PoliticaInvitacion)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]

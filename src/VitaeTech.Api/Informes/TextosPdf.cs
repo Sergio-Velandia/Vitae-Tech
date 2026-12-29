@@ -32,6 +32,9 @@ internal static class TextosPdf
 
     public static string Fecha(DateOnly fecha) => $"{fecha.Day} de {Meses[fecha.Month - 1]} de {fecha.Year}";
 
+    /// <summary>Solo la hora, en hora de Colombia: "16:05".</summary>
+    public static string Hora(DateTimeOffset fecha) => fecha.ToOffset(DesfaseColombia).ToString("HH:mm", CultureInfo.InvariantCulture);
+
     public static string FechaHora(DateTimeOffset fecha)
     {
         var local = fecha.ToOffset(DesfaseColombia);

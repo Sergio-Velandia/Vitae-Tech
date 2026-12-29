@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Inventario;
 using VitaeTech.Api.Validacion;
@@ -40,6 +41,7 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
     /// <response code="404">El equipo no existe, o el servicio o el cambio no son de este equipo.</response>
     /// <response code="409">El equipo está pendiente o rechazado, la etapa no se ha registrado, o alguien cambió el equipo después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPost("equipos/{equipoId:guid}/correcciones")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [ProducesResponseType<EventoHistorialDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

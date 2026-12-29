@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Validacion;
@@ -41,6 +42,7 @@ public sealed class RevisionController(
     /// <response code="404">No existe.</response>
     /// <response code="409">El equipo no está pendiente, o alguien lo revisó al mismo tiempo.</response>
     [HttpPost("{id:guid}/confirmacion")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [ProducesResponseType<EquipoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -125,6 +127,7 @@ public sealed class RevisionController(
     /// <response code="404">No existe.</response>
     /// <response code="409">El equipo no está pendiente, o alguien lo revisó al mismo tiempo.</response>
     [HttpPost("{id:guid}/rechazo")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [ProducesResponseType<EquipoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -174,6 +177,7 @@ public sealed class RevisionController(
     /// <response code="404">No existe o no es visible para el usuario.</response>
     /// <response code="409">El equipo ya está de baja o fue rechazado, o un cliente lo pide con un servicio abierto.</response>
     [HttpPost("{id:guid}/baja")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [ProducesResponseType<EquipoDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

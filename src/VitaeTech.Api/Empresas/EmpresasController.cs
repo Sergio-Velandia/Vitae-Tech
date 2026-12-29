@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Validacion;
 
@@ -43,6 +44,7 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
     /// <response code="201">Creada.</response>
     /// <response code="400">Datos no válidos.</response>
     [HttpPost]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<EmpresaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Crear(CrearEmpresa datos, CancellationToken ct)
@@ -57,6 +59,7 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
     /// <response code="404">No existe.</response>
     /// <response code="409">Alguien la cambió después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPut("{id:guid}")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<EmpresaDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -95,6 +98,7 @@ public sealed class EmpresasController(VitaeDbContext db) : ControllerBase
     /// <response code="204">Desactivada.</response>
     /// <response code="404">No existe.</response>
     [HttpDelete("{id:guid}")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Desactivar(Guid id, CancellationToken ct)

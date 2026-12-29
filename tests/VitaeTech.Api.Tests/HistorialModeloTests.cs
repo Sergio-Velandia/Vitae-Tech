@@ -19,7 +19,7 @@ public class HistorialModeloTests(ApiFixture api)
     /// <summary>Entidades sin datos de una empresa: no necesitan filtro (las administra solo el admin o la autenticación, o son públicas).</summary>
     private static readonly HashSet<Type> _sinFiltroPorDiseno =
         [typeof(Usuario), typeof(Membresia), typeof(Autenticacion.RefreshToken), typeof(Usuarios.Invitacion),
-            typeof(AvisoPublicado), typeof(Autorizacion)];
+            typeof(AvisoPublicado), typeof(Autorizacion), typeof(Demo.MarcaDemo)];
 
     [Fact]
     public void Toda_tabla_nueva_tiene_filtro_global()

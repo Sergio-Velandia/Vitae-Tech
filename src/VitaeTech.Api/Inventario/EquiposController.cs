@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 
@@ -174,6 +175,7 @@ public sealed class EquiposController(
     /// <response code="409">Ya existe un equipo con ese código VT.</response>
     /// <response code="429">El cliente registró demasiados equipos en una hora. Espera lo que dice Retry-After.</response>
     [HttpPost]
+    [EnDemo(PermisoEnDemo.Registra)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<EquipoDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Autenticacion;
@@ -31,6 +32,7 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// (30 por minuto). Espera los segundos que indica Retry-After.
     /// </response>
     [HttpPost("login")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [AllowAnonymous]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType<RespuestaTokens>(StatusCodes.Status200OK)]
@@ -64,6 +66,7 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// <response code="401">Falta la cookie o su refresh token no es válido, venció o ya se usó. La cookie se borra.</response>
     /// <response code="429">Demasiadas renovaciones desde la misma IP (60 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("refresh")]
+    [EnDemo(PermisoEnDemo.SinCupo)]
     [AllowAnonymous]
     [EnableRateLimiting(LimiteIntentos.PoliticaRenovacion)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
@@ -93,6 +96,7 @@ public sealed class AutenticacionController(ServicioAutenticacion auth, VitaeDbC
     /// <response code="204">Sesión cerrada.</response>
     /// <response code="429">Demasiadas peticiones desde la misma IP (60 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("logout")]
+    [EnDemo(PermisoEnDemo.SinCupo)]
     [AllowAnonymous]
     [EnableRateLimiting(LimiteIntentos.PoliticaRenovacion)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

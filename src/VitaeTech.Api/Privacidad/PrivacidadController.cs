@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Privacidad;
@@ -44,6 +45,7 @@ public sealed class PrivacidadController(
     /// <response code="400">Falta la versión o la casilla.</response>
     /// <response code="409">El aviso cambió en algo importante mientras lo leía (<c>codigo: aviso_cambio</c>), o es el técnico.</response>
     [HttpPost("autorizacion")]
+    [EnDemo(PermisoEnDemo.SinCupo)]
     [SirveSinAutorizacion]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

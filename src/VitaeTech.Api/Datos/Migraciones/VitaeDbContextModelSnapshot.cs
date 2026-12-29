@@ -76,6 +76,29 @@ namespace VitaeTech.Api.Datos.Migraciones
                     b.ToTable("refresh_token", (string)null);
                 });
 
+            modelBuilder.Entity("VitaeTech.Api.Demo.MarcaDemo", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("MarcadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("marcada_en");
+
+                    b.Property<DateTimeOffset?>("ReiniciadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reiniciada_en");
+
+                    b.HasKey("Id")
+                        .HasName("pk_marca_demo");
+
+                    b.ToTable("marca_demo", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_marca_demo_unica", "id = 1");
+                        });
+                });
+
             modelBuilder.Entity("VitaeTech.Api.Dominio.Adjunto", b =>
                 {
                     b.Property<Guid>("Id")

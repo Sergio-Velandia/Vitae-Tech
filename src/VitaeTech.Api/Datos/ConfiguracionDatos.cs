@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using VitaeTech.Api.Demo;
 
 namespace VitaeTech.Api.Datos;
 
@@ -14,8 +15,9 @@ public static class ConfiguracionDatos
         return services;
     }
 
+    /// <summary>La demo solo conoce la suya: no hay un "si no está, usa la otra".</summary>
     public static string CadenaConexion(IConfiguration config) =>
-        config.GetConnectionString("Postgres")
+        config.GetConnectionString(ModoDemo.Activo(config) ? ModoDemo.Cadena : "Postgres")
         ?? throw new InvalidOperationException(
             "Falta la cadena de conexión ConnectionStrings:Postgres. Defínela con la variable ConnectionStrings__Postgres o con user-secrets.");
 
@@ -23,6 +25,12 @@ public static class ConfiguracionDatos
     public static async Task PrepararBaseDatosAsync(this WebApplication app)
     {
         var config = app.Configuration;
+        if (ModoDemo.Activo(config))
+        {
+            await app.Services.GetRequiredService<ReinicioDemo>().PrepararAsync(app.Lifetime.ApplicationStopping);
+            return;
+        }
+
         if (!config.GetValue("BaseDatos:AplicarMigraciones", false))
         {
             return;

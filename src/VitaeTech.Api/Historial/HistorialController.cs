@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Validacion;
 
@@ -59,6 +60,7 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
     /// <response code="404">El equipo no existe.</response>
     /// <response code="409">El equipo no está activo o ya tiene un servicio abierto.</response>
     [HttpPost("equipos/{equipoId:guid}/servicios")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [ProducesResponseType<ServicioDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -137,6 +139,7 @@ public sealed class HistorialController(VitaeDbContext db, RegistroServicios reg
     /// <response code="404">El servicio no existe.</response>
     /// <response code="409">No es la etapa que sigue, el servicio ya se entregó, o alguien registró la etapa al mismo tiempo.</response>
     [HttpPost("servicios/{id:guid}/etapas")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [ProducesResponseType<ServicioDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

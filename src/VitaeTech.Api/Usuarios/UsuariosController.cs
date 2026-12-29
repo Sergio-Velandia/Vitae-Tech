@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Privacidad;
 using VitaeTech.Api.Validacion;
@@ -61,6 +62,7 @@ public sealed class UsuariosController(
     /// <response code="400">Datos no válidos.</response>
     /// <response code="409">Ya existe un usuario con ese correo.</response>
     [HttpPost]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<UsuarioDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -126,6 +128,7 @@ public sealed class UsuariosController(
     /// <response code="404">No existe.</response>
     /// <response code="409">El usuario está inactivo, sus datos se borraron, o es un cliente sin empresas activas.</response>
     [HttpPost("{id:guid}/invitacion")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<InvitacionDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -184,6 +187,7 @@ public sealed class UsuariosController(
     /// <response code="404">No existe.</response>
     /// <response code="409">Correo ya usado, datos borrados, el admin intenta desactivarse a sí mismo, o alguien cambió la cuenta después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPut("{id:guid}")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<UsuarioDto>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -254,6 +258,7 @@ public sealed class UsuariosController(
     /// <response code="404">No existe.</response>
     /// <response code="409">El admin no puede desactivarse a sí mismo, o los datos de la cuenta se borraron.</response>
     [HttpDelete("{id:guid}")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]

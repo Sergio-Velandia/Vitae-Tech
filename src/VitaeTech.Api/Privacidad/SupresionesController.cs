@@ -5,6 +5,7 @@ using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Adjuntos;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Informes;
 
@@ -52,6 +53,7 @@ public sealed class SupresionesController(
     /// <response code="400">Datos no válidos, o fecha futura.</response>
     /// <response code="409">La cuenta no es de un cliente o sus datos ya se borraron.</response>
     [HttpPost]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<SupresionDetalleDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
@@ -96,6 +98,7 @@ public sealed class SupresionesController(
     /// <response code="404">No existe.</response>
     /// <response code="409">Ya está cerrada.</response>
     [HttpPost("{id:guid}/buscar")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType<ResultadoBusqueda>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -122,6 +125,7 @@ public sealed class SupresionesController(
     /// <response code="404">No existe.</response>
     /// <response code="409">La solicitud está cerrada, o un registro cambió después de la búsqueda.</response>
     [HttpPost("{id:guid}/tachar")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -199,6 +203,7 @@ public sealed class SupresionesController(
     /// <response code="404">No existe.</response>
     /// <response code="409">La solicitud está cerrada.</response>
     [HttpPost("{id:guid}/archivos/{archivoId:guid}/borrar")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -235,6 +240,7 @@ public sealed class SupresionesController(
     /// <response code="404">No existe la solicitud o la cuenta.</response>
     /// <response code="409">Está cerrada, es de otra cuenta, o esa cuenta no se puede borrar.</response>
     [HttpPost("{id:guid}/cuenta")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -274,6 +280,7 @@ public sealed class SupresionesController(
     /// <response code="404">No existe.</response>
     /// <response code="409">Ya estaba cerrada, o no se ha borrado nada y no se confirmó (<c>codigo: sin_borrados</c>).</response>
     [HttpPost("{id:guid}/cierre")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
