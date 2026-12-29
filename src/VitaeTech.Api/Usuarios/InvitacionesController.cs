@@ -53,7 +53,7 @@ public sealed class InvitacionesController(
     /// <c>versionAviso</c> y <c>acepto</c>.
     /// </remarks>
     /// <response code="204">Contraseña definida.</response>
-    /// <response code="400">Enlace no válido, contraseña de menos de 12 caracteres, o falta la autorización.</response>
+    /// <response code="400">Enlace no válido, contraseña corta o fácil de adivinar (dice por qué), o falta la autorización.</response>
     /// <response code="409">El aviso de privacidad cambió en algo importante mientras lo leía (<c>codigo: aviso_cambio</c>).</response>
     /// <response code="429">Demasiados intentos desde la misma IP (5 por minuto): espera los segundos que indica Retry-After.</response>
     [HttpPost("aceptar")]
@@ -86,7 +86,13 @@ public sealed class InvitacionesController(
             return EnlaceNoValido();
         }
 
-        // Tampoco aquí hay commit si falta la autorización: el enlace sigue sirviendo.
+        // Tampoco hay commit si la contraseña no sirve o falta la autorización: el enlace sigue sirviendo.
+        if (PoliticaContrasena.Revisar(datos.Contrasena, usuario.Nombre, usuario.Correo) is { } falla)
+        {
+            ModelState.AddModelError(nameof(datos.Contrasena), falla);
+            return ValidationProblem(ModelState);
+        }
+
         if (await autorizaciones.PendienteAsync(usuario.Id, usuario.Rol, ct))
         {
             if (!datos.Acepto || datos.VersionAviso is not { } version)

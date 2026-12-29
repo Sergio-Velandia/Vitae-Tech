@@ -80,6 +80,12 @@ public sealed class UsuariosController(
         };
         if (datos.Contrasena is not null)
         {
+            if (PoliticaContrasena.Revisar(datos.Contrasena, usuario.Nombre, usuario.Correo) is { } falla)
+            {
+                ModelState.AddModelError(nameof(datos.Contrasena), falla);
+                return ValidationProblem(ModelState);
+            }
+
             usuario.HashContrasena = hasher.HashPassword(usuario, datos.Contrasena);
         }
 
@@ -174,6 +180,7 @@ public sealed class UsuariosController(
 
     /// <summary>Actualiza nombre, correo, estado o contraseña de un usuario.</summary>
     /// <remarks>Desactivar o cambiar la contraseña revoca todas sus sesiones abiertas.</remarks>
+    /// <response code="400">Datos no válidos, o una contraseña fácil de adivinar: dice por qué.</response>
     /// <response code="404">No existe.</response>
     /// <response code="409">Correo ya usado, datos borrados, el admin intenta desactivarse a sí mismo, o alguien cambió la cuenta después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPut("{id:guid}")]
@@ -211,6 +218,12 @@ public sealed class UsuariosController(
         usuario.Activo = datos.Activo!.Value;
         if (datos.NuevaContrasena is not null)
         {
+            if (PoliticaContrasena.Revisar(datos.NuevaContrasena, usuario.Nombre, usuario.Correo) is { } falla)
+            {
+                ModelState.AddModelError(nameof(datos.NuevaContrasena), falla);
+                return ValidationProblem(ModelState);
+            }
+
             usuario.HashContrasena = hasher.HashPassword(usuario, datos.NuevaContrasena);
         }
 

@@ -8,7 +8,11 @@ namespace VitaeTech.Api.Autenticacion;
 /// <param name="Contrasena" example="tu-contraseña">Contraseña.</param>
 public sealed record SolicitudLogin(
     [Required, EmailAddress, MaxLength(254)] string Correo,
-    [Required, MaxLength(200)] string Contrasena);
+    [Required, MaxLength(200)] string Contrasena)
+{
+    /// <summary>Sin el contenido: ASP.NET escribe los argumentos de cada acción en su registro detallado.</summary>
+    public override string ToString() => nameof(SolicitudLogin);
+}
 
 /// <summary>
 /// Token de acceso de una sesión. El refresh token no va aquí: llega en la cookie HttpOnly <c>vitae_sesion</c>, que el
