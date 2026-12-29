@@ -1,4 +1,4 @@
-// WCAG 2.1 AA de lo que se puede medir en un navegador, en los dos temas, a 375 y 1280 px. Son dos revisiones que se
+// WCAG 2.1 AA de lo que se puede medir en un navegador, en los dos temas, a 375, 768, 1024 y 1440 px. Son dos revisiones que se
 // complementan: las reglas A y AA de axe-core, y la propia, que mide lo que axe no: recorrido con teclado, foco visible,
 // áreas táctiles de 44 px, borde de los campos, desborde y movimiento reducido.
 import fs from 'node:fs'
@@ -88,6 +88,7 @@ async function revisarPaginas(p, rutas) {
 
 for (const quien of Object.keys(PAGINAS)) {
   test(`las páginas de ${quien} cumplen AA`, async ({ browser }) => {
+    test.setTimeout(240_000)
     const { pagina } = await sesionDe(browser, quien)
     expect(await revisarPaginas(pagina, PAGINAS[quien])).toEqual([])
 

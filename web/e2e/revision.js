@@ -115,12 +115,12 @@ export async function esperarContenido(p) {
   await p.waitForLoadState('networkidle')
 }
 
-/** Las dos revisiones en los dos temas, a 375 y 1280 px, de la página como está. Devuelve cada problema con su tema y su ancho. */
+/** Las dos revisiones en los dos temas, a 375, 768, 1024 y 1440 px, de la página como está. Devuelve cada problema con su tema y su ancho. */
 export async function revisarTemasYAnchos(p) {
   const problemas = []
   for (const tema of ['oscuro', 'claro']) {
     await p.evaluate((t) => (document.documentElement.dataset.tema = t), tema)
-    for (const ancho of [375, 1280]) {
+    for (const ancho of [375, 768, 1024, 1440]) {
       await p.setViewportSize({ width: ancho, height: 800 })
       problemas.push(...(await revisarTodo(p)).map((que) => `(${tema}, ${ancho}): ${que}`))
     }
