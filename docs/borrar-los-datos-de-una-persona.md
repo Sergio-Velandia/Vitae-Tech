@@ -10,7 +10,8 @@ revise el aviso y la política.
 2. **Revisa si debes conservar algo** por una ley o un contrato, por ejemplo una factura. Si es así, díselo y explica por qué.
 3. **Regístralo el mismo día** en Administración, "Borrado de datos", "Registrar solicitud". La app cuenta 15 días hábiles desde el
    siguiente y no descuenta festivos, así que su fecha nunca es más tarde que la legal.
-4. En el motivo escribe cómo lo pidió, sin su nombre, su correo ni su teléfono: el motivo se conserva.
+4. Elige cómo llegó: por correo, por teléfono, en persona o por otro medio. No hay dónde escribir más, para que la constancia no vuelva a
+   guardar el dato.
 
 ## 2. En la app
 
@@ -19,7 +20,8 @@ revise el aviso y la política.
 2. Lee cómo queda cada texto y marca solo los que hablan de esa persona. Otra puede llamarse igual.
 3. **Abre las fotos y los archivos** de los equipos de su empresa. La búsqueda no ve lo que hay dentro. Un archivo se borra completo.
 4. Borra su cuenta, si tiene una.
-5. Vuelve a buscar. Si ya no aparece nada, cierra la solicitud.
+5. Vuelve a buscar, también con el nombre mal escrito. Si ya no aparece nada, cierra la solicitud. La app avisa si no borraste nada o si
+   quedan textos sin marcar. Cerrada, no se vuelve a abrir.
 
 Nada de esto se puede deshacer.
 

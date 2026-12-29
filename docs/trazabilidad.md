@@ -13,7 +13,7 @@ Chrome. Todas corren en la CI.
 
 | Requisito | Quién | Dónde se cumple | Qué lo demuestra |
 |---|---|---|---|
-| **RF-01** Iniciar y cerrar sesión con correo y contraseña | Ambos | API: `Autenticacion/`. App: `/entrar` y "Cerrar sesión" | `AutenticacionTests`, `CookieSesionTests`, `LimiteIntentosTests`; `Entrar.test.tsx`, `Navegacion.test.tsx` |
+| **RF-01** Iniciar y cerrar sesión con correo y contraseña | Ambos | API: `Autenticacion/`. App: `/entrar` y "Cerrar sesión" | `AutenticacionTests`, `CookieSesionTests`, `LimiteIntentosTests`, `PoliticaContrasenaTests`; `politica.test.js` (los mismos casos), `Entrar.test.tsx`, `Navegacion.test.tsx` |
 | **RF-02** Recuperar la contraseña por correo | Ambos | **Parcial.** El técnico genera un enlace de un solo uso y el cliente define otra contraseña. La app no envía correos: eso llega en la Fase 6 | `InvitacionesTests` (`Definir_la_contrasena_con_un_enlace_cierra_las_sesiones_abiertas`); `Invitacion.test.tsx`, `Administracion.test.tsx` |
 | **RF-03** Crear una empresa o persona natural con sus datos de contacto | Admin | API: `Empresas/`. App: `/administracion/empresas` | `CrudAdminTests`; `Administracion.test.tsx` ("crea una empresa…") |
 | **RF-04** Invitar usuarios cliente a una empresa | Admin | API: `Usuarios/`. App: `/administracion/usuarios` e `/invitacion` | `InvitacionesTests`, `CrudAdminTests`; `Administracion.test.tsx`, `Invitacion.test.tsx` |

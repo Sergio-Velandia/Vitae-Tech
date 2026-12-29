@@ -6,8 +6,9 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
-Trae cinco migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado`, `AvisosYAutorizaciones` y `Supresiones`. En
-Development se aplican al arrancar: saca una copia de tu base antes de actualizar.
+Trae seis migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado`, `AvisosYAutorizaciones`, `Supresiones` y
+`MedioDeLaSolicitud`. En Development se aplican al arrancar: saca una copia de tu base antes de actualizar. La última borra para siempre los
+motivos que se escribieron a mano en las solicitudes de borrado, porque podían llevar el nombre de la persona.
 
 ### Cambios incompatibles
 
@@ -22,10 +23,28 @@ Development se aplican al arrancar: saca una copia de tu base antes de actualiza
 - Un cliente que no ha autorizado el uso de sus datos recibe 403 con `codigo: "autorizacion_pendiente"` en todas las rutas con
   sesión, menos `GET /api/auth/me` y `POST /api/privacidad/autorizacion`. Los clientes que ya existían lo verán una vez.
 - Crear un cliente exige `personaAutorizo: true`, y aceptar una invitación, `versionAviso` y `acepto` si la persona no ha autorizado.
-- Fuera de Development, la API no arranca sin `App__Tecnico__Domicilio` y `App__Tecnico__Direccion`: los pide la política.
+- Fuera de Development, la API no arranca si se activa `App__Tecnico__MostrarNit`, `MostrarDomicilio` o `MostrarDireccion` y falta ese dato.
+- Una contraseña nueva se rechaza si es fácil de adivinar, aunque tenga 12 caracteres. Las que ya existen siguen sirviendo.
+- Una solicitud de borrado lleva `medio` (`correo`, `telefono`, `en_persona` u `otro_medio`) en vez de `motivo`, y ya no se edita. Cerrarla sin
+  haber borrado nada responde 409 con `codigo: "sin_borrados"`, salvo con `?sinBorrar=true`.
+
+### Seguridad
+
+- **Contraseñas.** Mínimo 12 caracteres, sin exigir símbolos. Se rechazan las muy usadas, las secuencias, las que repiten lo mismo y las que
+  llevan el nombre, el correo o "vitae", y se dice por qué. La barra de fuerza de la app es un cálculo aproximado y lo dice. La API aplica la
+  misma regla. La lista de claves comunes es propia y corta: no es una base de contraseñas filtradas.
+- **La política pública solo muestra el nombre comercial y el correo del técnico.** El NIT, el teléfono, el domicilio y la dirección salen si se
+  activa cada uno (`App__Tecnico__Mostrar…`). También se ocultan en las versiones anteriores.
+- El enlace de una invitación no se pierde al ir a leer la política y volver, y sigue sin guardarse en el navegador.
 
 ### Agregado
 
+- **`/privacidad` más fácil de leer:** resumen en cuatro fichas, índice que marca la sección (desplegable en el celular), datos en filas, botón
+  "Volver" y el acceso a "Borrar mis datos" siempre a la vista.
+- **Autorizar y crear la contraseña** en una tarjeta con lo esencial, "¿Por qué te lo pedimos?" y el aviso completo desplegable. La casilla, que
+  nunca viene marcada, y el botón se ven sin bajar.
+- Pie completo en las páginas públicas. Dentro de la app sigue el delgado.
+- Al cerrar una solicitud de borrado, la app avisa si no se borró nada y si quedan textos con el dato sin marcar.
 - **Borrar los datos de una persona (RF-21), solo el técnico.** Registra la solicitud, con su fecha límite, busca el dato en todos los textos,
   ve cómo quedaría cada uno y borra solo los que elige. En su lugar queda "[dato personal borrado]", también en el PDF. Una foto o un archivo
   se reemplaza completo, y una cuenta pasa a "Persona eliminada". Sirve para quien no tiene cuenta. No se puede deshacer.
@@ -55,6 +74,13 @@ Development se aplican al arrancar: saca una copia de tu base antes de actualiza
 
 ### Cambiado
 
+- El contenido va centrado en toda la app. En computador, los campos cortos van en dos columnas y el botón del formulario se ve sin bajar, salvo
+  cuando antes hay algo que leer: el último repaso, una baja o un rechazo.
+- Los PDF llevan la marca y su azul, la ficha en dos columnas y los mismos estados y textos de la app. El sello de una orden abierta dice EN CURSO,
+  como la app; antes decía EN REVISIÓN.
+- Edición 2 del aviso y de la política: explica cómo se guarda la contraseña en vez de decir "cifrada". Es una corrección de redacción y no vuelve
+  a pedir la autorización. La edición 1 se conserva igual.
+- Los ejemplos del buscador y del inicio de sesión usan un código inventado, que ningún equipo puede tener.
 - PostgreSQL ya no escribe en sus registros el contenido de la fila cuando falla una operación (`log_error_verbosity=terse`). Antes, un correo
   repetido quedaba escrito ahí.
 - Cada evento y cada archivo guarda la empresa que tenía el equipo cuando pasó, y un cliente solo ve los de su empresa.
@@ -72,6 +98,7 @@ Development se aplican al arrancar: saca una copia de tu base antes de actualiza
 
 ### Corregido
 
+- Una solicitud cerrada ya no dice "Todavía no se ha borrado nada", y lo que quedó guardado ya no parece editable.
 - La empresa que recibía un equipo veía cuándo se registró con la anterior, en la ficha, la lista y el PDF. Ahora ve desde cuándo
   está en la suya.
 - Un formulario abierto desde antes, o un borrador recuperado, podía devolver a su valor viejo lo que otra persona ya había

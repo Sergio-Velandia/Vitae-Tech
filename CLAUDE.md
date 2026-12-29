@@ -51,7 +51,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `src/VitaeTech.Api/Datos` | Acceso a datos | DbContext, configuraciones EF, migraciones (con los triggers que protegen el historial), paginación, seed de desarrollo |
 | `src/VitaeTech.Api/Acceso` | Política de acceso por empresa | `IContextoUsuario` y alcances (Ninguno, Empresas, Total) |
 | `src/VitaeTech.Api/Autenticacion` | Autenticación | Login, refresh rotativo en la cookie HttpOnly `vitae_sesion` (`CookieSesion`), logout, /me, emisión y validación de JWT, límite de intentos y de altas (`LimiteIntentos.cs`, con `LimitadorVentana`, que dice cuánto falta de verdad) |
-| `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso |
+| `src/VitaeTech.Api/Empresas`, `Usuarios` | Empresas y usuarios | CRUD admin de empresas, usuarios y membresías; invitaciones de un solo uso; `PoliticaContrasena` (qué contraseñas se rechazan y por qué), igual a `web/src/contrasenas/politica.ts` y probadas con `tests/casos-contrasena.json` |
 | `src/VitaeTech.Api/Inventario` | Inventario | Alta, confirmación, rechazo y baja de equipos, `RevisionController` (confirmar, rechazar y dar de baja), `TrasladosController` y `LectorTraslados` (traslado a otra empresa y el equipo como era ese día), `LectorEquipos` (la única proyección a `EquipoDto`), `DatosEquipo` (instantáneas de identificación y ficha) y etiqueta de activo en SVG |
 | `src/VitaeTech.Api/Historial` | Historial | Servicios por etapas, cambios de componente, correcciones, historial paginado (`LectorHistorial`) y parte interna |
 | `src/VitaeTech.Api/Adjuntos` | Historial | Evidencias y foto: `NormalizadorArchivos` (SkiaSharp), `IAlmacenAdjuntos` (PostgreSQL) y descargas |
@@ -73,7 +73,7 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio; `periodoAnterior.ts`: avisa si el registro es de cuando el equipo era de otra empresa). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (una página por archivo en `usuarios/`; la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/paginas/administracion/borrados` | SPA | Borrar los datos de una persona: solicitud, búsqueda, archivos, cuenta y constancia. Lo buscado vive solo en memoria |
-| `web/src/paginas/Autorizar.tsx`, `Privacidad.tsx` | SPA | Lo que ve un cliente sin autorización, en la dirección a la que iba, y la política pública en `/privacidad`. `TextoLegal.tsx` pinta los textos sin interpretar HTML |
+| `web/src/paginas/Autorizar.tsx`, `Privacidad.tsx` | SPA | Lo que ve un cliente sin autorización, en la dirección a la que iba, y la política pública en `/privacidad`, con su índice (`politica.ts`). `TextoLegal.tsx` pinta los textos sin interpretar HTML. Los resúmenes de `Consentimiento.tsx` y `Privacidad.tsx` se revisan con cada edición nueva: `politica.test.js` lo exige |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
 | `web/e2e` | — | Punta a punta con una API y una base propias (`scripts/e2e.mjs`, `docker-compose.e2e.yml`), que se borran al terminar (criterio de salida de la Fase 4) y revisión AA (propia y con axe-core); las credenciales salen del seed |
@@ -110,7 +110,8 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
   el formulario pasa `vigencia` a `useFormulario` y compara contra `formulario.partida`, nunca contra lo recién cargado.
 - **Un cliente sin autorización vigente no recibe nada:** 403 `autorizacion_pendiente` en toda ruta con sesión que no lleve
   `[SirveSinAutorizacion]`. Al técnico no se le pide. Si cambia un texto de `Privacidad/Textos`, va una edición nueva en
-  `EdicionesPrivacidad.cs`, que dice si se vuelve a pedir. Lo publicado no se cambia.
+  `EdicionesPrivacidad.cs`, que dice si se vuelve a pedir. Lo publicado no se cambia. El NIT, el teléfono, el domicilio y la dirección del
+  técnico solo se muestran si se activa cada `App:Tecnico:Mostrar…`.
 - Los archivos se validan por sus primeros bytes y las imágenes se vuelven a codificar sin metadatos. Las descargas
   llevan `nosniff`, CSP `default-src 'none'; sandbox` y `no-store`.
 - Advertencias = errores; `dotnet format --verify-no-changes` debe pasar. En `web/`, `npm run lint` falla con
@@ -157,9 +158,9 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
 
 | Capa | Es dueña de | Nunca aparece en |
 |---|---|---|
-| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul, encabezado azul con la marca y pie gris. | Sellos, papel con copias, VT323 (salvo el nombre de la marca), rojo, iconos médicos. |
+| **Base** | Todas las pantallas, tema oscuro (por defecto) y claro. Fondo gris neutro, Instrument Sans, acento azul, encabezado azul con la marca y pie gris. | Sellos, papel con copias, VT323 (salvo el nombre de la marca, también en los PDF), rojo, iconos médicos. |
 | **C. Arranque** (la voz del sistema) | Banner del README, pantalla de carga, errores del sistema (500, sin conexión, 404). Recuadro azul BIOS con VT323 y doble borde. | Fichas, formularios, tablas, listas y búsquedas vacías, errores de validación, documentos impresos. |
-| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN REVISIÓN y ENTREGADO, número consecutivo en rojo. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
+| **B. Orden de servicio** (lo que se imprime y se firma) | Orden de servicio al recibir un equipo, PDF del historial para el cliente, sellos EN CURSO y ENTREGADO, número consecutivo en rojo, la placa "VT" con el nombre de la marca. Tres copias (cliente, técnico, archivo) en papel blanco, cada una con su franja de color. | Pantallas de la app. El papel con copias y los sellos solo existen en esos documentos. |
 | **A. Historia clínica** (el vocabulario) | Nombres de las etapas de un servicio: Ingreso, Diagnóstico, Tratamiento, Entrega. Etiqueta de activo plateada con QR, código VT y serial, y la placa plateada del código VT en las tarjetas de equipos. | Electrocardiogramas, monitores de pulso, cruces o iconos de hospital. |
 
 - A es vocabulario: sus palabras pueden aparecer donde haga falta (por ejemplo "Etapa: Ingreso" en una orden), pero
@@ -172,7 +173,7 @@ producto y nunca se mezclan en la misma pantalla ni en el mismo documento.** La 
   un servicio se ve en `RecorridoServicio`; "Lleva N días" solo lo ve el técnico.
 - La última etapa se llama **Entrega**, no "Alta": "alta" ya es el evento que registra el equipo. El botón que cierra
   un servicio dice "Registrar entrega".
-- Los sellos usan el mismo azul y se distinguen por texto y borde: **EN REVISIÓN** con borde simple (etapas Ingreso,
+- Los sellos usan el mismo azul y se distinguen por texto y borde: **EN CURSO** con borde simple (etapas Ingreso,
   Diagnóstico y Tratamiento), **ENTREGADO** con borde doble (etapa Entrega).
 - Nada de logos ni nombres de fabricantes reales de BIOS: la pantalla de arranque solo dice "Vitae Tech".
 
@@ -221,9 +222,12 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 - **Encabezado:** barra en azul Vitae en los dos temas, con la placa "VT", el nombre de la marca y la navegación en Instrument
   Sans. La sección activa va en negrita y con la línea y el punto de la línea de vida, en blanco. Sin doble borde, que es de C.
   Es la misma barra en el inicio de sesión.
-- **Pie:** barra gris delgada al final de cada página, no fija (gris del banner en el tema claro, `--pie-oscuro` en el oscuro), con "Vitae Tech v" y la versión de `package.json`. A la derecha,
+- **Pie:** el completo (`PieCompleto`, con los enlaces legales) en las páginas públicas y el delgado dentro de la app. El delgado es una barra gris al final de cada página, no fija (gris del banner en el tema claro, `--pie-oscuro` en el oscuro), con "Vitae Tech v" y la versión de `package.json`. A la derecha,
   el enlace "Privacidad", en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
   ni pie.
+- **Ancho:** el contenido va centrado (`Columna` en `Marcos.tsx`), y las páginas no ponen su propio ancho máximo. Los campos cortos van en
+  `Columnas`, de a dos por fila desde 640 px. En computador los botones de `Formulario` se quedan a la vista, salvo con `leerAntes`.
+- **Ejemplos:** siempre con `VT-EJEMPLO1`, un código que ningún equipo puede tener (`ejemplos.test.js`).
 - **Panel:** cada sección empieza con su título (borde a la izquierda, icono, nombre y cuántos hay), que en el celular se queda
   arriba al bajar. Un título no se rellena, porque parecería un botón. "Por revisar", que pide una acción, se destaca con borde
   grueso, icono y contador en el acento, solo si tiene equipos. El relleno de los botones es para la acción de cada tarjeta:
@@ -254,10 +258,14 @@ base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (20
 
 De su prueba salieron tres arreglos, ya hechos en la misma rama. Le falta escanear la etiqueta del equipo trasladado con el celular.
 
-Tanda C (aviso, autorización y borrado de datos), hecha el 2026-12-26 en `feat/fase-5-tanda-c` (sale de la B), sin unir y pendiente de su
-revisión. Trae las migraciones `AvisosYAutorizaciones` y `Supresiones`.
+Tanda C (aviso, autorización y borrado de datos), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-c` (sale de la B) y sin unir. Le
+faltan dos pruebas: el enlace de invitación ya usado y la etiqueta con el celular.
 
-**Siguiente:** D (demo y cierre), cuando el dueño apruebe la C.
+Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), hecha el 2026-12-29 en `feat/fase-5-tanda-d1` (sale de la C), sin unir y
+pendiente de su revisión. Trae la migración `MedioDeLaSolicitud`, que borra para siempre los motivos escritos a mano: **no se aplica a la base del
+dueño sin su OK**, una copia y un ensayo.
+
+**Siguiente:** D2 (demo y cierre), cuando el dueño apruebe la D1.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 

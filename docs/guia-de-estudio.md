@@ -378,6 +378,12 @@ tapar la pantalla no bastaría, porque alguien puede llamar a la API sin la app.
 ese texto no se puede cambiar después. Al técnico no se le pide, porque es el responsable de los datos. Los textos son borradores hasta
 que los revise una persona calificada.
 
+**5. ¿Por qué no exiges símbolos en la contraseña?**
+Porque la gente cumple la regla con lo mismo de siempre: "Password1!". Pesa más el largo, así que se piden 12 caracteres y se rechaza lo que
+alguien probaría primero: claves comunes, secuencias, el nombre, el correo o "vitae". La app avisa mientras se escribe, pero la que decide es la
+API ([PoliticaContrasena.cs](../src/VitaeTech.Api/Usuarios/PoliticaContrasena.cs)). La regla está escrita dos veces, en C# y en TypeScript, y
+las dos se prueban con los mismos casos. Límite honesto: la lista es corta y propia, no una base de contraseñas filtradas.
+
 ---
 
 ## 7. Concurrencia y 409

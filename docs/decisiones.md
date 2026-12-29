@@ -55,6 +55,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-26: [el traslado (bloque 4 de la Fase 5)](#2026-12-26-el-traslado-bloque-4-de-la-fase-5)
 - 2026-12-26: [aviso, política y autorización (bloque 5 de la Fase 5)](#2026-12-26-aviso-política-y-autorización-bloque-5-de-la-fase-5)
 - 2026-12-26: [borrado de datos personales (bloque 6 de la Fase 5)](#2026-12-26-borrado-de-datos-personales-bloque-6-de-la-fase-5)
+- 2026-12-29: [contraseñas, política pública y borrado (tanda D1 de la Fase 5)](#2026-12-29-contraseñas-política-pública-y-borrado-tanda-d1-de-la-fase-5)
 
 **Diseño**
 
@@ -64,6 +65,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-21: [ajustes visuales de la Fase 4](#2026-12-21-ajustes-visuales-de-la-fase-4)
 - 2026-12-21: [los tres bocetos y el PDF del historial](#2026-12-21-los-tres-bocetos-y-el-pdf-del-historial)
 - 2026-12-23: [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual)
+- 2026-12-29: [diseño de las páginas públicas, los formularios y los PDF (tanda D1 de la Fase 5)](#2026-12-29-diseño-de-las-páginas-públicas-los-formularios-y-los-pdf-tanda-d1-de-la-fase-5)
 
 **Documentos en PDF**
 
@@ -205,7 +207,7 @@ son OFL y van autoalojadas en woff2; VT323 solo aparece en los momentos de arran
 "Alta" chocaba con el evento `alta` del modelo, que significa registrar el equipo en el inventario. Las etapas de un
 servicio quedan: Ingreso, Diagnóstico, Tratamiento y Entrega. El botón que cierra un servicio dice "Registrar entrega".
 
-Los sellos de la orden siguen la etapa: **EN REVISIÓN** (borde simple) durante Ingreso, Diagnóstico y Tratamiento;
+(El sello EN REVISIÓN pasó a EN CURSO el 2026-12-29.) Los sellos de la orden siguen la etapa: **EN REVISIÓN** (borde simple) durante Ingreso, Diagnóstico y Tratamiento;
 **ENTREGADO** (borde doble) en Entrega.
 
 ## 2026-12-15: errores sin rojo, pero accesibles
@@ -1247,7 +1249,8 @@ Construye RF-21 con las condiciones del plan. **Tampoco aquí se afirma que con 
 - **El archivo borrado se reemplaza por una imagen fija**, `archivo-borrado.png`. Su huella está en el trigger, que no acepta otra. Se hizo una
   sola vez, con una captura de Chrome, y no se genera al compilar.
 - **La cuenta del técnico no se borra desde aquí:** responde por los datos y firma el historial.
-- **El motivo se puede corregir mientras la solicitud está abierta.** Es la salida cuando repite el dato que se va a borrar.
+- **El motivo se puede corregir mientras la solicitud está abierta.** Es la salida cuando repite el dato que se va a borrar. Reemplazada el
+  2026-12-29: el motivo ya no es un texto.
 
 Por confirmar:
 
@@ -1256,3 +1259,52 @@ Por confirmar:
 
 Para la Fase 6: comprobar que el proveedor de la base no escriba consultas ni filas en sus registros (`log_error_verbosity`,
 `log_statement`, `log_min_duration_statement` y `log_parameter_max_length`), y cómo repetir los borrados al restaurar una copia.
+
+## 2026-12-29: contraseñas, política pública y borrado (tanda D1 de la Fase 5)
+
+Pedido del dueño después de probar la tanda C.
+
+- **Contraseñas largas, sin símbolos obligatorios.** Exigir un símbolo termina en "Password1!". Se rechaza lo que alguien probaría primero, y el
+  mensaje dice por qué sin repetir la contraseña. La regla está en C# y en TypeScript, y las dos se prueban con el mismo archivo de casos
+  (`tests/casos-contrasena.json`). Se revisa al crear o cambiar una contraseña, nunca al iniciar sesión.
+- **La lista de claves comunes es propia y corta.** No es una base de contraseñas filtradas: consultar una pide un servicio externo o un archivo
+  muy grande. La barra de fuerza dice que es un cálculo aproximado.
+- **La app no sabe de quién es la invitación,** así que el nombre y el correo los revisa la API al guardar. Mostrarlos antes le diría a quien
+  encuentre el enlace a quién pertenece.
+- **Lo que no se muestra se quita al responder, no al guardar.** La versión publicada conserva todo; un trigger impide cambiarla. Si faltan datos,
+  la página lo dice.
+- **Cómo llegó una solicitud de borrado se elige de una lista.** En la prueba quedó guardado un nombre mal escrito ("Zolia" en vez de "Zoila"), que
+  la comprobación no podía reconocer. Sin texto libre, no hay dónde escribirlo.
+- **La migración `MedioDeLaSolicitud` borra los motivos escritos.** Reescribe la tabla completa; quitar solo la columna dejaría el texto en el
+  archivo de PostgreSQL. No se puede deshacer. Las copias hechas antes, y por un tiempo el registro de transacciones (WAL), todavía lo tienen.
+- **Cerrar sin haber borrado nada pide confirmarlo,** en la app y en la API: una solicitud cerrada no se reabre, y la persona creería que sus
+  datos ya no están.
+
+Por confirmar:
+
+- Los textos sin marcar solo se avisan para los datos buscados desde que se abrió la página: lo buscado no se guarda, a propósito.
+- Los motivos escritos que no nombran un medio pasan a "Por otro medio".
+
+**Preguntas para la persona calificada,** además de las anteriores:
+
+1. ¿Qué datos del responsable es obligatorio publicar? El artículo 13 del Decreto 1377 de 2013 incluye en la política el nombre, el domicilio, la
+   dirección, el correo y el teléfono. Hoy la página solo muestra el nombre comercial y el correo, así que **puede faltar algo obligatorio**. Si es así,
+   se activa cada dato. Otra opción es que se entreguen a quien los pida por correo, si eso alcanza.
+2. ¿Sirve como prueba una autorización que ya no dice de quién era? Al borrar una cuenta se conservan la versión, la fecha y el medio, ligados a
+   "Persona eliminada". El artículo 8 del mismo decreto pide conservar la prueba. Si no sirve, hay que decidir qué se guarda, dónde y cuánto tiempo.
+
+## 2026-12-29: diseño de las páginas públicas, los formularios y los PDF (tanda D1 de la Fase 5)
+
+Sigue los dos bocetos que aprobó el dueño, para `/privacidad` y para la autorización.
+
+- **La casilla empieza sin marcar,** aunque en el boceto sale marcada: es una regla del plan, y el silencio no es autorización.
+- **El índice muestra las once secciones.** El boceto traía seis; dejar cinco por fuera las escondería.
+- **El resumen no reemplaza a la política.** Describe la edición vigente y no sale al abrir una anterior. Una prueba falla si se publica otra
+  edición sin haber revisado los resúmenes.
+- **Los botones de un formulario se quedan a la vista en computador,** porque la ficha técnica no cabe entera ni en dos columnas. No pasa en el
+  último repaso, ni al rechazar o dar de baja: ahí se lee antes de aceptar. En el celular siguen al final del formulario.
+- **Los PDF llevan la placa "VT" y el nombre en VT323.** Amplía la regla de la identidad: esa letra era solo de la pantalla.
+- **El sello EN REVISIÓN pasa a EN CURSO,** el estado que muestra la app. "En revisión" se confundía con un equipo por revisar.
+- **El código de ejemplo es `VT-EJEMPLO1`.** Lleva una O y un 1, que los códigos de verdad no usan: ninguno puede llegar a ser ese.
+
+Pendiente para el cierre de la fase (D2): las capturas del README, que son de la `v0.4.0`.

@@ -205,6 +205,8 @@ La API se configura con variables de entorno; los secretos nunca van en el repos
 | `App__Tecnico__Telefono` | Teléfono de contacto del técnico. Obligatorio: números, espacios, paréntesis, guiones y un + inicial. |
 | `App__Tecnico__Correo` | Correo de contacto del técnico. Obligatorio. |
 | `App__Tecnico__Nit` | Opcional. NIT o RUT del técnico: números, letras, puntos y guiones. |
+| `App__Tecnico__Domicilio`, `App__Tecnico__Direccion` | Opcionales. Ciudad y dirección del técnico, solo para la política de privacidad. |
+| `App__Tecnico__MostrarNit`, `MostrarTelefono`, `MostrarDomicilio`, `MostrarDireccion` | Opcionales (`false` por defecto). La política es pública y solo dice el nombre comercial y el correo. Cada una agrega su dato. |
 | `Invitaciones__HorasVigencia` | Opcional. Horas que dura un enlace de invitación (72 por defecto). |
 | `LimiteIntentos__AltasPorHora` | Opcional. Equipos que un cliente puede registrar por hora (20 por defecto). El técnico no tiene límite. |
 | `LimiteIntentos__*` | Opcional. Ventana y cupos de los demás límites de intentos; los valores por defecto están en `appsettings.json`. |
