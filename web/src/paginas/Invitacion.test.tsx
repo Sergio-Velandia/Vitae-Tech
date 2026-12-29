@@ -74,7 +74,11 @@ describe('crear la contraseña con una invitación', () => {
     await usuario.type(campo, 'una frase larga de prueba')
     await usuario.click(screen.getByRole('button', { name: 'Guardar contraseña' }))
     expect(await screen.findByText('Lleva tu nombre.')).toBeTruthy()
+    // La barra no la llama buena, y el porqué sigue ahí al salir del campo.
+    expect(screen.getByText('Fácil de adivinar: así no se puede guardar.')).toBeTruthy()
     expect(document.activeElement).toBe(campo)
+    await usuario.tab()
+    expect(screen.getByText('Lleva tu nombre.')).toBeTruthy()
   })
 
   it('un enlace vencido o ya usado muestra el mensaje de la API y lleva a iniciar sesión', async () => {

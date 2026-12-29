@@ -62,6 +62,14 @@
   --claro-texto: #1a1c1f;
   --claro-secundario: #5b616a;
   --claro-borde: #767c84;
+
+  /* La fuerza de una contraseña, de menos a más. El último tramo es el acento. Una contraseña débil no es un error y no lleva color de alarma. */
+  --oscuro-fuerza-1: #f0a04b;
+  --oscuro-fuerza-2: #d6c04a;
+  --oscuro-fuerza-3: #4fc3b5;
+  --claro-fuerza-1: #b45309;
+  --claro-fuerza-2: #7d6b00;
+  --claro-fuerza-3: #0f766e;
 }
 
 /* Tokens semánticos por tema. El oscuro es el de siempre; el claro se elige con el botón de tema. */
@@ -75,6 +83,9 @@
   /* El azul base sobre el fondo oscuro da 1,35:1: el acento del tema oscuro es el azul claro (6,22:1 sobre el panel). */
   --acento: var(--azul-vitae-oscuro);
   --sobre-acento: var(--oscuro-fondo);
+  --fuerza-1: var(--oscuro-fuerza-1);
+  --fuerza-2: var(--oscuro-fuerza-2);
+  --fuerza-3: var(--oscuro-fuerza-3);
   color-scheme: dark;
 }
 
@@ -86,6 +97,9 @@
   --borde: var(--claro-borde);
   --acento: var(--azul-vitae);
   --sobre-acento: var(--claro-panel);
+  --fuerza-1: var(--claro-fuerza-1);
+  --fuerza-2: var(--claro-fuerza-2);
+  --fuerza-3: var(--claro-fuerza-3);
   color-scheme: light;
 }
 
@@ -101,6 +115,9 @@
   --color-borde: var(--borde);
   --color-acento: var(--acento);
   --color-sobre-acento: var(--sobre-acento);
+  --color-fuerza-1: var(--fuerza-1);
+  --color-fuerza-2: var(--fuerza-2);
+  --color-fuerza-3: var(--fuerza-3);
   /* La voz del sistema (capa C): el recuadro azul de arranque, igual en los dos temas. */
   --color-bios: var(--azul-vitae);
   --color-bios-texto: var(--bios-texto);
@@ -207,8 +224,8 @@
   }
 }
 
-/* Los campos cortos, de a dos por fila en computador. Etiquetas, ayudas y controles quedan alineados aunque una ayuda ocupe más
-   líneas que la de al lado: cada campo reparte sus partes en las mismas cuatro filas. */
+/* Los campos cortos, de a dos por fila en computador. Etiquetas y cajas quedan alineadas aunque una etiqueta ocupe más líneas que la de al
+   lado: cada campo reparte etiqueta, caja, ayuda y error en las mismas cuatro filas. */
 .columnas {
   display: grid;
   gap: 1.5rem;
@@ -236,7 +253,7 @@
     grid-row: 2;
   }
 
-  .columnas > * > :nth-last-child(2) {
+  .columnas > * > :nth-child(3) {
     grid-row: 3;
   }
 

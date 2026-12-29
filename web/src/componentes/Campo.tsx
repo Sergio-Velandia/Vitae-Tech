@@ -1,5 +1,6 @@
 import { CircleAlert, Eye } from 'lucide-react'
 import { useState, type InputHTMLAttributes, type Ref } from 'react'
+import { descripcionDe } from './descripcion.ts'
 
 type AtributosInput = Omit<InputHTMLAttributes<HTMLInputElement>, 'id' | 'value' | 'onChange' | 'onBlur' | 'type'>
 
@@ -26,20 +27,11 @@ export const CLASES_INPUT =
  * es solo del N.º de la orden), ligado al campo con aria-describedby y anunciado con aria-live.
  */
 export function Campo({ id, etiqueta, valor, alCambiar, alSalir, error, pista, tipo = 'text', opcional, ref, ...resto }: PropsCampo) {
-  const idPista = `${id}-pista`
-  const idError = `${id}-error`
-  const describe = [pista ? idPista : null, idError].filter(Boolean).join(' ')
-
   return (
     <div>
       <Etiqueta para={id} opcional={opcional}>
         {etiqueta}
       </Etiqueta>
-      {pista && (
-        <p id={idPista} className="text-sm text-secundario">
-          {pista}
-        </p>
-      )}
       <input
         {...resto}
         ref={ref}
@@ -49,10 +41,11 @@ export function Campo({ id, etiqueta, valor, alCambiar, alSalir, error, pista, t
         onChange={(evento) => alCambiar(evento.target.value)}
         onBlur={alSalir}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describe}
+        aria-describedby={descripcionDe(id, pista)}
         className={`mt-1.5 ${CLASES_INPUT} ${error ? 'border-texto ring-1 ring-texto ring-inset' : 'border-borde'}`}
       />
-      <MensajeDeCampo id={idError} error={error} />
+      <Pista id={id}>{pista}</Pista>
+      <MensajeDeCampo id={`${id}-error`} error={error} />
     </div>
   )
 }
@@ -64,6 +57,16 @@ export function Etiqueta({ para, opcional, children }: { para: string; opcional?
       {children}
       {opcional && <span className="font-normal text-secundario"> (opcional)</span>}
     </label>
+  )
+}
+
+/** La ayuda de un campo, siempre debajo de la caja: encima, dejaba un hueco en el campo de al lado. */
+export function Pista({ id, children }: { id: string; children: string | undefined }) {
+  if (!children) return null
+  return (
+    <p id={`${id}-pista`} className="mt-1.5 text-sm text-secundario">
+      {children}
+    </p>
   )
 }
 
@@ -85,20 +88,11 @@ export function MensajeDeCampo({ id, error }: { id: string; error: string | unde
 export function CampoContrasena(props: Omit<PropsCampo, 'tipo'>) {
   const [visible, setVisible] = useState(false)
   const { id, etiqueta, valor, alCambiar, alSalir, error, pista, opcional: _opcional, ref, ...resto } = props
-  const idPista = `${id}-pista`
-  const idError = `${id}-error`
-  const describe = [pista ? idPista : null, idError].filter(Boolean).join(' ')
-
   return (
     <div>
       <label htmlFor={id} className="block font-semibold">
         {etiqueta}
       </label>
-      {pista && (
-        <p id={idPista} className="text-sm text-secundario">
-          {pista}
-        </p>
-      )}
       <div className="relative mt-1.5">
         <input
           {...resto}
@@ -112,7 +106,7 @@ export function CampoContrasena(props: Omit<PropsCampo, 'tipo'>) {
           autoCapitalize="none"
           autoCorrect="off"
           aria-invalid={error ? true : undefined}
-          aria-describedby={describe}
+          aria-describedby={descripcionDe(id, pista)}
           className={`${CLASES_INPUT} pr-14 ${error ? 'border-texto ring-1 ring-texto ring-inset' : 'border-borde'}`}
         />
         <button
@@ -126,7 +120,8 @@ export function CampoContrasena(props: Omit<PropsCampo, 'tipo'>) {
           <Eye aria-hidden className="size-5" />
         </button>
       </div>
-      <MensajeDeCampo id={idError} error={error} />
+      <Pista id={id}>{pista}</Pista>
+      <MensajeDeCampo id={`${id}-error`} error={error} />
     </div>
   )
 }

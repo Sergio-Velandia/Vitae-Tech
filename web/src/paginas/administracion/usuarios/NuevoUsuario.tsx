@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { asignarEmpresa, crearCliente, rutaEmpresas } from '../../../api/administracion.ts'
 import type { Empresa, ListaPaginada, UsuarioAdministrado } from '../../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
-import { Campo } from '../../../componentes/Campo.tsx'
+import { Campo, Pista } from '../../../componentes/Campo.tsx'
 import { Columnas } from '../../../componentes/Columnas.tsx'
 import { Casilla } from '../../../componentes/Controles.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
@@ -20,13 +20,10 @@ function Casillas({ empresas, elegidas, alCambiar }: { empresas: Empresa[]; eleg
       <legend className="font-semibold">
         Empresas <span className="font-normal text-secundario">(opcional)</span>
       </legend>
-      <p id="empresas-pista" className="text-sm text-secundario">
-        Las que puede consultar. Sin al menos una activa no podrás enviarle el enlace de invitación.
-      </p>
       {empresas.length === 0 ? (
         <p className="mt-2 text-secundario">No hay empresas activas. Crea una primero.</p>
       ) : (
-        <div className="mt-2 grid gap-2">
+        <div className="mt-1.5 grid gap-2">
           {empresas.map((empresa) => (
             <label key={empresa.id} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-panel px-3 has-checked:border-acento">
               <input
@@ -43,6 +40,7 @@ function Casillas({ empresas, elegidas, alCambiar }: { empresas: Empresa[]; eleg
           ))}
         </div>
       )}
+      <Pista id="empresas">Las que puede consultar. Sin al menos una activa no podrás enviarle el enlace de invitación.</Pista>
     </fieldset>
   )
 }

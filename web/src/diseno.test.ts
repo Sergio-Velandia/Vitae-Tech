@@ -55,6 +55,22 @@ describe('reglas de diseño', () => {
     expect(estilos).not.toMatch(/rojo/i)
   })
 
+  // 3:1 contra la tarjeta es lo que pide la AA para lo que no es texto.
+  it.each(['oscuro', 'claro'])('los colores de la fuerza de la contraseña se distinguen de la tarjeta en el tema %s', (tema) => {
+    const valor = (token: string) => estilos.match(new RegExp(`--${token}: (#[0-9a-f]{6});`))![1]!
+    const luz = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+    }
+    const panel = luz(valor(`${tema}-panel`))
+    const colores = [1, 2, 3].map((n) => valor(`${tema}-fuerza-${n}`))
+    expect(new Set(colores).size).toBe(3)
+    for (const color of colores) {
+      const [claro, oscuro] = [luz(color), panel].sort((x, y) => y - x)
+      expect((claro! + 0.05) / (oscuro! + 0.05)).toBeGreaterThanOrEqual(3)
+    }
+  })
+
   it('nada se anima con transition: all', () => {
     expect(estilos).not.toMatch(/transition:\s*all/)
     expect(buscar(/\btransition-all\b/)).toEqual([])

@@ -13,7 +13,7 @@ export function Aviso({ tipo = 'error', children }: { tipo?: 'error' | 'informac
       {children && (
         <div className={`flex gap-2.5 rounded-md border bg-panel p-3 ${tipo === 'error' ? 'border-texto' : 'border-borde'}`}>
           <Icono aria-hidden className="mt-0.5 size-5 shrink-0" />
-          <div>{children}</div>
+          <div className="min-w-0 wrap-anywhere">{children}</div>
         </div>
       )}
     </div>

@@ -1,7 +1,8 @@
 // Controles de formulario de la base, con el mismo trato de errores que Campo: icono, texto y borde, ligados al
 // control con aria-describedby y anunciados al aparecer.
 import { useId, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
-import { CLASES_INPUT, Etiqueta, MensajeDeCampo } from './Campo.tsx'
+import { CLASES_INPUT, Etiqueta, MensajeDeCampo, Pista } from './Campo.tsx'
+import { descripcionDe } from './descripcion.ts'
 
 const CLASES_ERROR = 'border-texto ring-1 ring-texto ring-inset'
 
@@ -11,19 +12,6 @@ interface Comunes {
   error?: string | undefined
   pista?: string | undefined
   opcional?: boolean | undefined
-}
-
-function describe(id: string, pista: string | undefined) {
-  return [pista ? `${id}-pista` : null, `${id}-error`].filter(Boolean).join(' ')
-}
-
-function Pista({ id, children }: { id: string; children: string | undefined }) {
-  if (!children) return null
-  return (
-    <p id={`${id}-pista`} className="text-sm text-secundario">
-      {children}
-    </p>
-  )
 }
 
 type AtributosArea = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'id' | 'value' | 'onChange' | 'onBlur'>
@@ -38,7 +26,6 @@ export function AreaTexto(
       <Etiqueta para={id} opcional={opcional}>
         {etiqueta}
       </Etiqueta>
-      <Pista id={id}>{pista}</Pista>
       <textarea
         {...resto}
         id={id}
@@ -47,9 +34,10 @@ export function AreaTexto(
         onChange={(evento) => alCambiar(evento.target.value)}
         onBlur={alSalir}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describe(id, pista)}
+        aria-describedby={descripcionDe(id, pista)}
         className={`mt-1.5 ${CLASES_INPUT} py-2.5 leading-normal ${error ? CLASES_ERROR : 'border-borde'}`}
       />
+      <Pista id={id}>{pista}</Pista>
       <MensajeDeCampo id={`${id}-error`} error={error} />
     </div>
   )
@@ -80,7 +68,6 @@ export function Seleccion(
       <Etiqueta para={id} opcional={opcional}>
         {etiqueta}
       </Etiqueta>
-      <Pista id={id}>{pista}</Pista>
       <select
         {...resto}
         id={id}
@@ -88,7 +75,7 @@ export function Seleccion(
         onChange={(evento) => alCambiar(evento.target.value)}
         onBlur={alSalir}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describe(id, pista)}
+        aria-describedby={descripcionDe(id, pista)}
         className={`mt-1.5 ${CLASES_INPUT} ${error ? CLASES_ERROR : 'border-borde'}`}
       >
         {vacia !== undefined && <option value="">{vacia}</option>}
@@ -98,6 +85,7 @@ export function Seleccion(
           </option>
         ))}
       </select>
+      <Pista id={id}>{pista}</Pista>
       <MensajeDeCampo id={`${id}-error`} error={error} />
     </div>
   )
@@ -110,12 +98,11 @@ export function Opciones(
   const { id, etiqueta, error, pista, opcional, valor, alCambiar, opciones } = props
   const nombre = useId()
   return (
-    <fieldset id={id} tabIndex={-1} aria-describedby={describe(id, pista)} aria-invalid={error ? true : undefined} className="outline-none">
+    <fieldset id={id} tabIndex={-1} aria-describedby={descripcionDe(id, pista)} aria-invalid={error ? true : undefined} className="outline-none">
       <legend className="font-semibold">
         {etiqueta}
         {opcional && <span className="font-normal text-secundario"> (opcional)</span>}
       </legend>
-      <Pista id={id}>{pista}</Pista>
       <div className="mt-1.5 flex flex-wrap gap-2">
         {opciones.map((opcion) => (
           <label
@@ -134,6 +121,7 @@ export function Opciones(
           </label>
         ))}
       </div>
+      <Pista id={id}>{pista}</Pista>
       <MensajeDeCampo id={`${id}-error`} error={error} />
     </fieldset>
   )
@@ -179,18 +167,18 @@ export function CampoArchivo(
       <Etiqueta para={id} opcional={opcional}>
         {etiqueta}
       </Etiqueta>
-      <Pista id={id}>{pista}</Pista>
       <input
         id={id}
         type="file"
         accept={acepta}
         onChange={(evento) => alCambiar(evento.target.files?.[0] ?? null)}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describe(id, pista)}
+        aria-describedby={descripcionDe(id, pista)}
         className={`mt-1.5 block w-full rounded-md border bg-panel p-2 text-base file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-md file:border file:border-borde file:bg-fondo file:px-4 file:font-semibold file:text-texto ${error ? CLASES_ERROR : 'border-borde'}`}
       />
       {archivo && <p className="mt-1.5 text-sm text-secundario">{archivo.name}</p>}
       {children}
+      <Pista id={id}>{pista}</Pista>
       <MensajeDeCampo id={`${id}-error`} error={error} />
     </div>
   )

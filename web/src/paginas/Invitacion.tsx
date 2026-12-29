@@ -112,6 +112,9 @@ function CrearContrasena({ token, privacidad, alCambiarElAviso, alUsarlo }: Prop
   const [contrasena, setContrasena] = useState('')
   const [tocado, setTocado] = useState(false)
   const [error, setError] = useState<string | undefined>()
+  // La que la API no aceptó por llevar el nombre o el correo, que esta página no conoce. Mientras no se cambie, sigue sin servir.
+  const [rechazada, setRechazada] = useState<{ contrasena: string; mensaje: string } | null>(null)
+  const revisar = (valor: string) => validar(valor) ?? (rechazada?.contrasena === valor ? rechazada.mensaje : undefined)
   const [enviando, setEnviando] = useState(false)
   const [resultado, setResultado] = useState<'guardada' | 'enlace-no-valido' | null>(null)
   const [mensajeEnlace, setMensajeEnlace] = useState<string>('')
@@ -162,6 +165,7 @@ function CrearContrasena({ token, privacidad, alCambiarElAviso, alUsarlo }: Prop
           setResultado('enlace-no-valido')
         } else if (deContrasena) {
           setError(deContrasena)
+          setRechazada({ contrasena, mensaje: deContrasena })
           refContrasena.current?.focus()
         } else if (problema.erroresDe('acepto')[0] || problema.codigo === 'aviso_cambio') {
           // El aviso cambió, o empezó a pedirse, después de abrir la página: se muestra el que toca.
@@ -234,12 +238,12 @@ function CrearContrasena({ token, privacidad, alCambiarElAviso, alUsarlo }: Prop
               alCambiar={(v) => {
                 setContrasena(v)
                 // Con el mínimo ya escrito, dice de una vez por qué no sirve.
-                setError(tocado || v.length >= LONGITUD_MINIMA ? validar(v) : undefined)
+                setError(tocado || v.length >= LONGITUD_MINIMA ? revisar(v) : undefined)
               }}
               alSalir={() => {
                 if (!contrasena) return
                 setTocado(true)
-                setError(validar(contrasena))
+                setError(revisar(contrasena))
               }}
               error={error}
               autoComplete="new-password"
@@ -247,7 +251,7 @@ function CrearContrasena({ token, privacidad, alCambiarElAviso, alUsarlo }: Prop
               maxLength={200}
               required
             />
-            <BarraDeFuerza contrasena={contrasena} />
+            <BarraDeFuerza contrasena={contrasena} rechazada={rechazada?.contrasena === contrasena} />
           </div>
           {privacidad && (
             <div className="border-t border-borde/40 pt-5">
