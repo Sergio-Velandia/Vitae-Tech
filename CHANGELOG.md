@@ -45,6 +45,10 @@ motivos que se escribieron a mano en las solicitudes de borrado, porque podían 
   nunca viene marcada, y el botón se ven sin bajar.
 - Pie completo en las páginas públicas. Dentro de la app sigue el delgado.
 - Al cerrar una solicitud de borrado, la app avisa si no se borró nada y si quedan textos con el dato sin marcar.
+- Al borrar los datos de una persona, la app sugiere buscar su nombre completo y su correo, avisa si se busca solo una parte del nombre y, antes
+  de borrar la cuenta, recomienda buscar en los textos.
+- En el PDF del historial, un servicio que pasa a otra página la empieza con "Servicio N.º X, continuación".
+- La barra de la contraseña cambia de color según la fuerza. El texto sigue diciendo lo mismo: el color no es la única señal.
 - **Borrar los datos de una persona (RF-21), solo el técnico.** Registra la solicitud, con su fecha límite, busca el dato en todos los textos,
   ve cómo quedaría cada uno y borra solo los que elige. En su lugar queda "[dato personal borrado]", también en el PDF. Una foto o un archivo
   se reemplaza completo, y una cuenta pasa a "Persona eliminada". Sirve para quien no tiene cuenta. No se puede deshacer.

@@ -194,6 +194,7 @@ Un solo azul para la BIOS, la tinta de sello y el acento del tema claro. Contras
 | `--pie-oscuro` | `#2A2E33` | Fondo del pie en el tema oscuro | `#C0C0C0` encima 7,51:1; foco `#8596FF` 5,08:1 |
 | Neutros oscuros | `#141619` fondo, `#1B1E22` panel, `#ECEEF0` texto, `#A3A9B1` secundario, `#6B727B` borde de control | Base oscura | Texto 15,58:1; secundario 7,06:1; borde 3,44:1 |
 | Neutros claros | `#F6F6F4` fondo, `#FFFFFF` panel, `#1A1C1F` texto, `#5B616A` secundario, `#767C84` borde de control | Base clara | Texto 17,08:1; secundario 5,77:1; borde 3,89:1 |
+| Fuerza de la contraseña | Oscuro: `#F0A04B`, `#D6C04A`, `#4FC3B5` y el acento. Claro: `#B45309`, `#7D6B00`, `#0F766E` y el acento | Solo la barra de la contraseña, siempre con su texto | Contra el panel, el peor: 6,22:1 en oscuro y 5,02:1 en claro |
 | Papel | `#FFFFFF`; tinta `#1A1C1F`, secundaria `#4A4F57`; franjas de copia: cliente `#0018A8`, técnico `#8F6A00`, archivo `#A3346B` | Solo documentos de B | Tinta 17,08:1 y secundaria 8,24:1 sobre blanco; franjas 12,38:1, 4,97:1 y 6,44:1 |
 | Plata | `#E8ECF0`, `#C9D0D8`, `#AEB6C0`, `#D9DEE4`; texto `#1B2129` | La etiqueta de activo y la placa; `#C9D0D8` es además el texto secundario del encabezado | Texto 7,91:1 en la zona más oscura; `#C9D0D8` sobre el azul 7,96:1 |
 
@@ -226,7 +227,7 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
   el enlace "Privacidad", en Instrument Sans. Las pantallas del sistema a página completa no llevan ni encabezado
   ni pie.
 - **Ancho:** el contenido va centrado (`Columna` en `Marcos.tsx`), y las páginas no ponen su propio ancho máximo. Los campos cortos van en
-  `Columnas`, de a dos por fila desde 640 px. En computador los botones de `Formulario` se quedan a la vista, salvo con `leerAntes`.
+  `Columnas`, de a dos por fila desde 640 px. La ayuda de un campo va debajo de la caja, con `aria-describedby`; el error, después. En computador los botones de `Formulario` se quedan a la vista, salvo con `leerAntes`.
 - **Ejemplos:** siempre con `VT-EJEMPLO1`, un código que ningún equipo puede tener (`ejemplos.test.js`).
 - **Panel:** cada sección empieza con su título (borde a la izquierda, icono, nombre y cuántos hay), que en el celular se queda
   arriba al bajar. Un título no se rellena, porque parecería un botón. "Por revisar", que pide una acción, se destaca con borde

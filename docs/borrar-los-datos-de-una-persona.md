@@ -15,7 +15,7 @@ revise el aviso y la política.
 
 ## 2. En la app
 
-1. **Busca cada dato por separado:** el nombre completo, el apellido solo, el correo, el teléfono y su usuario de Windows. Si le dicen de
+1. **Busca cada dato por separado, empezando por el nombre completo:** después el apellido solo, el correo, el teléfono y su usuario de Windows. Si le dicen de
    otra forma, busca también el apodo. No importan las mayúsculas ni las tildes, pero no encuentra un nombre mal escrito.
 2. Lee cómo queda cada texto y marca solo los que hablan de esa persona. Otra puede llamarse igual.
 3. **Abre las fotos y los archivos** de los equipos de su empresa. La búsqueda no ve lo que hay dentro. Un archivo se borra completo.

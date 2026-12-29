@@ -1307,4 +1307,18 @@ Sigue los dos bocetos que aprobó el dueño, para `/privacidad` y para la autori
 - **El sello EN REVISIÓN pasa a EN CURSO,** el estado que muestra la app. "En revisión" se confundía con un equipo por revisar.
 - **El código de ejemplo es `VT-EJEMPLO1`.** Lleva una O y un 1, que los códigos de verdad no usan: ninguno puede llegar a ser ese.
 
+Ajustes del mismo día, después de que el dueño probara y aprobara la tanda:
+
+- **La ayuda de un campo va debajo de la caja,** en todos los formularios y ligada con `aria-describedby`. Encima, dejaba un hueco en el campo de
+  al lado. El error va después de la ayuda.
+- **La fuerza de la contraseña tiene color propio** (tokens `--fuerza-1` a `--fuerza-3`, y el acento en el último nivel), con al menos 3:1 contra la
+  tarjeta en los dos temas. Sin rojo, porque una contraseña débil no es un error. Si la API la rechaza por el nombre, la barra baja al primer nivel.
+- **Una sección de la política se marca cuando su título llega a dos quintos de la pantalla,** no cuando ya está arriba. En la última pantalla esa
+  línea baja, porque las últimas secciones no alcanzan a subir. La que se elige en el índice queda marcada hasta que la persona se mueva.
+- **Buscar solo una parte del nombre avisa, pero no lo impide:** a veces el texto solo dice el nombre de pila. Tampoco se obliga a buscar antes de
+  borrar la cuenta; se recomienda, porque después la app ya no sabe qué buscar.
+- **Los botones fijos son solo para ventanas de 1024 px de ancho y 640 px de alto o más.** En una más pequeña taparían los campos.
+
+Por confirmar: la ficha en la app también repite "Diagnóstico", como etapa y como etiqueta. El dueño pidió quitarlo en el PDF, y solo se quitó ahí.
+
 Pendiente para el cierre de la fase (D2): las capturas del README, que son de la `v0.4.0`.
