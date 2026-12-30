@@ -117,6 +117,7 @@ public sealed class LimiteIntentosTests(ApiFixture api)
         [
             .. Directory.GetFiles(raiz, "docker-compose*.yml"), Path.Combine(raiz, ".env.example"), Path.Combine(api, "Dockerfile"),
             .. Directory.GetFiles(api, "appsettings*.json"), Path.Combine(api, "Properties", "launchSettings.json"),
+            .. Directory.GetFiles(Path.Combine(raiz, ".github", "workflows"), "*.yml"),
         ];
         var loNombran = configuracion.Where(a => File.ReadAllText(a).Contains(Cupo, StringComparison.OrdinalIgnoreCase)).Select(Path.GetFileName);
         Assert.Equal(["appsettings.json", "docker-compose.e2e.yml"], loNombran.Order(StringComparer.Ordinal));
