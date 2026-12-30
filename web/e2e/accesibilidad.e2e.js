@@ -207,6 +207,16 @@ test('axe-core encuentra un error si lo hay', async ({ page }) => {
   expect(await revisarConAxe(page)).toEqual([expect.stringContaining('axe button-name')])
 })
 
+test('la revisión no da por buena la pantalla de una API que pide esperar o que falla', async ({ page }) => {
+  for (const [status, titulo] of [[429, 'Espera un momento'], [500, 'El sistema tuvo un error']]) {
+    await page.route('**/api/**', (r) => r.fulfill({ status, contentType: 'application/problem+json', headers: { 'Retry-After': '9' }, body: '{}' }))
+    await page.goto('/equipos')
+    await expect(page.getByRole('heading', { name: titulo })).toBeVisible()
+    expect(await page.evaluate(revisar)).toContainEqual(expect.stringContaining(`no es la página: <h1> "${titulo}`))
+    await page.unroute('**/api/**')
+  }
+})
+
 test('con movimiento reducido nada se mueve; sin él, solo el cursor de la carga', async ({ browser }) => {
   for (const [reducedMotion, animaciones] of [['reduce', 0], ['no-preference', 1]]) {
     const pagina = await (await browser.newContext({ reducedMotion })).newPage()

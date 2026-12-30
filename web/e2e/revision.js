@@ -64,6 +64,11 @@ export function revisar() {
     }
   }
 
+  // Si la API pidió esperar o falló, lo que se ve es el recuadro del sistema y no la página: darla por buena no revisa nada.
+  for (const titulo of document.querySelectorAll('h1, h2')) {
+    if (visible(titulo) && ['Espera un momento', 'El sistema tuvo un error'].includes(titulo.textContent.trim())) problemas.push(`no es la página: ${di(titulo)}`)
+  }
+
   // Estructura: un h1, sin saltos de nivel, una región principal, ids únicos y referencias que existen.
   const titulos = [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].filter(visible)
   const niveles = titulos.map((t) => Number(t.tagName[1]))

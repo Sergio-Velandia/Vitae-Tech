@@ -28,6 +28,9 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Postgres: Host=postgres;Port=5432;Database=vitae_e2e;Username=vitae;Gss Encryption Mode=Disable
       Jwt__Clave: ${E2E_JWT_CLAVE:?La crea web/scripts/e2e.mjs en cada corrida}
+      # Aquí todas las personas salen de una misma conexión y cada página que se abre renueva la sesión. El cupo real es 60 y lo
+      # comprueba LimiteIntentosTests, que también falla si este valor aparece en otra configuración.
+      LimiteIntentos__RenovacionPorIp: "600"
     ports:
       - "127.0.0.1:8090:8080"
     depends_on:
