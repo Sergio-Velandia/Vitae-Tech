@@ -71,11 +71,12 @@ Un solo proyecto de API, una carpeta por componente del diagrama C4:
 | `web/src/api/contrato.gen.ts`, `contrato.ts`, `web/scripts/contrato-api.mjs` | SPA | Los tipos de la API generados desde `swagger.json` y su comparación con `tipos.ts` al compilar. La CI falla si el generado quedó viejo |
 | `web/src/arranque` | SPA | Capa C: recuadro de arranque y pantallas del sistema (carga, sin conexión, error, 404, vacío) |
 | `web/src/componentes`, `paginas`, `tema` | SPA | Base: campos y controles, botones, avisos, marcos, recorrido del servicio, línea de vida (el detalle de cada tipo de evento en `lineaDeVida/`, con las acciones de cada servicio y la parte interna del admin) e imágenes con token; páginas (panel del técnico en `/panel`, lista, "Por revisar" y ficha en `/equipos/:codigo`, la ruta del QR); tema oscuro y claro |
+| `web/src/componentes/CampoFecha.tsx`, `Calendario.tsx`, `CampoFechaHora.tsx`, `web/src/utilidades/fechas.ts` | SPA | Toda fecha se pide aquí: se escribe como dd/mm/aaaa o se elige en el calendario propio; con el dedo, el del teléfono. Nunca `type="date"` en otro archivo (`diseno.test.ts`) |
 | `web/src/paginas/acciones` | SPA | Una página por acción bajo `/equipos/:codigo/…` (alta en `/equipos/nuevo`): confirmar (y ajustar y confirmar), rechazar, baja, abrir servicio, etapa siguiente, evidencia, foto, parte interna, traslado (`Trasladar.tsx`) y correcciones (`Correcciones.tsx`: datos del equipo, etapa y cambio; `periodoAnterior.ts`: avisa si el registro es de cuando el equipo era de otra empresa). Las del admin no existen para el cliente |
 | `web/src/paginas/administracion` | SPA | Solo admin, bajo `/administracion`: empresas, usuarios (una página por archivo en `usuarios/`; la app solo crea clientes), membresías y enlace de invitación (solo en memoria, nunca guardado) |
 | `web/src/paginas/administracion/borrados` | SPA | Borrar los datos de una persona: solicitud, búsqueda, archivos, cuenta y constancia. Lo buscado vive solo en memoria |
 | `web/src/paginas/Autorizar.tsx`, `Privacidad.tsx` | SPA | Lo que ve un cliente sin autorización, en la dirección a la que iba, y la política pública en `/privacidad`, con su índice (`politica.ts`). `TextoLegal.tsx` pinta los textos sin interpretar HTML. Los resúmenes de `Consentimiento.tsx` y `Privacidad.tsx` se revisan con cada edición nueva: `politica.test.js` lo exige |
-| `web/src/demo` | SPA | Lo que solo existe compilando con `--mode demo` (`ES_DEMO`): aviso fijo, entrada por papel y lo no disponible |
+| `web/src/demo` | SPA | Lo que solo existe compilando con `--mode demo` (`ES_DEMO`): aviso fijo, entrada por papel con la etiqueta de un equipo, y lo no disponible |
 | `web/src/partes.ts` | SPA | Las partes que se descargan al abrirlas (administración y formularios) y `ErrorDeDescarga` |
 | `web/src/utilidades` | SPA | `useConsulta`, `useArchivo` (URL `blob:` que se liberan), `useFormulario` con borrador por persona en `sessionStorage` (`borrador.ts`, se borra al cerrar sesión), `vigencia.ts` (qué hacer si los datos cambiaron mientras se escribía), `usePasos`, `diferencias.ts` (comparación palabra por palabra de las correcciones) y formatos iguales a los del PDF (hora de Colombia) |
 | `web/src/estilos.css`, `web/public/fuentes` | SPA | Paleta y tokens por tema; fuentes woff2 autoalojadas con sus licencias |
@@ -273,11 +274,11 @@ Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), apro
 la C), con los ajustes que pidió ya hechos y sin unir. `MedioDeLaSolicitud` está aplicada a su base desde ese día, con su OK, otra copia y un
 ensayo.
 
-Tanda D2 (demo y cierre), hecha el 2026-12-29 en `feat/fase-5-tanda-d2` (sale de la D1), sin unir y esperando la prueba del dueño. **`MarcaDemo` no está
+Tanda D2 (demo y cierre), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d2` (sale de la D1), con los ajustes que pidió ya hechos y sin unir. **`MarcaDemo` no está
 aplicada a su base:** hace falta su OK, con copia y ensayo. Hasta entonces no se reconstruye su API desde esta rama, porque en Development aplica las
 migraciones al arrancar.
 
-**Siguiente:** que el dueño pruebe la D2; después, unir las cinco ramas de la fase, el tag y el release `v0.5.0`, con su OK.
+**Siguiente:** que el dueño mire los ajustes de la D2; después, unir las cinco ramas de la fase, el tag y el release `v0.5.0`, con su OK.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 

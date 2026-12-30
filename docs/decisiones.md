@@ -1362,6 +1362,19 @@ Por confirmar:
 - La demo admite una sola instancia de la API: la espera y los cupos viven en memoria.
 - Un visitante puede escribir algo ofensivo y otros lo verán hasta el reinicio. El riesgo se acepta por ahora; bajar los minutos lo reduce.
 
+### Ajustes de la prueba del dueño (2026-12-29)
+
+- **Calendario propio, sin librería.** El del navegador muestra la fecha en el idioma del equipo: en uno en inglés, 03/05 es 5 de marzo. Con las
+  piezas que ya trae el navegador (`<dialog>` se encarga del foco y de Escape) son unos 3 kB comprimidos, y no hay que mantener al día
+  una dependencia. En una pantalla táctil se conserva el del teléfono, que es mejor con el dedo. Una prueba de diseño impide usar
+  `type="date"` fuera de `CampoFecha`.
+- **Lo mal escrito no se borra.** Se queda en el campo y el error dice qué pasa. El año va siempre con cuatro cifras: "26" se presta a dudas.
+- **La hora sigue siendo el campo del navegador.** Solo se pide al corregir una etapa, y el pedido era sobre las fechas.
+- **La etiqueta de la entrada sale de la API** (`GET /api/demo/etiqueta`, solo en modo demo y sin sesión), con la misma función que las demás. Es
+  siempre de un equipo ficticio que ven los dos papeles.
+- **Por confirmar:** en local, el QR de la demo lleva a `localhost`, así que un celular no lo abre. Con el dominio de la Fase 6, sí. Mientras tanto,
+  debajo de la etiqueta hay un enlace al mismo equipo.
+
 ## 2026-12-29: con datos reales, las migraciones no se aplican solas (pendiente para la Fase 6)
 
 Lo decidió el dueño. En una base con datos reales, ninguna migración se aplica al arrancar la API. Cada una lleva, en este orden:

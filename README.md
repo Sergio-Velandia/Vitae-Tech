@@ -138,7 +138,7 @@ correcciones y baja. Cada servicio tiene dentro sus etapas: Ingreso, Diagnóstic
 La aplicación web, pensada primero para el celular, y los documentos en PDF.
 
 - **Panel del técnico:** los equipos por revisar, los servicios en curso con el botón de la etapa que sigue y los equipos
-  con más de seis meses sin servicio.
+  con más de seis meses sin servicio, para abrirles uno.
 - **Lista de equipos** separada por empresa, con el estado y el último servicio de cada uno. El técnico busca por código,
   serial, marca, modelo, empresa o a quién está asignado; el cliente, por código.
 - **Ficha del equipo**, la página que abre el QR: el servicio en curso con su recorrido, los datos, la etiqueta, la foto y la

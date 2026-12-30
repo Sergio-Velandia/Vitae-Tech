@@ -47,6 +47,12 @@ motivos que se escribieron a mano en las solicitudes de borrado, porque podían 
 - **Demo que se reinicia sola (RF-22),** con su propia base: `npm run demo`. Se entra como técnico o como cliente sin contraseña, y un aviso
   fijo dice que otros ven lo escrito y a qué hora se borra. No admite archivos ni cambios en cuentas, empresas o borrados, y limita las
   peticiones y los registros. En la aplicación de siempre no existe nada de esto. Guía: `docs/demo.md`.
+- **Calendario propio en todos los campos de fecha:** en español, dd/mm/aaaa y con la semana desde el lunes. La fecha también se escribe a mano,
+  el mes y el año se cambian de una vez y todo se puede usar con el teclado o un lector de pantalla. En una pantalla táctil sale el del
+  teléfono. Pesa unos 3 kB, sin ninguna librería, y solo se descarga con los formularios.
+- La entrada de la demo dice qué es Vitae Tech y muestra la etiqueta de un equipo: su QR abre ese equipo, y si no hay sesión, primero se elige
+  el papel. Al final, quién la hizo, con su portafolio y el código.
+- En el panel, "Más de seis meses sin servicio" trae el botón "Abrir servicio".
 - PostgreSQL rechaza vaciar cualquier tabla (`TRUNCATE`) de una base que no sea la de la demo.
 - **`/privacidad` más fácil de leer:** resumen en cuatro fichas, índice que marca la sección (desplegable en el celular), datos en filas, botón
   "Volver" y el acceso a "Borrar mis datos" siempre a la vista.

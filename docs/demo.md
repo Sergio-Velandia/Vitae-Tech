@@ -21,6 +21,8 @@ en `localhost`. Usa una ventana de incógnito para la demo.
 ## Qué puede hacer un visitante
 
 - Entrar como técnico o como cliente con un botón, sin contraseña.
+- Escanear la etiqueta de la entrada: abre ese equipo después de elegir el papel. En local el QR lleva a `localhost`, así que un celular no lo
+  abre; el enlace de debajo hace lo mismo en el computador.
 - Registrar y revisar equipos, atender servicios, corregir, guardar la parte interna, dar de baja y trasladar.
 - Mirar la administración, sin cambiarla.
 
