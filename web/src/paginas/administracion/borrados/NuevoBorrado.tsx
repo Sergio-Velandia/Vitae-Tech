@@ -4,14 +4,15 @@ import { registrarSolicitud } from '../../../api/supresiones.ts'
 import type { MedioSolicitud } from '../../../api/contrato.gen.ts'
 import type { ListaPaginada, SolicitudConConstancia, UsuarioAdministrado } from '../../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../../arranque/EnPagina.tsx'
-import { Campo } from '../../../componentes/Campo.tsx'
+import { CampoFecha } from '../../../componentes/CampoFecha.tsx'
 import { Columnas } from '../../../componentes/Columnas.tsx'
 import { Seleccion } from '../../../componentes/Controles.tsx'
 import { Formulario } from '../../../componentes/Formulario.tsx'
 import { useConsulta } from '../../../utilidades/useConsulta.ts'
+import { errorDeFecha, hoyEnColombia } from '../../../utilidades/fechas.ts'
 import { useFormulario } from '../../../utilidades/useFormulario.ts'
 import { EncabezadoDetalle } from '../comun.tsx'
-import { hoy, LISTA, MEDIO, rutaDe } from './comun.ts'
+import { LISTA, MEDIO, rutaDe } from './comun.ts'
 
 export function PaginaNuevoBorrado() {
   const [consulta, reintentar] = useConsulta<ListaPaginada<UsuarioAdministrado>>(rutaUsuarios())
@@ -38,7 +39,9 @@ export function PaginaNuevoBorrado() {
 }
 
 const validar = (v: { solicitadaEn: string; medio: string; usuarioId: string }) => ({
-  solicitadaEn: !v.solicitadaEn ? 'Escribe qué día llegó la solicitud.' : v.solicitadaEn > hoy() ? 'Ese día todavía no llega.' : undefined,
+  solicitadaEn: !v.solicitadaEn
+    ? 'Escribe qué día llegó la solicitud.'
+    : (errorDeFecha(v.solicitadaEn) ?? (v.solicitadaEn > hoyEnColombia() ? 'Ese día todavía no llega.' : undefined)),
   medio: v.medio ? undefined : 'Elige cómo llegó la solicitud.',
 })
 
@@ -48,7 +51,7 @@ function FormularioSolicitud({ cuentas }: { cuentas: UsuarioAdministrado[] }) {
   // Sin borrador: diría de quién es la solicitud, y quedaría guardado en la pestaña.
   const formulario = useFormulario({
     borrador: null,
-    inicial: { solicitadaEn: hoy(), medio: '', usuarioId: cuentas.some((c) => c.id === elegida) ? elegida! : '' },
+    inicial: { solicitadaEn: hoyEnColombia(), medio: '', usuarioId: cuentas.some((c) => c.id === elegida) ? elegida! : '' },
     validar,
   })
 
@@ -63,12 +66,11 @@ function FormularioSolicitud({ cuentas }: { cuentas: UsuarioAdministrado[] }) {
   return (
     <Formulario formulario={formulario} alEnviar={enviar} textoEnviar="Registrar solicitud" textoOcupado="Registrando…" cancelar={LISTA}>
       <Columnas>
-        <Campo
+        <CampoFecha
           {...formulario.campo('solicitadaEn')}
           etiqueta="Día en que llegó"
           pista="Desde el día siguiente cuentan los 15 días hábiles."
-          tipo="date"
-          max={hoy()}
+          max={hoyEnColombia()}
         />
         <Seleccion
           {...formulario.campo('medio')}

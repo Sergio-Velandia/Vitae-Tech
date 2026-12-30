@@ -13,7 +13,8 @@ interface PropsCampo extends AtributosInput {
   alSalir?: () => void
   error?: string | undefined
   pista?: string
-  tipo?: 'text' | 'email' | 'password' | 'date' | 'datetime-local'
+  /** Una fecha va en CampoFecha. */
+  tipo?: 'text' | 'email' | 'password'
   /** Muestra "(opcional)" junto a la etiqueta. */
   opcional?: boolean
   ref?: Ref<HTMLInputElement>

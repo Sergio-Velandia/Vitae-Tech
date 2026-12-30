@@ -17,5 +17,15 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-tema')
 })
 
+// jsdom no trae las ventanas modales. Que atrapen el foco y se cierren con Escape lo comprueba web/e2e, con el navegador.
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  if (!this.open) return
+  this.open = false
+  this.dispatchEvent(new Event('close'))
+}
+
 // jsdom no dibuja: no tiene a dónde subir. Que suba de verdad lo comprueba web/e2e.
 Element.prototype.scrollIntoView = () => undefined

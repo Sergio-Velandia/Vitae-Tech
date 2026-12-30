@@ -100,11 +100,21 @@ describe('solicitudes de borrado', () => {
     expect(within(elegida).queryByText(/Persona eliminada/)).toBeNull()
     await usuario.click(screen.getByRole('button', { name: 'Registrar solicitud' }))
     expect(screen.getByText('Elige cómo llegó la solicitud.')).toBeTruthy()
-    // Lo que se escribe aquí no se borra después: no hay dónde escribir el dato de la persona.
-    expect(screen.queryByRole('textbox')).toBeNull()
+    // Lo que se escribe aquí no se borra después: solo se escribe el día, y lo que no es una fecha no se envía ni se guarda.
+    const [dia, ...otros] = screen.getAllByRole<HTMLInputElement>('textbox')
+    expect([dia!.id, otros]).toEqual(['solicitadaEn', []])
+    const deHoy = dia!.value
+    await usuario.clear(dia!)
+    await usuario.type(dia!, 'Nombre Ficticio')
     const medio = screen.getByLabelText<HTMLSelectElement>('Cómo llegó')
     expect([...medio.options].map((o) => o.text)).toEqual(['Elige una opción', 'Por correo', 'Por teléfono', 'En persona', 'Por otro medio'])
     await usuario.selectOptions(medio, 'En persona')
+    await usuario.click(screen.getByRole('button', { name: 'Registrar solicitud' }))
+    expect(screen.getByText(/^Escribe la fecha como día\/mes\/año/)).toBeTruthy()
+    expect(falsa.contar('POST /api/supresiones')).toBe(0)
+    expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('Ficticio')
+    await usuario.clear(dia!)
+    await usuario.type(dia!, deHoy)
     expect(JSON.stringify({ ...sessionStorage, ...localStorage })).not.toContain('us-1')
     await usuario.click(screen.getByRole('button', { name: 'Registrar solicitud' }))
     await waitFor(() => expect(direccion()).toBe('/administracion/borrados/so-1'))

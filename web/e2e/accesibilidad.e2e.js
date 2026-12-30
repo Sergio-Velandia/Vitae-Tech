@@ -40,8 +40,8 @@ async function recorrerConTeclado(p) {
       const el = document.activeElement
       if (!el || el === document.body) return null
       window.visitadosConTab ??= new WeakSet()
-      // Un campo de fecha tiene varias paradas por dentro: día, mes, año y calendario.
-      if (window.ultimoConTab === el && el.type === 'date') return 'sigue'
+      // Un campo de hora tiene varias paradas por dentro: hora, minutos y reloj.
+      if (window.ultimoConTab === el && el.type === 'time') return 'sigue'
       window.ultimoConTab = el
       if (window.visitadosConTab.has(el)) return null
       window.visitadosConTab.add(el)

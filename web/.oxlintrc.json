@@ -9,6 +9,7 @@
     "react/react-in-jsx-scope": "off",
     "typescript/no-explicit-any": "error",
     "no-console": "error",
+    "jsx-a11y/no-noninteractive-element-to-interactive-role": ["error", { "table": ["grid"] }],
     "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }]
   },
   "ignorePatterns": ["dist", "node_modules"]

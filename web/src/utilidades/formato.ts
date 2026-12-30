@@ -11,14 +11,10 @@ import type {
   TipoEquipo,
   TipoEvidencia,
 } from '../api/tipos.ts'
+import { MESES } from './fechas.ts'
 
 /** Colombia está en UTC−5 todo el año, sin horario de verano. */
 const DESFASE_COLOMBIA_MS = -5 * 3_600_000
-
-const MESES = [
-  'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre',
-  'diciembre',
-]
 
 const enColombia = (iso: string) => new Date(Date.parse(iso) + DESFASE_COLOMBIA_MS)
 const dosCifras = (n: number) => String(n).padStart(2, '0')
@@ -218,10 +214,10 @@ export function valorCampo(clave: string, valor: unknown): string {
   return valor
 }
 
-/** Una fecha de la API como valor de un campo datetime-local, en hora de Colombia: "2026-12-18T13:38". */
+/** Una fecha de la API como valor de un campo de fecha y hora, en hora de Colombia: "2026-12-18T13:38". */
 export const aHoraColombia = (iso: string) => new Date(Date.parse(iso) - 5 * 3_600_000).toISOString().slice(0, 16)
 
-/** Un valor de datetime-local escrito en hora de Colombia, como fecha para la API. */
+/** Un valor de ese campo escrito en hora de Colombia, como fecha para la API. */
 export const desdeHoraColombia = (local: string) => new Date(`${local}:00-05:00`).toISOString()
 
 /** "$ 180.000": pesos colombianos sin decimales. */

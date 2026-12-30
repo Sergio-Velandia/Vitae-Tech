@@ -80,7 +80,12 @@ describe('corregir una etapa', () => {
 
     await usuario.clear(diagnostico)
     await usuario.type(diagnostico, 'Le falta memoria RAM y limpieza.')
-    fireEvent.change(screen.getByLabelText('Fecha y hora'), { target: { value: '2026-11-30T15:00' } })
+    // A medio escribir no se rompe nada; una fecha que no existe se dice en su campo.
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '31/11/2026' } })
+    fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '15:00' } })
+    await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
+    expect(await screen.findByText('Esa fecha no existe. Revisa el día, el mes y el año.')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '30/11/2026' } })
     await usuario.click(screen.getByRole('button', { name: 'Siguiente: revisa la corrección' }))
     await mirarElPaso()
 

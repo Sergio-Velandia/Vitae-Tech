@@ -46,6 +46,10 @@ describe('reglas de diseño', () => {
     expect(estilos).not.toMatch(/\.placa:(?:hover|focus|active)/)
   })
 
+  it('toda fecha se pide con CampoFecha: el del navegador cambia de idioma y de orden según el equipo', () => {
+    expect(buscar(/type="(?:date|datetime-local|month|week)"/).map((donde) => donde.split(':')[0])).toEqual(['./componentes/CampoFecha.tsx'])
+  })
+
   it('las tarjetas salen de TARJETA: el mismo fondo y el mismo borde en toda la aplicación', () => {
     expect(buscar(/\bborder border-borde\/\d+ bg-panel/)).toEqual([expect.stringContaining('./componentes/tarjeta.ts')])
   })

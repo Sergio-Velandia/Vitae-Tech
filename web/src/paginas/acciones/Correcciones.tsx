@@ -11,9 +11,11 @@ import type { CambioComponente, Equipo, Etapa, EventoHistorial, Servicio } from 
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { CampoFechaHora } from '../../componentes/CampoFechaHora.tsx'
 import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto } from '../../componentes/Controles.tsx'
 import { FormularioPorPasos } from '../../componentes/FormularioPorPasos.tsx'
+import { errorDeFecha, esFecha, hoyEnColombia, separarHora } from '../../utilidades/fechas.ts'
 import { aHoraColombia, desdeHoraColombia, ETAPAS, NOMBRE_ETAPA, numeroOrden } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario, type Errores, type PropsDeCampo } from '../../utilidades/useFormulario.ts'
@@ -328,6 +330,18 @@ function CargarServicio({ equipo, recargar }: PropsDeEquipo) {
   return <FormularioCorregirEtapa equipo={equipo} recargar={recargar} servicio={servicio} etapa={registrada.etapa} />
 }
 
+/** El momento escrito, para la API; null si todavía no está completo. */
+function momentoDe(valor: string): string | null {
+  const [dia, hora] = separarHora(valor)
+  return esFecha(dia) && hora ? desdeHoraColombia(valor) : null
+}
+
+function errorDeMomento(valor: string): string | undefined {
+  const [dia, hora] = separarHora(valor)
+  if (!dia || !hora) return 'Escribe la fecha y la hora de la etapa.'
+  return errorDeFecha(dia) ?? (valor > aHoraColombia(new Date().toISOString()) ? 'La fecha no puede ser futura.' : undefined)
+}
+
 function textosDe(servicio: Servicio, etapa: Etapa) {
   const registrada = servicio.etapas.find((e) => e.etapa === etapa)!
   return {
@@ -353,7 +367,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
   const contenido = (datos: TextosDeEtapa) => ({
     ...Object.fromEntries(textos.map(({ campo }) => [campo, datos[campo].trim()])),
     observacion: datos.observacion.trim() || null,
-    fecha: datos.fecha ? desdeHoraColombia(datos.fecha) : null,
+    fecha: momentoDe(datos.fecha),
   })
   const pasos = usePasos([[...textos.map((t) => t.campo), 'observacion', 'fecha'], ['motivoCorreccion']])
   const formulario = useFormulario({
@@ -373,11 +387,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
     validar: (v) => {
       const errores: Errores = {
         observacion: v.observacion.trim().length > LARGO ? `Debe tener como máximo ${LARGO} caracteres.` : undefined,
-        fecha: !v.fecha
-          ? 'Escribe la fecha y la hora de la etapa.'
-          : v.fecha > aHoraColombia(new Date().toISOString())
-            ? 'La fecha no puede ser futura.'
-            : undefined,
+        fecha: errorDeMomento(v.fecha),
         motivoCorreccion: errorDeMotivo(v.motivoCorreccion, periodo.anterior),
       }
       for (const { campo, etiqueta } of textos) errores[campo] = textoObligatorio(v[campo], `Escribe ${etiqueta.toLowerCase()}.`)
@@ -405,7 +415,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
           ...Object.fromEntries(textos.map(({ campo }) => [campo, valores[campo].trim()])),
           observacion: valores.observacion.trim() || null,
           // Sin cambio de fecha se conserva la vigente.
-          fecha: valores.fecha === formulario.partida.fecha ? null : desdeHoraColombia(valores.fecha),
+          fecha: valores.fecha === formulario.partida.fecha ? null : momentoDe(valores.fecha),
         },
       })
     })
@@ -441,7 +451,7 @@ function FormularioCorregirEtapa({ equipo, recargar, servicio, etapa }: PropsDeE
             maxLength={LARGO}
             rows={3}
           />
-          <Campo {...c('fecha')} etiqueta="Fecha y hora" pista="Hora de Colombia." tipo="datetime-local" />
+          <CampoFechaHora {...c('fecha')} pistaHora="Hora de Colombia." max={hoyEnColombia()} />
         </>
         <Revision cambios={cambios} motivo={c('motivoCorreccion')} anterior={periodo.anterior} />
       </FormularioPorPasos>

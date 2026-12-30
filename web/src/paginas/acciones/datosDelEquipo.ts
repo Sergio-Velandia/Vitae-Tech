@@ -3,6 +3,7 @@
 import type { DatosFicha, DatosIdentificacion } from '../../api/contrato.gen.ts'
 import type { Equipo, EstadoFisico, TipoAlmacenamiento, TipoEquipo } from '../../api/tipos.ts'
 import { NOMBRE_ESTADO, NOMBRE_ETAPA, nombreCampo, numeroOrden, siNo, valorCampo } from '../../utilidades/formato.ts'
+import { errorDeFecha, hoyEnColombia } from '../../utilidades/fechas.ts'
 import type { Errores } from '../../utilidades/useFormulario.ts'
 import type { Vigencia, Visto } from '../../utilidades/vigencia.ts'
 import type { RecargarEquipo } from './PaginaDeEquipo.tsx'
@@ -137,11 +138,6 @@ function entero(valor: string, vacio: string, maximo: number, ejemplo: string): 
   return undefined
 }
 
-/** Hoy en Colombia, como "2026-12-20", para comparar con un campo de fecha. */
-export function hoyEnColombia(): string {
-  return new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10)
-}
-
 /** Los errores de la identificación y, si `conFicha`, de la ficha técnica. */
 export function validarDatos(v: DatosEquipo, conFicha = true): Errores {
   const sinIdentificador = !v.serial.trim() && !v.codigoInterno.trim()
@@ -163,9 +159,10 @@ export function validarDatos(v: DatosEquipo, conFicha = true): Errores {
     versionSo: obligatorio(v.versionSo, 'Escribe la versión del sistema operativo.', 1, CORTO),
     usoPrincipal: obligatorio(v.usoPrincipal, 'Escribe para qué se usa el equipo.', 2, CORTO),
     asignadoA: obligatorio(v.asignadoA, 'Escribe el área o el cargo que usa el equipo.', 2, CORTO),
-    fechaCompra: v.fechaCompra && v.fechaCompra > hoyEnColombia() ? 'La fecha de compra no puede ser futura.' : undefined,
+    fechaCompra: errorDeFecha(v.fechaCompra) ?? (v.fechaCompra > hoyEnColombia() ? 'La fecha de compra no puede ser futura.' : undefined),
     garantiaHasta:
-      v.garantiaHasta && v.fechaCompra && v.garantiaHasta < v.fechaCompra ? 'La garantía no puede terminar antes de la compra.' : undefined,
+      errorDeFecha(v.garantiaHasta) ??
+      (v.garantiaHasta && !errorDeFecha(v.fechaCompra) && v.garantiaHasta < v.fechaCompra ? 'La garantía no puede terminar antes de la compra.' : undefined),
     placaBase: opcional(v.placaBase),
     grafica: opcional(v.grafica),
     fuente: opcional(v.fuente),

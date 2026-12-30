@@ -2,12 +2,14 @@
 import type { ReactNode } from 'react'
 import type { TipoEquipo } from '../../api/tipos.ts'
 import { Campo } from '../../componentes/Campo.tsx'
+import { CampoFecha } from '../../componentes/CampoFecha.tsx'
 import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
 import { CampoComparado } from '../../componentes/TextoComparado.tsx'
 import { NOMBRE_ALMACENAMIENTO, NOMBRE_ESTADO_FISICO, NOMBRE_TIPO_EQUIPO } from '../../utilidades/formato.ts'
+import { hoyEnColombia } from '../../utilidades/fechas.ts'
 import type { PropsDeCampo } from '../../utilidades/useFormulario.ts'
-import { CORTO, hoyEnColombia, LARGO, type CampoCambiado, type CampoEquipo } from './datosDelEquipo.ts'
+import { CORTO, LARGO, type CampoCambiado, type CampoEquipo } from './datosDelEquipo.ts'
 
 type C = (nombre: CampoEquipo) => PropsDeCampo
 
@@ -104,8 +106,8 @@ export function PasoMasDatos({ c, despues }: { c: C; despues?: ReactNode }) {
     <>
       <p className="max-w-prose text-secundario">Todo es opcional: completa lo que sepas.</p>
       <Columnas>
-        <Campo {...c('fechaCompra')} etiqueta="Fecha de compra" tipo="date" opcional max={hoyEnColombia()} />
-        <Campo {...c('garantiaHasta')} etiqueta="Garantía hasta" tipo="date" opcional />
+        <CampoFecha {...c('fechaCompra')} etiqueta="Fecha de compra" opcional max={hoyEnColombia()} />
+        <CampoFecha {...c('garantiaHasta')} etiqueta="Garantía hasta" opcional />
         <Seleccion
           {...c('estadoFisico')}
           etiqueta="Estado físico"

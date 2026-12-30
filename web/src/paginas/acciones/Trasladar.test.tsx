@@ -79,7 +79,7 @@ describe('trasladar un equipo', () => {
     for (const vacio of ['Uso principal', 'Asignado a', /^Código interno/, /^Ubicación/, /^Horario de uso/, /^Licencias al día/, /^Antivirus/]) {
       expect(valor(vacio)).toBe('')
     }
-    expect([valor('Procesador'), valor('Memoria RAM en GB'), valor(/^Fecha de compra/)]).toEqual(['Procesador de prueba', '16', '2025-03-15'])
+    expect([valor('Procesador'), valor('Memoria RAM en GB'), valor(/^Fecha de compra/)]).toEqual(['Procesador de prueba', '16', '15/03/2025'])
 
     await llenar(usuario)
     const diagnostico = screen.getByLabelText('Cómo se entrega el equipo') as HTMLTextAreaElement

@@ -2,20 +2,18 @@
 import { ErrorApi } from '../../../api/errores.ts'
 import type { MedioSolicitud } from '../../../api/contrato.gen.ts'
 import type { SolicitudDeBorrado } from '../../../api/tipos.ts'
+import { hoyEnColombia } from '../../../utilidades/fechas.ts'
 import { dia, fecha } from '../../../utilidades/formato.ts'
 
 export const LISTA = '/administracion/borrados'
 export const rutaDe = (solicitud: Pick<SolicitudDeBorrado, 'id'>) => `${LISTA}/${solicitud.id}`
-
-/** El día de hoy en Colombia, como lo pide un campo de fecha. */
-export const hoy = () => new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10)
 
 export const cuantos = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`)
 
 /** En qué va una solicitud, en palabras. */
 export function estadoDe({ atendidaEn, limite }: SolicitudDeBorrado): string {
   if (atendidaEn) return `Cerrada el ${fecha(atendidaEn)}`
-  return limite < hoy() ? `Vencida: el límite era el ${dia(limite)}` : `Abierta. Atiéndela a más tardar el ${dia(limite)}`
+  return limite < hoyEnColombia() ? `Vencida: el límite era el ${dia(limite)}` : `Abierta. Atiéndela a más tardar el ${dia(limite)}`
 }
 
 /** Como busca la API: sin distinguir mayúsculas, tildes ni espacios dobles. */
