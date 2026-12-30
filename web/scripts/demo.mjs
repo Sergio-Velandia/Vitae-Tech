@@ -14,7 +14,7 @@ const [argumento] = process.argv.slice(2)
 const parar = argumento === 'parar'
 const minutos = parar ? 120 : Number(argumento ?? 120)
 if (!Number.isInteger(minutos) || minutos < 2 || minutos > 1440) {
-  process.stderr.write('Los minutos entre reinicios van de 2 a 1440. Ejemplo: npm run demo -- 3' + '\n')
+  process.stderr.write('Los minutos entre reinicios van de 2 a 1440. Ejemplo: npm run demo -- 3\n')
   process.exit(1)
 }
 
