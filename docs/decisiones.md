@@ -67,6 +67,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-23: [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual)
 - 2026-12-29: [diseño de las páginas públicas, los formularios y los PDF (tanda D1 de la Fase 5)](#2026-12-29-diseño-de-las-páginas-públicas-los-formularios-y-los-pdf-tanda-d1-de-la-fase-5)
 - 2026-12-29: [demo que se reinicia sola y carga por partes (tanda D2 de la Fase 5)](#2026-12-29-demo-que-se-reinicia-sola-y-carga-por-partes-tanda-d2-de-la-fase-5)
+- 2026-12-29: [detrás de un proxy, la IP real antes de publicar la demo (pendiente para la Fase 6)](#2026-12-29-detrás-de-un-proxy-la-ip-real-antes-de-publicar-la-demo-pendiente-para-la-fase-6)
 - 2026-12-29: [con datos reales, las migraciones no se aplican solas (pendiente para la Fase 6)](#2026-12-29-con-datos-reales-las-migraciones-no-se-aplican-solas-pendiente-para-la-fase-6)
 
 **Documentos en PDF**
@@ -1376,6 +1377,27 @@ Por confirmar:
   certificado propio. Quedan escanear la etiqueta de un equipo trasladado y usar el calendario del teléfono.
 - **Por confirmar:** en local, el QR de la demo lleva a `localhost`, así que un celular no lo abre. Con el dominio de la Fase 6, sí. Mientras tanto,
   debajo de la etiqueta hay un enlace al mismo equipo.
+
+### Lo que encontró la CI antes de publicar la 0.5.0 (2026-12-29)
+
+- **El cupo de renovación de la sesión sube solo en `docker-compose.e2e.yml`** (600). Ahí todas las personas salen de una misma conexión, y cada
+  página que se abre renueva la sesión: en GitHub, que corre más rápido, pasaban de 60 por minuto. El real sigue en 60, y una prueba falla si
+  el valor mayor aparece en otra configuración. Los demás cupos no cambian en ninguna parte.
+- **La revisión de accesibilidad falla si lo que ve es "Espera un momento" o un error del sistema.** Antes podía darlos por buenos en lugar de la
+  página que quería revisar.
+- **El calendario cabe por su estilo, no por un ajuste posterior.** Al achicar la ventana de golpe se salía un instante.
+
+## 2026-12-29: detrás de un proxy, la IP real antes de publicar la demo (pendiente para la Fase 6)
+
+Lo pidió el dueño. Los límites de renovación, de invitaciones, de inicio de sesión y los cupos de la demo se cuentan por la IP de quien llama. Detrás
+del proxy del hosting, la API podría ver a todos con la misma: un solo visitante gastaría el cupo de los demás y los bloquearía a todos juntos.
+
+Antes de publicar:
+
+1. Configurar `ForwardedHeaders` solo con el proxy de confianza del hosting. Si se aceptara de cualquiera, bastaría inventar la cabecera para
+   saltarse los límites.
+2. Una prueba con dos IP detrás del mismo proxy: el cupo de una no afecta a la otra. Y otra con la cabecera falsa, que no se debe creer.
+3. Comprobarlo ya publicado, con dos conexiones distintas, antes de compartir la dirección.
 
 ## 2026-12-29: con datos reales, las migraciones no se aplican solas (pendiente para la Fase 6)
 

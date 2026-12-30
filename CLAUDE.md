@@ -272,6 +272,8 @@ Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
+- Fase 6, antes de publicar la demo (lo pidió el dueño el 2026-12-29): detrás del proxy del hosting, la API podría ver a todos los visitantes con la
+  misma IP, y los límites por conexión los bloquearían a todos juntos. Hay que configurar bien la IP real y probarlo allá.
 - Fase 6, regla del dueño (2026-12-29): con datos reales, las migraciones no se aplican solas al arrancar. Primero, copia de seguridad
   comprobada y su aprobación. Hoy solo se aplican solas en Development (`BaseDatos:AplicarMigraciones`) y en la demo.
 - Fase 6, decisión del dueño (2026-12-29): las pruebas desde el celular (escanear la etiqueta del equipo trasladado y el calendario del teléfono).
