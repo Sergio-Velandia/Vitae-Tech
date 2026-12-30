@@ -1386,6 +1386,11 @@ Por confirmar:
 - **La revisión de accesibilidad falla si lo que ve es "Espera un momento" o un error del sistema.** Antes podía darlos por buenos en lugar de la
   página que quería revisar.
 - **El calendario cabe por su estilo, no por un ajuste posterior.** Al achicar la ventana de golpe se salía un instante.
+- **Las pruebas leen el QR módulo por módulo, sin buscarlo como en una foto.** El código de cada equipo es al azar, y con uno de cada 200 el lector
+  de las pruebas (ZXing) no encontraba el QR en una imagen perfectamente recta, aunque estaba bien dibujado. Con la lectura exacta se midieron 20.000
+  códigos en la etiqueta y 20.000 en el PDF: ninguno falló. Dos de los que antes fallaban quedaron como casos fijos.
+- **Pendiente para la Fase 6:** escanear con un celular la etiqueta de un código difícil, como `VT-SU57466E`. Las pruebas demuestran que el dibujo es
+  correcto, no que todas las cámaras lo encuentren.
 
 ## 2026-12-29: detrás de un proxy, la IP real antes de publicar la demo (pendiente para la Fase 6)
 

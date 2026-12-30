@@ -276,5 +276,6 @@ Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
   misma IP, y los límites por conexión los bloquearían a todos juntos. Hay que configurar bien la IP real y probarlo allá.
 - Fase 6, regla del dueño (2026-12-29): con datos reales, las migraciones no se aplican solas al arrancar. Primero, copia de seguridad
   comprobada y su aprobación. Hoy solo se aplican solas en Development (`BaseDatos:AplicarMigraciones`) y en la demo.
-- Fase 6, decisión del dueño (2026-12-29): las pruebas desde el celular (escanear la etiqueta del equipo trasladado y el calendario del teléfono).
+- Fase 6, decisión del dueño (2026-12-29): las pruebas desde el celular (escanear la etiqueta del equipo trasladado y una con un código
+  difícil, como `VT-SU57466E`, y el calendario del teléfono).
 - Del repaso no queda nada: el 24 (carga por partes) se cerró en la D2.
