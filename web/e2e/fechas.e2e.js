@@ -6,6 +6,8 @@ import { esperarContenido, revisarTemasYAnchos, seVeEntero } from './revision.js
 test('el calendario se usa entero con el teclado, se ve completo y cumple AA; en un celular sale el del teléfono', async ({ browser }) => {
   test.setTimeout(180_000)
   const { pagina: p } = await sesionDe(browser, 'tecnico', { viewport: { width: 1280, height: 800 } })
+  // Deja apagar los ajustes que hace la app cuando la ventana cambia de tamaño. Va antes que los de la app.
+  await p.addInitScript(() => window.addEventListener('resize', (e) => window.sinAjustes && e.stopImmediatePropagation(), true))
   await p.goto('/administracion/borrados/nueva')
   await esperarContenido(p)
   const campo = p.getByRole('textbox', { name: 'Día en que llegó' })
@@ -46,6 +48,16 @@ test('el calendario se usa entero con el teclado, se ve completo y cumple AA; en
 
   await boton.click()
   await calendario.getByRole('combobox', { name: 'Año' }).selectOption('2025')
+  // Al achicar la ventana no se sale ni un instante: cabe por el estilo, sin que ningún código lo acomode.
+  await p.evaluate(() => (window.sinAjustes = true))
+  for (const ancho of [1440, 375, 320]) {
+    await p.setViewportSize({ width: ancho, height: 800 })
+    expect(await calendario.evaluate((el) => {
+      const { left, right } = el.getBoundingClientRect()
+      return left >= 0 && right <= window.innerWidth
+    }), `cabe a ${ancho} px`).toBe(true)
+  }
+  await p.evaluate(() => (window.sinAjustes = false))
   expect(await revisarTemasYAnchos(p)).toEqual([])
   await calendario.getByRole('button', { name: 'miércoles, 5 de marzo de 2025' }).click()
   await expect(campo).toHaveValue('05/03/2025')

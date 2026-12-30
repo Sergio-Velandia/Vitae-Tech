@@ -23,6 +23,8 @@ interface Props {
 const conElDedo = () => typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
 
 const MARGEN = 8
+/** El de `w-84`: siete días de 44 px, sus márgenes y el borde. */
+const ANCHO = '21rem'
 
 /** Un campo de fecha: se escribe a mano (dd/mm/aaaa) o se elige en el calendario. En una pantalla táctil, abre el del teléfono. */
 export function CampoFecha(props: Props) {
@@ -176,12 +178,12 @@ function ConCalendario({ id, etiqueta, valor, alCambiar, alSalir, error, pista, 
 
 /** Debajo del campo; si no cabe, encima; y si tampoco, donde se vea entero. */
 function ubicar(ventana: HTMLElement, campo: DOMRect) {
-  const { offsetHeight: alto, offsetWidth: ancho } = ventana
+  const alto = ventana.offsetHeight
   const debajo = campo.bottom + MARGEN / 2
   const encima = campo.top - alto - MARGEN / 2
   const cabe = (arriba: number) => arriba >= MARGEN && arriba + alto <= window.innerHeight - MARGEN
   const arriba = cabe(debajo) ? debajo : cabe(encima) ? encima : Math.max(MARGEN, window.innerHeight - alto - MARGEN)
-  const izquierda = Math.max(MARGEN, Math.min(campo.left, document.documentElement.clientWidth - ancho - MARGEN))
   ventana.style.top = `${arriba + window.scrollY}px`
-  ventana.style.left = `${izquierda + window.scrollX}px`
+  // El tope a lo ancho es de CSS: si la ventana se achica, el calendario no se sale ni un instante, sin esperar a esta función.
+  ventana.style.left = `clamp(${MARGEN}px, ${campo.left + window.scrollX}px, 100% - ${ANCHO} - ${MARGEN}px)`
 }
