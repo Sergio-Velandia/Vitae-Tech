@@ -1326,7 +1326,7 @@ de seguridad del 2026-12-29 y, hasta que PostgreSQL lo recicle, el registro de t
 
 La ficha en la app también repetía "Diagnóstico", como etapa y como etiqueta. Se quitó con el OK del dueño, para que diga lo mismo que el PDF.
 
-Pendiente para el cierre de la fase (D2): las capturas del README, que son de la `v0.4.0`.
+Las capturas del README se rehicieron al cerrar la D2, con datos de ejemplo y el diseño nuevo.
 
 ## 2026-12-29: demo que se reinicia sola y carga por partes (tanda D2 de la Fase 5)
 

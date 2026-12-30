@@ -157,7 +157,7 @@ La aplicación web, pensada primero para el celular, y los documentos en PDF.
 
 ![Panel del técnico, con el encabezado azul de la marca y un buscador. Debajo, tres listas de tarjetas de equipos ficticios, cada una con su cantidad: "Por revisar", destacada con el color de acento, "Servicios en curso", con el recorrido de cuatro etapas, y "Más de seis meses sin servicio".](docs/img/app-panel.png)
 
-<img src="docs/img/orden-de-servicio.png" width="460" alt="Primera página de una orden de servicio en PDF con datos ficticios: datos del técnico, número de orden en rojo, sello ENTREGADO con borde doble, cliente y equipo, y lo registrado en Ingreso, Diagnóstico, Tratamiento y Entrega.">
+<img src="docs/img/orden-de-servicio.png" width="460" alt="Una orden de servicio en PDF, con datos ficticios y en una sola página: la marca y los datos del técnico, número de orden en rojo, sello ENTREGADO con borde doble, cliente y equipo, lo registrado en Ingreso, Diagnóstico, Tratamiento y Entrega, y el espacio para las dos firmas.">
 
 ## Qué hace la Fase 5
 
