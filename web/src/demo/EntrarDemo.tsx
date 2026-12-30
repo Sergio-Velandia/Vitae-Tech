@@ -5,11 +5,15 @@ import { ErrorApi, ErrorSinConexion } from '../api/errores.ts'
 import { FalloAlEnviar } from '../arranque/EnPagina.tsx'
 import { Aviso } from '../componentes/Aviso.tsx'
 import { Boton } from '../componentes/Boton.tsx'
-import { EtiquetaDeEjemplo } from '../componentes/EtiquetaDeEjemplo.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { TARJETA } from '../componentes/tarjeta.ts'
 import { useSesion } from '../sesion/contexto.ts'
+import { codigoDeEquipo, destinoSeguro } from '../sesion/volver.ts'
 import { useTitulo } from '../utilidades/useTitulo.ts'
+import { EtiquetaDeLaDemo } from './EtiquetaDeLaDemo.tsx'
+
+const PORTAFOLIO = 'https://sergio-velandia.dev/mi-portafolio/'
+const CODIGO = 'https://github.com/Sergio-Velandia/Vitae-Tech'
 
 const PERFILES: { perfil: PerfilDemo; boton: string; que: string }[] = [
   { perfil: 'tecnico', boton: 'Entrar como técnico', que: 'Registra equipos, atiende servicios por etapas, corrige y traslada. Ve todas las empresas.' },
@@ -25,6 +29,8 @@ export function PaginaEntrarDemo() {
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [fallo, setFallo] = useState<'sin-conexion' | 'sistema' | null>(null)
   // En la demo una sesión solo se termina sola porque todo volvió al inicio.
+  // Quien llega por el QR de una etiqueta elige primero el papel; al entrar, SoloSinSesion lo lleva a ese equipo.
+  const codigo = codigoDeEquipo(destinoSeguro(parametros.get('volver')))
   const reiniciada = parametros.get('motivo') === 'sesion-terminada'
 
   async function entrar(perfil: PerfilDemo) {
@@ -46,9 +52,17 @@ export function PaginaEntrarDemo() {
     <div className="grid items-center gap-x-20 lg:justify-center lg:grid-cols-[repeat(2,minmax(0,28rem))]">
       <div className="mx-auto w-full max-w-md">
         <TituloPagina>Entrar a la demo</TituloPagina>
-        <p className="mt-3 text-secundario">
-          Prueba Vitae Tech con empresas y equipos de ejemplo. Elige con qué papel entrar; después puedes cerrar la sesión y probar el otro.
+        <p className="mt-3">Vitae Tech guarda la hoja de vida de cada computador: qué se le hizo, cuándo y por qué.</p>
+        <p className="mt-2 text-secundario">
+          Pruébalo con empresas y equipos de ejemplo. Elige con qué papel entrar; después puedes cerrar la sesión y probar el otro.
         </p>
+        {codigo && (
+          <div className="mt-6">
+            <Aviso tipo="informacion">
+              Elige un papel y abrimos el equipo <span className="font-mono">{codigo}</span>.
+            </Aviso>
+          </div>
+        )}
         {reiniciada && (
           <div className="mt-6">
             <Aviso tipo="informacion">La demo se reinició: todo volvió a los datos de ejemplo y tu sesión se cerró. Vuelve a entrar para seguir probando.</Aviso>
@@ -77,9 +91,21 @@ export function PaginaEntrarDemo() {
         <div className="mt-4">
           <Aviso>{mensaje}</Aviso>
         </div>
+        <p className="mt-4 text-sm text-secundario">
+          Hecho por Sergio Ramírez. Mira su <EnlaceDeAfuera a={PORTAFOLIO}>portafolio</EnlaceDeAfuera> o el{' '}
+          <EnlaceDeAfuera a={CODIGO}>código en GitHub</EnlaceDeAfuera>.
+        </p>
       </div>
       {/* La etiqueta (capa A) no comparte pantalla con el recuadro del sistema (capa C). */}
-      {!fallo && <EtiquetaDeEjemplo />}
+      {!fallo && <EtiquetaDeLaDemo />}
     </div>
+  )
+}
+
+function EnlaceDeAfuera({ a, children }: { a: string; children: string }) {
+  return (
+    <a href={a} className="underline underline-offset-4 hover:text-texto">
+      {children}
+    </a>
   )
 }

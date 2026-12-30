@@ -1,4 +1,5 @@
-import { Outlet } from 'react-router'
+import { Outlet, useParams } from 'react-router'
+import { rutaFicha } from '../api/equipos.ts'
 import { Aviso } from '../componentes/Aviso.tsx'
 import { EnlaceBoton } from '../componentes/Boton.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
@@ -12,6 +13,7 @@ export function SoloFueraDeLaDemo() {
 
 function NoDisponible() {
   useTitulo('No disponible en la demo')
+  const { codigo } = useParams()
   return (
     <>
       <TituloPagina>No disponible en la demo</TituloPagina>
@@ -19,8 +21,8 @@ function NoDisponible() {
         En la demo no se suben archivos ni se cambian cuentas, empresas o solicitudes de borrado, porque la usan varias personas a la vez. Lo
         demás lo puedes probar: registrar un equipo, atender un servicio, corregir un dato o trasladar un equipo.
       </p>
-      <EnlaceBoton a="/equipos" className="mt-6">
-        Ver los equipos
+      <EnlaceBoton a={codigo ? rutaFicha({ codigoQr: codigo }) : '/equipos'} className="mt-6">
+        {codigo ? 'Volver al equipo' : 'Ver los equipos'}
       </EnlaceBoton>
     </>
   )
