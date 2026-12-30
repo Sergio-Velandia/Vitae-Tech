@@ -88,11 +88,14 @@ En Windows, si PowerShell responde que la ejecución de scripts está deshabilit
 En Windows, la red Wi-Fi debe estar como **privada** (Configuración, Red e Internet, Wi-Fi, la red, Tipo de perfil de
 red). Si Windows pregunta si permite a Docker aceptar conexiones, acepta solo para redes privadas.
 
-Si el celular no conecta, abre los dos puertos en una PowerShell como administrador:
+Si la aplicación abre en el computador y no en el celular, casi siempre es el firewall: lo que Windows le permitió a Node pudo quedar solo para
+redes públicas, y en una privada lo bloquea. Abre los dos puertos, solo para tu red, en una PowerShell como administrador:
 
 ```powershell
-New-NetFirewallRule -DisplayName "Vitae Tech (desarrollo en red local)" -Direction Inbound -Protocol TCP -LocalPort 8443,5173 -Action Allow -Profile Private
+New-NetFirewallRule -DisplayName "Vitae Tech (desarrollo en red local)" -Direction Inbound -Protocol TCP -LocalPort 8443,5173 -Action Allow -Profile Private -RemoteAddress LocalSubnet
 ```
+
+Para la aplicación basta el 5173; el 8443 es para abrir Swagger desde el celular.
 
 Para quitarla después: `Remove-NetFirewallRule -DisplayName "Vitae Tech (desarrollo en red local)"`.
 
