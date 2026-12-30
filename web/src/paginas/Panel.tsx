@@ -65,6 +65,7 @@ export function PaginaPanel() {
           completa="/equipos?atencion=sin_servicio"
           vacia="Todos los equipos activos tuvieron servicio o se registraron en los últimos seis meses."
           detalle={textoUltimoServicio}
+          accion={(equipo) => ({ a: `${rutaFicha(equipo)}/servicio`, texto: 'Abrir servicio' })}
         />
       </div>
     </>
