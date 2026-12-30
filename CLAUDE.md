@@ -265,20 +265,20 @@ Tanda B, aprobada por el dueño el 2026-12-26 en `feat/fase-5-tanda-b` (sale de 
 base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (2026-12-26, con su OK y una copia fuera del repo).
 `Traslado`, aplicada el mismo día con otra copia. El dueño confirmó las tres reglas del traslado y pidió dos avisos en la app, ya hechos.
 
-De su prueba salieron tres arreglos, ya hechos en la misma rama. Le falta escanear la etiqueta del equipo trasladado con el celular.
+De su prueba salieron tres arreglos, ya hechos en la misma rama. Probó el equipo trasladado en el
+computador, con Andrés y con Laura.
 
-Tanda C (aviso, autorización y borrado de datos), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-c` (sale de la B) y sin unir. Le
-faltan dos pruebas: el enlace de invitación ya usado y la etiqueta con el celular.
+Tanda C (aviso, autorización y borrado de datos), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-c` (sale de la B) y sin unir.
+Ya probó el enlace de invitación usado.
 
 Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d1` (sale de
 la C), con los ajustes que pidió ya hechos y sin unir. `MedioDeLaSolicitud` está aplicada a su base desde ese día, con su OK, otra copia y un
 ensayo.
 
-Tanda D2 (demo y cierre), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d2` (sale de la D1), con los ajustes que pidió ya hechos y sin unir. **`MarcaDemo` no está
-aplicada a su base:** hace falta su OK, con copia y ensayo. Hasta entonces no se reconstruye su API desde esta rama, porque en Development aplica las
-migraciones al arrancar.
+Tanda D2 (demo y cierre), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d2` (sale de la D1), con los ajustes que pidió ya hechos y sin unir. `MarcaDemo` está
+aplicada a su base desde ese día, con su OK, otra copia y un ensayo, y su app de siempre (5173 y 8080) ya corre con la D2.
 
-**Siguiente:** que el dueño mire los ajustes de la D2; después, unir las cinco ramas de la fase, el tag y el release `v0.5.0`, con su OK.
+**Siguiente:** que el dueño revise el calendario; después, unir las cinco ramas de la fase, el tag y el release `v0.5.0`, con su OK.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
@@ -287,4 +287,5 @@ Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
   los campos internos).
 - Fase 6, regla del dueño (2026-12-29): con datos reales, las migraciones no se aplican solas al arrancar. Primero, copia de seguridad
   comprobada y su aprobación. Hoy solo se aplican solas en Development (`BaseDatos:AplicarMigraciones`) y en la demo.
+- Fase 6, decisión del dueño (2026-12-29): las pruebas desde el celular (escanear la etiqueta del equipo trasladado y el calendario del teléfono).
 - Del repaso no queda nada: el 24 (carga por partes) se cerró en la D2.

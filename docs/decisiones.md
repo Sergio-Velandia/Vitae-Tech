@@ -1372,6 +1372,8 @@ Por confirmar:
 - **La hora sigue siendo el campo del navegador.** Solo se pide al corregir una etapa, y el pedido era sobre las fechas.
 - **La etiqueta de la entrada sale de la API** (`GET /api/demo/etiqueta`, solo en modo demo y sin sesión), con la misma función que las demás. Es
   siempre de un equipo ficticio que ven los dos papeles.
+- **Las pruebas desde el celular pasan a la Fase 6** (lo decidió el dueño): con un dominio de verdad no hacen falta ni la regla del firewall ni el
+  certificado propio. Quedan escanear la etiqueta de un equipo trasladado y usar el calendario del teléfono.
 - **Por confirmar:** en local, el QR de la demo lleva a `localhost`, así que un celular no lo abre. Con el dominio de la Fase 6, sí. Mientras tanto,
   debajo de la etiqueta hay un enlace al mismo equipo.
 
