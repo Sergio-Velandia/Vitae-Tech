@@ -36,6 +36,20 @@ public sealed partial class EtiquetaTests(ApiFixture api)
         Assert.Equal($"Serial {equipo.Serial}", Texto(svg, "identificacion"));
     }
 
+    /// <summary>
+    /// Dos códigos cuyo QR ZXing no encuentra si lo busca como en una foto. El dibujo está bien: con la lectura exacta se leen siempre.
+    /// Con códigos al azar, este caso salía una de cada 200 veces.
+    /// </summary>
+    [Theory]
+    [InlineData("VT-SU57466E")]
+    [InlineData("QR-01F713D47ED4")]
+    public void Un_qr_dificil_de_encontrar_tambien_se_lee(string codigo)
+    {
+        var svg = XDocument.Parse(EtiquetaActivo.Generar(ApiFixture.UrlFrontend, codigo, "SN-FICTICIO", null));
+
+        Assert.Equal($"{ApiFixture.UrlFrontend}/equipos/{codigo}", DecodificarQr(svg));
+    }
+
     [Fact]
     public async Task La_etiqueta_no_lleva_datos_internos_del_equipo_ni_del_cliente()
     {
@@ -149,6 +163,12 @@ public sealed partial class EtiquetaTests(ApiFixture api)
         svg.Descendants(_svg + "text").Single(t => (string?)t.Attribute("id") == id).Value;
 
     /// <summary>
+    /// La imagen la pinta la propia prueba: recta y solo con el QR. Así se lee módulo por módulo, sin buscarlo como en una foto, que con
+    /// algunos códigos no funciona.
+    /// </summary>
+    internal static readonly Dictionary<DecodeHintType, object> LecturaExacta = new() { [DecodeHintType.PURE_BARCODE] = true };
+
+    /// <summary>
     /// Reconstruye la cuadrícula del QR desde el SVG (un tramo "M x y h n v1 h-n z" por fila), la pinta en píxeles
     /// grises en memoria y la decodifica con ZXing.
     /// </summary>
@@ -173,7 +193,7 @@ public sealed partial class EtiquetaTests(ApiFixture api)
         }
 
         var fuente = new RGBLuminanceSource(pixeles, ancho, ancho, RGBLuminanceSource.BitmapFormat.Gray8);
-        var resultado = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(fuente)));
+        var resultado = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(fuente)), LecturaExacta);
         Assert.NotNull(resultado);
         return resultado.Text;
     }

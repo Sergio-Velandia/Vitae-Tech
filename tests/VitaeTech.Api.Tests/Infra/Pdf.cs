@@ -23,7 +23,7 @@ public static class Pdf
     public static string Texto(byte[] pdf) => string.Join("\n", Paginas(pdf));
 
     /// <summary>
-    /// Lee el QR de la primera página como lo haría un celular: pinta las formas rellenas de toda la hoja y busca el código.
+    /// Lee el QR de la primera página: pinta las formas rellenas de la mitad derecha de la hoja, que son solo las del código, y las lee.
     /// Devuelve lo que dice y la caja que ocupa, en puntos y con el origen abajo a la izquierda.
     /// </summary>
     public static (string Texto, PdfRectangle Caja) Qr(byte[] pdf)
@@ -47,7 +47,7 @@ public static class Pdf
         }
 
         var fuente = new RGBLuminanceSource(pixeles, ancho, alto, RGBLuminanceSource.BitmapFormat.Gray8);
-        var resultado = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(fuente)));
+        var resultado = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(fuente)), EtiquetaTests.LecturaExacta);
         Assert.NotNull(resultado);
         return (resultado.Text, new PdfRectangle(cajas.Min(c => c.Left), cajas.Min(c => c.Bottom), cajas.Max(c => c.Right), cajas.Max(c => c.Top)));
     }

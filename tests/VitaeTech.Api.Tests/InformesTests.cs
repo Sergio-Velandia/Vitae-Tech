@@ -151,6 +151,17 @@ public class InformesTests(ApiFixture api)
             + $"Servicio en curso N.º {await NumeroOrdenAsync(enCurso.Id)}, desde el 24 de marzo de 2026, en Diagnóstico Datos del equipo", await TextoAsync(), StringComparison.Ordinal);
     }
 
+    /// <summary>Los mismos códigos difíciles de la etiqueta (<see cref="EtiquetaTests"/>), en el QR del PDF.</summary>
+    [Theory]
+    [InlineData("VT-SU57466E")]
+    [InlineData("QR-01F713D47ED4")]
+    public void Un_qr_dificil_de_encontrar_tambien_se_lee_en_el_pdf(string codigo)
+    {
+        var url = $"{ApiFixture.UrlFrontend}/equipos/{codigo}";
+
+        Assert.Equal(url, Pdf.Qr(PdfHistorial.Generar(EquipoDePrueba(), [], url, ApiFixture.Tecnico, _hora)).Texto);
+    }
+
     [Theory]
     [InlineData("http://localhost:5173")]
     [InlineData("https://un-dominio-bastante-largo-para-el-inventario.ejemplo.com.co")]
