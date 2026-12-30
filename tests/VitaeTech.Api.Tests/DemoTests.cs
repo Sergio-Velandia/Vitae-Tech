@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Xml.Linq;
 using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
@@ -114,6 +115,38 @@ public sealed class DemoTests(ApiFixture api)
 
         Assert.Equal(TimeSpan.FromMinutes(30), estado!.ReiniciaEn - estado.ReiniciadaEn);
         Assert.InRange(estado.ReiniciadaEn, DateTimeOffset.UtcNow.AddMinutes(-2), DateTimeOffset.UtcNow.AddMinutes(1));
+    }
+
+    /// <summary>El QR de la entrada nunca lleva a un "no encontrado": si alguien da de baja ese equipo o lo traslada, sale otro.</summary>
+    [Fact]
+    public async Task La_etiqueta_de_la_entrada_abre_un_equipo_que_ven_los_dos_papeles()
+    {
+        await using var demo = await ApiDemo.IniciarAsync(api);
+        var anonimo = demo.Fabrica.CreateClient();
+        HttpClient[] papeles = [(await EntrarAsync(demo, "tecnico")).Http, (await EntrarAsync(demo, "cliente")).Http];
+
+        async Task<string> ComprobarAsync()
+        {
+            var etiqueta = await anonimo.GetFromJsonAsync<EtiquetaDemoDto>("/api/demo/etiqueta", Http.Json);
+            Assert.Equal($"{ApiFixture.UrlFrontend}/equipos/{etiqueta!.Codigo}", EtiquetaTests.DecodificarQr(XDocument.Parse(etiqueta.Svg)));
+            foreach (var http in papeles)
+            {
+                Assert.Equal(HttpStatusCode.OK, (await http.GetAsync($"/api/equipos/codigo/{etiqueta.Codigo}")).StatusCode);
+            }
+
+            return etiqueta.Codigo;
+        }
+
+        Assert.Equal("VT-TREB0001", await ComprobarAsync());
+
+        // Lo que podría hacer un visitante: pasar uno a una empresa que ese cliente no ve, y dar de baja el siguiente.
+        await ApiDemo.EjecutarAsync(demo.Cadena, "UPDATE equipo SET empresa_id = (SELECT empresa_id FROM equipo WHERE codigo_qr = 'VT-ROJA0001') WHERE codigo_qr = 'VT-TREB0001'");
+        Assert.Equal("VT-TREB0002", await ComprobarAsync());
+        await ApiDemo.EjecutarAsync(demo.Cadena, "UPDATE equipo SET estado = 'de_baja' WHERE codigo_qr = 'VT-TREB0002'");
+        Assert.Equal("VT-PATI0001", await ComprobarAsync());
+
+        await ApiDemo.EjecutarAsync(demo.Cadena, "UPDATE equipo SET estado = 'de_baja' WHERE codigo_qr = 'VT-PATI0001'");
+        Assert.Equal(HttpStatusCode.NotFound, (await anonimo.GetAsync("/api/demo/etiqueta")).StatusCode);
     }
 
     /// <summary>Una ruta nueva que escriba y no diga si un visitante la puede usar falla aquí (y en la demo queda bloqueada).</summary>

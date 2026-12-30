@@ -152,7 +152,7 @@ public sealed partial class EtiquetaTests(ApiFixture api)
     /// Reconstruye la cuadrícula del QR desde el SVG (un tramo "M x y h n v1 h-n z" por fila), la pinta en píxeles
     /// grises en memoria y la decodifica con ZXing.
     /// </summary>
-    private static string DecodificarQr(XDocument svg)
+    internal static string DecodificarQr(XDocument svg)
     {
         var qr = svg.Descendants(_svg + "svg").Single(e => (string?)e.Attribute("id") == "qr");
         var lado = int.Parse(((string)qr.Attribute("viewBox")!).Split(' ')[2], CultureInfo.InvariantCulture);

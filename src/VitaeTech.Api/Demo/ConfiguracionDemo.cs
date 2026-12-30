@@ -1,10 +1,14 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Informes;
+using VitaeTech.Api.Inventario;
 
 namespace VitaeTech.Api.Demo;
 
@@ -13,8 +17,13 @@ namespace VitaeTech.Api.Demo;
 /// <param name="ReiniciaEn">Cuándo vuelve a pasar.</param>
 public sealed record EstadoDemoDto(DateTimeOffset ReiniciadaEn, DateTimeOffset ReiniciaEn);
 
+/// <summary>La etiqueta que se muestra en la entrada: su QR abre un equipo que existe en la demo.</summary>
+/// <param name="Codigo">El código VT del equipo.</param>
+/// <param name="Svg">La misma etiqueta que se imprime.</param>
+public sealed record EtiquetaDemoDto(string Codigo, string Svg);
+
 /// <summary>
-/// Todo lo que existe solo en la demo: sus servicios, sus límites y sus dos rutas. En modo normal <c>Program</c> no llama a nada de esto, así
+/// Todo lo que existe solo en la demo: sus servicios, sus límites y sus rutas. En modo normal <c>Program</c> no llama a nada de esto, así
 /// que no hay reinicio en el contenedor de servicios ni rutas <c>/api/demo</c>, que responden 404 como cualquier dirección que no existe.
 /// </summary>
 public static class ConfiguracionDemo
@@ -22,6 +31,9 @@ public static class ConfiguracionDemo
     public const string CodigoBloqueada = "bloqueada_en_demo";
     public const string CodigoCupo = "cupo_de_la_demo";
     public const string CodigoReiniciada = "demo_reiniciada";
+
+    /// <summary>Los equipos de ejemplo que ven los dos papeles, del que más tiene para mostrar al que menos.</summary>
+    private static readonly string[] _conEtiqueta = ["VT-TREB0001", "VT-TREB0002", "VT-PATI0001"];
 
     public static void AddDemo(this IServiceCollection services, IConfiguration config)
     {
@@ -121,12 +133,31 @@ public static class ConfiguracionDemo
         });
     }
 
-    /// <summary>Las dos rutas de la demo. Este es el único lugar que las registra.</summary>
+    /// <summary>Las rutas de la demo. Este es el único lugar que las registra.</summary>
     public static void MapDemo(this WebApplication app)
     {
         var demo = app.MapGroup("/api/demo").AllowAnonymous().WithTags("Demo");
         demo.MapGet("", (EstadoDemo estado) => new EstadoDemoDto(estado.ReiniciadaEn, estado.ReiniciaEn));
+        demo.MapGet("etiqueta", EtiquetaAsync);
         demo.MapPost("entrada/{perfil}", EntrarAsync).WithMetadata(new EnDemoAttribute(PermisoEnDemo.SinCupo));
+    }
+
+    /// <summary>
+    /// La etiqueta de un equipo de ejemplo, para verla antes de entrar. Un visitante pudo darlo de baja o pasarlo a otra empresa: entonces va el
+    /// siguiente, y si no queda ninguno, 404. El QR siempre abre algo que los dos papeles pueden ver.
+    /// </summary>
+    private static async Task<IResult> EtiquetaAsync(DbContextOptions<VitaeDbContext> opciones, IOptions<OpcionesApp> app, CancellationToken ct)
+    {
+        // Todavía no hay sesión. El alcance es el del sistema, dicho de forma explícita, y solo alcanza a estos equipos inventados.
+        await using var db = new VitaeDbContext(opciones, ContextoSistema.Instancia);
+        var visibles = await db.Equipos.AsNoTracking()
+            .Where(e => _conEtiqueta.Contains(e.CodigoQr) && e.Estado == EstadoEquipo.Activo
+                && db.Membresias.Any(m => m.EmpresaId == e.EmpresaId && m.Usuario!.Correo == SeedDesarrollo.CorreoClienteDosEmpresas))
+            .Select(e => new { e.CodigoQr, e.Serial, e.CodigoInterno })
+            .ToListAsync(ct);
+        return visibles.MinBy(e => Array.IndexOf(_conEtiqueta, e.CodigoQr)) is { } equipo
+            ? Results.Ok(new EtiquetaDemoDto(equipo.CodigoQr, EtiquetaActivo.Generar(app.Value.UrlFrontend, equipo.CodigoQr, equipo.Serial, equipo.CodigoInterno)))
+            : Results.Problem(title: "Sin etiqueta de ejemplo", detail: "Los equipos de ejemplo cambiaron. Vuelven con el próximo reinicio.", statusCode: StatusCodes.Status404NotFound);
     }
 
     /// <summary>
