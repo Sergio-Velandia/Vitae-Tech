@@ -67,6 +67,7 @@ Una decisión que cambió después lo dice en su primera línea.
 - 2026-12-23: [prueba en el celular y último ajuste visual](#2026-12-23-prueba-en-el-celular-y-último-ajuste-visual)
 - 2026-12-29: [diseño de las páginas públicas, los formularios y los PDF (tanda D1 de la Fase 5)](#2026-12-29-diseño-de-las-páginas-públicas-los-formularios-y-los-pdf-tanda-d1-de-la-fase-5)
 - 2026-12-29: [demo que se reinicia sola y carga por partes (tanda D2 de la Fase 5)](#2026-12-29-demo-que-se-reinicia-sola-y-carga-por-partes-tanda-d2-de-la-fase-5)
+- 2026-12-29: [con datos reales, las migraciones no se aplican solas (pendiente para la Fase 6)](#2026-12-29-con-datos-reales-las-migraciones-no-se-aplican-solas-pendiente-para-la-fase-6)
 
 **Documentos en PDF**
 
@@ -1360,3 +1361,17 @@ Por confirmar:
   cupo de uno.
 - La demo admite una sola instancia de la API: la espera y los cupos viven en memoria.
 - Un visitante puede escribir algo ofensivo y otros lo verán hasta el reinicio. El riesgo se acepta por ahora; bajar los minutos lo reduce.
+
+## 2026-12-29: con datos reales, las migraciones no se aplican solas (pendiente para la Fase 6)
+
+Lo decidió el dueño. En una base con datos reales, ninguna migración se aplica al arrancar la API. Cada una lleva, en este orden:
+
+1. Copia de seguridad, y comprobar que se puede restaurar.
+2. Aprobación del dueño.
+3. Aplicarla a mano, como un paso aparte del despliegue.
+
+**Cómo está hoy.** `BaseDatos:AplicarMigraciones` viene en `false` y solo `appsettings.Development.json` la activa. Por eso la API de desarrollo,
+que corre con el entorno Development, sí las aplica al arrancar. Nada impide activarla por error en producción.
+
+**Qué falta en la Fase 6:** que la API no arranque si esa opción está activa fuera de Development, con su prueba; que tampoco arranque, y lo diga, si a
+la base le faltan migraciones; y escribir el procedimiento. La demo queda aparte: sus datos son ficticios y se borran en cada reinicio.

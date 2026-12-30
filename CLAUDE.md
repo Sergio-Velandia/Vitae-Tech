@@ -284,4 +284,6 @@ Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 - Fase 6: recuperar la contraseña por correo (RF-02, hoy parcial: solo por enlace), CSP de la app, `ForwardedHeaders` detrás
   de un proxy para que el límite de intentos vea la IP real, y qué hacer con Swagger en producción (`swagger.json` nombra
   los campos internos).
+- Fase 6, regla del dueño (2026-12-29): con datos reales, las migraciones no se aplican solas al arrancar. Primero, copia de seguridad
+  comprobada y su aprobación. Hoy solo se aplican solas en Development (`BaseDatos:AplicarMigraciones`) y en la demo.
 - Del repaso no queda nada: el 24 (carga por partes) se cerró en la D2.
