@@ -1352,7 +1352,7 @@ Otras decisiones:
 - **`TRUNCATE` prohibido en toda base que no sea la demo.** Los triggers del historial no lo cubrían.
 - **La letra del recorrido de un servicio depende del ancho de su tarjeta,** no del de la pantalla: a 1024 px "Entrega" se salía. La revisión AA ahora
   mide a 375, 768, 1024 y 1440 px; antes, a 375 y 1280.
-- **La versión pasa a `0.5.0`** en el código. El tag, el release y la fecha en el CHANGELOG esperan el OK del dueño.
+- **La versión pasa a `0.5.0`.** Se publica el 2026-12-29, con el OK del dueño, en un solo pull request con las cinco ramas de la fase.
 
 Por confirmar:
 

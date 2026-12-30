@@ -20,7 +20,7 @@ Backend en .NET 10; el frontend (React + TypeScript, ver diagrama C4) llega en f
 | 2 | Inventario: ficha técnica, alta revisada por el admin, eventos, invitaciones, límite de intentos, paginación y etiqueta de activo con QR | hecha, `v0.2.0` |
 | 3 | Historial: servicios por etapas, cambios de componente, correcciones, evidencias, foto y parte interna | hecha, `v0.3.0` |
 | 4 | Vistas y PDF: app para los dos roles, panel, correcciones, administración, PDF del historial y orden de servicio | hecha, `v0.4.0` |
-| 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas, borrado de datos y demo | hecha, `v0.5.0`, sin publicar |
+| 5 | Legal y pulido (Ley 1581) y traslado de equipos entre empresas, borrado de datos y demo | hecha, `v0.5.0` |
 | 6 | Publicación | pendiente |
 | 7–8 | Reportes en Power BI y automatizaciones con n8n (extensiones, fuera del MVP) | pendientes |
 
@@ -257,28 +257,15 @@ La guía maestra pide una o dos familias; tres es una decisión explícita del d
 Fase 4 publicada el 2026-12-23: `v0.4.0` en `main`, con tag y release. Sus dos criterios de salida los cumplió el dueño desde su celular: escanear el QR (2026-12-20) y un servicio completo con foto,
 la vista de la clienta, el PDF y el aislamiento (2026-12-23). El segundo está automatizado en `web/e2e/servicio-completo.e2e.js`.
 
-**Fase 5 en curso**, con el plan aprobado el 2026-12-26 (resumen en decisiones) y en cuatro tandas; al final de cada una se para y se
-reporta. Tanda A, aprobada en `feat/fase-5-tanda-a` y sin unir a `main`: contrato con la API, pie oscuro y edición desde una pantalla
-vieja.
+Fase 5 publicada el 2026-12-29: `v0.5.0` en `main`, con tag y release. Sus cinco ramas (`feat/fase-5-tanda-a` a `-d2`) entraron en un solo
+pull request y se conservan. El dueño probó en su computador cada tanda, el enlace de invitación usado y el equipo trasladado, con Andrés y con
+Laura. Su base de desarrollo tiene las siete migraciones de la fase, aplicadas con su OK, una copia comprobada y un ensayo; las copias están fuera del repo.
 
-Tanda B, aprobada por el dueño el 2026-12-26 en `feat/fase-5-tanda-b` (sale de la A) y sin unir: cada evento sabe de qué empresa es, y el traslado (RF-20). La
-base del dueño ya tiene `VersionDeEmpresaYUsuario` y `EmpresaEnElHistorial` (2026-12-26, con su OK y una copia fuera del repo).
-`Traslado`, aplicada el mismo día con otra copia. El dueño confirmó las tres reglas del traslado y pidió dos avisos en la app, ya hechos.
+La demo corre solo en local. Los textos legales siguen siendo borradores: la `v0.5.0` es una versión académica y no se usa con datos de
+clientes reales hasta que los revise una persona calificada.
 
-De su prueba salieron tres arreglos, ya hechos en la misma rama. Probó el equipo trasladado en el
-computador, con Andrés y con Laura.
-
-Tanda C (aviso, autorización y borrado de datos), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-c` (sale de la B) y sin unir.
-Ya probó el enlace de invitación usado.
-
-Tanda D1 (diseño, contraseñas, política pública y ajustes del borrado), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d1` (sale de
-la C), con los ajustes que pidió ya hechos y sin unir. `MedioDeLaSolicitud` está aplicada a su base desde ese día, con su OK, otra copia y un
-ensayo.
-
-Tanda D2 (demo y cierre), aprobada por el dueño el 2026-12-29 en `feat/fase-5-tanda-d2` (sale de la D1), con los ajustes que pidió ya hechos y sin unir. `MarcaDemo` está
-aplicada a su base desde ese día, con su OK, otra copia y un ensayo, y su app de siempre (5173 y 8080) ya corre con la D2.
-
-**Siguiente:** que el dueño revise el calendario; después, unir las cinco ramas de la fase, el tag y el release `v0.5.0`, con su OK.
+**Siguiente:** el plan de la Fase 6 (publicación), con el OK del dueño antes de escribir código. En el documento de grado faltan tres ajustes: la
+demo pública pasa a la Fase 6, la excepción del RNF-03 (el tachado) y el diagrama de clases del traslado.
 
 Pendientes ya anotados en [docs/decisiones.md](docs/decisiones.md):
 
