@@ -25,4 +25,20 @@ public static class CabecerasDeSeguridad
             });
             return siguiente(http);
         });
+
+    /// <summary>
+    /// Una dirección que no existe responde 404, con sesión o sin ella. Sin esto respondería 401 a quien no ha entrado, porque toda ruta pide
+    /// sesión salvo que diga lo contrario.
+    /// </summary>
+    public static IApplicationBuilder UseRutaDesconocida(this IApplicationBuilder app) =>
+        app.Use((http, siguiente) =>
+        {
+            if (http.GetEndpoint() is not null)
+            {
+                return siguiente(http);
+            }
+
+            http.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        });
 }

@@ -8,7 +8,7 @@
 // - Si la respuesta de una renovación se pierde, se repite una vez enseguida, dentro de esos 10 segundos: la API
 //   devuelve la misma sesión.
 import { ErrorApi, ErrorDelSistema, ErrorSinConexion, SesionTerminada } from './errores.ts'
-import type { DetalleProblema, RespuestaTokens, Usuario } from './tipos.ts'
+import type { DetalleProblema, InvitacionConsultada, RespuestaTokens, Usuario } from './tipos.ts'
 
 /** Vacío en desarrollo: Vite reenvía /api a la API y el navegador ve un solo origen. */
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
@@ -30,12 +30,24 @@ interface TokenEnMemoria {
 let token: TokenEnMemoria | null = null
 let renovacionEnCurso: Promise<boolean> | null = null
 const alTerminar = new Set<() => void>()
+const alPedirAutorizacion = new Set<() => void>()
 
 /** Avisa cuando la sesión termina a mitad de uso (venció o la cerraron en otro lado). Devuelve cómo dejar de escuchar. */
 export function escucharFinDeSesion(alTerminarSesion: () => void): () => void {
   alTerminar.add(alTerminarSesion)
   return () => {
     alTerminar.delete(alTerminarSesion)
+  }
+}
+
+/**
+ * Avisa cuando la API responde que a la persona le falta autorizar el uso de sus datos: puede pasar a mitad de uso, si se publicó un
+ * aviso con un cambio importante.
+ */
+export function escucharAutorizacionPendiente(alPedirla: () => void): () => void {
+  alPedirAutorizacion.add(alPedirla)
+  return () => {
+    alPedirAutorizacion.delete(alPedirla)
   }
 }
 
@@ -163,8 +175,25 @@ async function conSesion(ruta: string, opciones: OpcionesPedido, acepta: string)
     if (respuesta.status === 401) terminarSesion()
   }
 
-  if (!respuesta.ok) throw await errorDe(respuesta)
+  if (!respuesta.ok) {
+    const error = await errorDe(respuesta)
+    if (error instanceof ErrorApi && error.codigo === 'autorizacion_pendiente') for (const avisar of alPedirAutorizacion) avisar()
+    throw error
+  }
   return respuesta
+}
+
+/** Lo público (el aviso de privacidad, una invitación): sin token, así funciona igual con sesión, sin ella o con una vencida. */
+export async function pedirSinSesion<T>(ruta: string, opciones: OpcionesPedido = {}): Promise<T> {
+  const conCuerpo = opciones.cuerpo !== undefined
+  const respuesta = await enviar(ruta, {
+    method: opciones.metodo ?? 'GET',
+    headers: { Accept: 'application/json', ...(conCuerpo && { 'Content-Type': 'application/json' }) },
+    body: conCuerpo ? JSON.stringify(opciones.cuerpo) : undefined,
+    signal: opciones.senal,
+  })
+  if (!respuesta.ok) throw await errorDe(respuesta)
+  return respuesta.status === 204 ? (undefined as T) : ((await respuesta.json()) as T)
 }
 
 export async function pedir<T>(ruta: string, opciones: OpcionesPedido = {}): Promise<T> {
@@ -212,13 +241,16 @@ export function nombreDeArchivo(cabecera: string | null): string | null {
   return limpio ? limpio : null
 }
 
-export async function iniciarSesion(correo: string, contrasena: string): Promise<void> {
-  const respuesta = await enviar('/api/auth/login', {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ correo, contrasena }),
-  })
+export const iniciarSesion = (correo: string, contrasena: string) =>
+  abrirSesion('/api/auth/login', { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ correo, contrasena }) })
+
+export type PerfilDemo = 'tecnico' | 'cliente'
+
+/** Entra sin contraseña. Solo la API de la demo tiene esta ruta: en cualquier otra responde 404. */
+export const entrarEnLaDemo = (perfil: PerfilDemo) => abrirSesion(`/api/demo/entrada/${perfil}`, { headers: { Accept: 'application/json' } })
+
+async function abrirSesion(ruta: string, init: RequestInit): Promise<void> {
+  const respuesta = await enviar(ruta, { ...init, method: 'POST', credentials: 'include' })
   if (!respuesta.ok) throw await errorDe(respuesta)
   guardarToken((await respuesta.json()) as RespuestaTokens, respuesta.headers.get('Date'))
 }
@@ -239,11 +271,13 @@ export function obtenerUsuario(senal?: AbortSignal): Promise<Usuario> {
   return pedir<Usuario>('/api/auth/me', { senal })
 }
 
-export async function aceptarInvitacion(tokenInvitacion: string, contrasena: string): Promise<void> {
-  const respuesta = await enviar('/api/invitaciones/aceptar', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ token: tokenInvitacion, contrasena }),
+/** Si el enlace sirve y si hay que autorizar el uso de los datos al usarlo. No lo gasta. */
+export const consultarInvitacion = (tokenInvitacion: string, senal?: AbortSignal) =>
+  pedirSinSesion<InvitacionConsultada>('/api/invitaciones/consulta', { metodo: 'POST', cuerpo: { token: tokenInvitacion }, senal })
+
+/** `versionAviso`: la del aviso que la persona leyó y autorizó; null si no hacía falta. */
+export const aceptarInvitacion = (tokenInvitacion: string, contrasena: string, versionAviso: number | null) =>
+  pedirSinSesion<undefined>('/api/invitaciones/aceptar', {
+    metodo: 'POST',
+    cuerpo: { token: tokenInvitacion, contrasena, versionAviso, acepto: versionAviso !== null },
   })
-  if (!respuesta.ok) throw await errorDe(respuesta)
-}

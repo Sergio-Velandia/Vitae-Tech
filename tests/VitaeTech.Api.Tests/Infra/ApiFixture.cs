@@ -3,9 +3,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Testcontainers.PostgreSql;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Tests.Infra;
 
@@ -28,10 +30,14 @@ public sealed class ApiFixture : IAsyncLifetime
         Telefono = "601 555 0100",
         Correo = "tecnico@pruebas.test",
         Nit = "900123456-7",
+        Domicilio = "Ciudad de Pruebas",
+        Direccion = "Calle 0 # 0-01",
     };
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine")
         .WithDatabase("vitae_pruebas")
+        // Como en docker-compose.yml: sin esto, un error escribe la fila completa en los registros.
+        .WithCommand("-c", "log_error_verbosity=terse")
         .Build();
 
     public WebApplicationFactory<Program> Fabrica { get; private set; } = null!;
@@ -43,6 +49,16 @@ public sealed class ApiFixture : IAsyncLifetime
 
     /// <summary>Cuenta los comandos SQL de una petición, para probar que una lista no hace consultas por fila.</summary>
     public ContadorDeComandos Comandos { get; } = new();
+
+    /// <summary>Lo que la API escribe en sus registros, para probar que ahí no quedan datos personales.</summary>
+    public RegistrosDeLaApi Registros { get; } = new();
+
+    /// <summary>Lo que PostgreSQL ha escrito en los suyos.</summary>
+    public async Task<string> RegistrosDePostgresAsync()
+    {
+        var (salida, errores) = await _postgres.GetLogsAsync();
+        return salida + errores;
+    }
 
     public async ValueTask InitializeAsync()
     {
@@ -61,16 +77,21 @@ public sealed class ApiFixture : IAsyncLifetime
             web.UseSetting("App:Tecnico:Telefono", Tecnico.Telefono);
             web.UseSetting("App:Tecnico:Correo", Tecnico.Correo);
             web.UseSetting("App:Tecnico:Nit", Tecnico.Nit);
+            web.UseSetting("App:Tecnico:Domicilio", Tecnico.Domicilio);
+            web.UseSetting("App:Tecnico:Direccion", Tecnico.Direccion);
             // Todas las pruebas comparten "IP" (TestServer no tiene); el límite real se prueba en LimiteIntentosTests.
             foreach (var cupo in new[] { "LoginPorCorreoEIp", "LoginPorIp", "RenovacionPorIp", "InvitacionPorIp", "AltasPorHora" })
             {
                 web.UseSetting($"LimiteIntentos:{cupo}", "100000");
             }
+            web.ConfigureLogging(l => l.AddProvider(Registros).AddFilter<RegistrosDeLaApi>(null, LogLevel.Trace));
             web.ConfigureTestServices(s => s.ConfigureDbContext<VitaeDbContext>(o => o.AddInterceptors(Barrera, Comandos)));
         });
 
         // Arranca la API (aplica las migraciones) antes de la primera prueba.
         _ = Fabrica.Server;
+        // Y publica el aviso de privacidad: los clientes de prueba se crean ya autorizados.
+        await Fabrica.Services.GetRequiredService<PublicadorAvisos>().AsegurarAsync(CancellationToken.None);
 
         var opciones = new DbContextOptionsBuilder<VitaeDbContext>()
             .UseNpgsql(cadena)
@@ -87,6 +108,9 @@ public sealed class ApiFixture : IAsyncLifetime
     }
 
     public HttpClient ClienteAnonimo() => Fabrica.CreateClient();
+
+    /// <summary>Un cliente que, como la app, envía la versión vigente de lo que edita (ver <see cref="VersionAlDia"/>).</summary>
+    public HttpClient ClienteAlDia() => Fabrica.CreateDefaultClient(new VersionAlDia(CadenaConexion));
 
     /// <summary>Un contexto directo contra la base con el alcance indicado, para probar los filtros globales.</summary>
     public VitaeDbContext ContextoCon(AlcanceDatos alcance, Guid? usuarioId = null) =>

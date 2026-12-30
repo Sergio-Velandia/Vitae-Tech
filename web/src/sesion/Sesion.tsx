@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { cerrarSesion, escucharFinDeSesion, iniciarSesion, obtenerUsuario, renovarSesion } from '../api/cliente.ts'
+import { cerrarSesion, escucharAutorizacionPendiente, escucharFinDeSesion, iniciarSesion, obtenerUsuario, renovarSesion } from '../api/cliente.ts'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
 import { borrarBorradores } from '../utilidades/borrador.ts'
 import { Contexto, type EstadoSesion } from './contexto.ts'
@@ -38,8 +38,20 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
 
   useEffect(() => escucharFinDeSesion(() => setEstado({ tipo: 'anonima', terminada: true })), [])
 
+  useEffect(
+    () =>
+      escucharAutorizacionPendiente(() =>
+        setEstado((e) => (e.tipo === 'activa' ? { ...e, usuario: { ...e.usuario, autorizacionPendiente: true } } : e)),
+      ),
+    [],
+  )
+
   const entrar = useCallback(async (correo: string, contrasena: string) => {
     await iniciarSesion(correo, contrasena)
+    setEstado({ tipo: 'activa', usuario: await obtenerUsuario() })
+  }, [])
+
+  const recargarUsuario = useCallback(async () => {
     setEstado({ tipo: 'activa', usuario: await obtenerUsuario() })
   }, [])
 
@@ -54,6 +66,6 @@ export function ProveedorSesion({ children }: { children: ReactNode }) {
     void comprobarSesion().then(setEstado)
   }, [])
 
-  const valor = useMemo(() => ({ estado, entrar, salir, reintentar }), [estado, entrar, salir, reintentar])
+  const valor = useMemo(() => ({ estado, entrar, salir, recargarUsuario, reintentar }), [estado, entrar, salir, recargarUsuario, reintentar])
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>
 }

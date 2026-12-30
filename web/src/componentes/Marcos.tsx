@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, Outlet, useLocation, useNavigate } from 'react-router'
+import { Link, Outlet, useLocation, useNavigate, useNavigation } from 'react-router'
 import { ErrorSinConexion } from '../api/errores.ts'
+import { CargaEnPagina } from '../arranque/EnPagina.tsx'
+import { ESPERA_CARGA_MS } from '../arranque/Pantallas.tsx'
 import { BotonArranque, RecuadroArranque } from '../arranque/RecuadroArranque.tsx'
 import { useSesion, useUsuario } from '../sesion/contexto.ts'
 import { BotonTema } from '../tema/BotonTema.tsx'
 import { NombreMarca } from './NombreMarca.tsx'
-import { Pie } from './Pie.tsx'
+import { Pie, PieCompleto } from './Pie.tsx'
 import { Placa } from './Placa.tsx'
 
 /** Al cambiar de ruta, el foco va al título de la nueva página (no en la primera carga). */
@@ -87,10 +89,18 @@ function EnlaceMenu({ a, tambien, children }: { a: string; tambien?: string; chi
   )
 }
 
-/** Páginas sin sesión: iniciar sesión y definir la contraseña de una invitación. */
+/** El enlace de la invitación abierta, mientras se lee la política y se vuelve. Vive solo en la memoria de esta pestaña: en el
+ *  historial o en el almacenamiento del navegador, otra persona podría usarlo. */
+export interface EnlaceAbierto {
+  enlace: string
+  guardarEnlace: (enlace: string) => void
+}
+
+/** Páginas públicas: iniciar sesión, definir la contraseña de una invitación y la privacidad. */
 export function MarcoPublico() {
+  const [enlace, guardarEnlace] = useState('')
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--alto-aviso))] flex-col">
       <Encabezado>
         <div className="mx-auto flex min-h-12 max-w-6xl items-stretch justify-between px-4 sm:min-h-14 sm:px-6">
           <Marca />
@@ -99,17 +109,16 @@ export function MarcoPublico() {
           </span>
         </div>
       </Encabezado>
-      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6 sm:pt-16">
-        <Outlet />
+      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-6 pb-16 sm:px-6 sm:pt-10">
+        <Outlet context={{ enlace, guardarEnlace } satisfies EnlaceAbierto} />
       </Contenido>
-      <Pie />
+      <PieCompleto />
     </div>
   )
 }
 
-/** Páginas con sesión: encabezado con la navegación, el tema y el cierre de sesión. */
-export function MarcoApp() {
-  const usuario = useUsuario()
+/** Cerrar la sesión desde el encabezado, y el recuadro del sistema si no se pudo. */
+function useCierre() {
   const { salir } = useSesion()
   const navegar = useNavigate()
   const [saliendo, setSaliendo] = useState(false)
@@ -128,8 +137,86 @@ export function MarcoApp() {
     }
   }
 
+  return {
+    boton: (
+      <button
+        type="button"
+        onClick={() => void cerrar()}
+        className="inline-flex min-h-11 items-center px-2 text-sm text-secundario max-[359px]:px-0 underline-offset-4 hover:text-texto hover:underline"
+      >
+        {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
+      </button>
+    ),
+    fallo: falloAlSalir && (
+      <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
+        <RecuadroArranque
+          nivel={2}
+          rol="alert"
+          titulo="No se pudo cerrar la sesión"
+          acciones={<BotonArranque alPulsar={() => void cerrar()}>Cerrar sesión otra vez</BotonArranque>}
+        >
+          <p>
+            {falloAlSalir === 'sin-conexion'
+              ? 'No hubo respuesta del servidor y tu sesión sigue abierta. Revisa tu conexión y vuelve a intentarlo.'
+              : 'El sistema tuvo un error y tu sesión sigue abierta. Vuelve a intentarlo en un momento.'}
+          </p>
+        </RecuadroArranque>
+      </div>
+    ),
+  }
+}
+
+/** Con sesión pero sin autorización: solo el tema y cerrar la sesión, porque no hay a dónde navegar. */
+export function MarcoAutorizacion({ children }: { children: ReactNode }) {
+  const cierre = useCierre()
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-[calc(100dvh-var(--alto-aviso))] flex-col">
+      <Encabezado>
+        <div className="mx-auto flex min-h-12 max-w-6xl items-stretch justify-between px-4 sm:min-h-14 sm:px-6">
+          <Marca />
+          <span className="flex items-center gap-2">
+            <BotonTema />
+            {cierre.boton}
+          </span>
+        </div>
+      </Encabezado>
+      {cierre.fallo}
+      <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">{children}</Contenido>
+      <Pie />
+    </div>
+  )
+}
+
+/**
+ * La página actual. Si la siguiente tarda en descargarse, la carga ocupa su lugar; la actual queda oculta y no se pierde, por si la
+ * descarga falla.
+ */
+function Paginas() {
+  const descargando = useNavigation().state === 'loading'
+  const [tarda, setTarda] = useState(false)
+  useEffect(() => {
+    const temporizador = descargando ? setTimeout(() => setTarda(true), ESPERA_CARGA_MS) : undefined
+    return () => {
+      clearTimeout(temporizador)
+      setTarda(false)
+    }
+  }, [descargando])
+  return (
+    <>
+      {tarda && <CargaEnPagina texto="Abriendo la página" />}
+      <div hidden={tarda}>
+        <Outlet />
+      </div>
+    </>
+  )
+}
+
+/** Páginas con sesión: encabezado con la navegación, el tema y el cierre de sesión. */
+export function MarcoApp() {
+  const usuario = useUsuario()
+  const cierre = useCierre()
+  return (
+    <div className="flex min-h-[calc(100dvh-var(--alto-aviso))] flex-col">
       <Encabezado>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-1 px-4 max-[359px]:px-3 max-sm:pt-1 sm:gap-x-3 md:gap-x-8 sm:min-h-14 sm:px-6">
           <Marca />
@@ -144,36 +231,24 @@ export function MarcoApp() {
           <div className="ml-auto flex items-center gap-2 max-[359px]:gap-0">
             <span className="hidden text-sm text-secundario lg:inline">{usuario.nombre}</span>
             <BotonTema />
-            <button
-              type="button"
-              onClick={() => void cerrar()}
-              className="inline-flex min-h-11 items-center px-2 text-sm text-secundario max-[359px]:px-0 underline-offset-4 hover:text-texto hover:underline"
-            >
-              {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
-            </button>
+            {cierre.boton}
           </div>
         </div>
       </Encabezado>
-      {falloAlSalir && (
-        <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6">
-          <RecuadroArranque
-            nivel={2}
-            rol="alert"
-            titulo="No se pudo cerrar la sesión"
-            acciones={<BotonArranque alPulsar={() => void cerrar()}>Cerrar sesión otra vez</BotonArranque>}
-          >
-            <p>
-              {falloAlSalir === 'sin-conexion'
-                ? 'No hubo respuesta del servidor y tu sesión sigue abierta. Revisa tu conexión y vuelve a intentarlo.'
-                : 'El sistema tuvo un error y tu sesión sigue abierta. Vuelve a intentarlo en un momento.'}
-            </p>
-          </RecuadroArranque>
-        </div>
-      )}
+      {cierre.fallo}
       <Contenido className="mx-auto w-full max-w-6xl flex-1 px-4 pt-8 pb-16 sm:px-6">
-        <Outlet />
+        <Paginas />
       </Contenido>
       <Pie />
+    </div>
+  )
+}
+
+/** La columna de los formularios y las páginas de detalle, centrada en la pantalla. */
+export function Columna() {
+  return (
+    <div className="mx-auto w-full max-w-3xl">
+      <Outlet />
     </div>
   )
 }

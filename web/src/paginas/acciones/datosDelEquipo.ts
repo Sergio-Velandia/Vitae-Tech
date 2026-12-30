@@ -1,8 +1,12 @@
 // Identificación y ficha técnica de un equipo como valores de formulario: el alta, la corrección de los datos y el
 // ajuste al confirmar un pendiente usan los mismos campos, la misma validación y el mismo cuerpo para la API.
-import type { Equipo } from '../../api/tipos.ts'
-import { nombreCampo, valorCampo } from '../../utilidades/formato.ts'
+import type { DatosFicha, DatosIdentificacion } from '../../api/contrato.gen.ts'
+import type { Equipo, EstadoFisico, TipoAlmacenamiento, TipoEquipo } from '../../api/tipos.ts'
+import { NOMBRE_ESTADO, NOMBRE_ETAPA, nombreCampo, numeroOrden, siNo, valorCampo } from '../../utilidades/formato.ts'
+import { errorDeFecha, hoyEnColombia } from '../../utilidades/fechas.ts'
 import type { Errores } from '../../utilidades/useFormulario.ts'
+import type { Vigencia, Visto } from '../../utilidades/vigencia.ts'
+import type { RecargarEquipo } from './PaginaDeEquipo.tsx'
 
 export const DATOS_VACIOS = {
   tipo: '',
@@ -134,11 +138,6 @@ function entero(valor: string, vacio: string, maximo: number, ejemplo: string): 
   return undefined
 }
 
-/** Hoy en Colombia, como "2026-12-20", para comparar con un campo de fecha. */
-export function hoyEnColombia(): string {
-  return new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10)
-}
-
 /** Los errores de la identificación y, si `conFicha`, de la ficha técnica. */
 export function validarDatos(v: DatosEquipo, conFicha = true): Errores {
   const sinIdentificador = !v.serial.trim() && !v.codigoInterno.trim()
@@ -160,9 +159,10 @@ export function validarDatos(v: DatosEquipo, conFicha = true): Errores {
     versionSo: obligatorio(v.versionSo, 'Escribe la versión del sistema operativo.', 1, CORTO),
     usoPrincipal: obligatorio(v.usoPrincipal, 'Escribe para qué se usa el equipo.', 2, CORTO),
     asignadoA: obligatorio(v.asignadoA, 'Escribe el área o el cargo que usa el equipo.', 2, CORTO),
-    fechaCompra: v.fechaCompra && v.fechaCompra > hoyEnColombia() ? 'La fecha de compra no puede ser futura.' : undefined,
+    fechaCompra: errorDeFecha(v.fechaCompra) ?? (v.fechaCompra > hoyEnColombia() ? 'La fecha de compra no puede ser futura.' : undefined),
     garantiaHasta:
-      v.garantiaHasta && v.fechaCompra && v.garantiaHasta < v.fechaCompra ? 'La garantía no puede terminar antes de la compra.' : undefined,
+      errorDeFecha(v.garantiaHasta) ??
+      (v.garantiaHasta && !errorDeFecha(v.fechaCompra) && v.garantiaHasta < v.fechaCompra ? 'La garantía no puede terminar antes de la compra.' : undefined),
     placaBase: opcional(v.placaBase),
     grafica: opcional(v.grafica),
     fuente: opcional(v.fuente),
@@ -177,10 +177,9 @@ export function validarDatos(v: DatosEquipo, conFicha = true): Errores {
 
 const nulo = (valor: string) => valor.trim() || null
 
-/** DatosIdentificacion de la API. */
-export function identificacionDe(v: DatosEquipo) {
+export function identificacionDe(v: DatosEquipo): DatosIdentificacion {
   return {
-    tipo: v.tipo,
+    tipo: v.tipo as TipoEquipo,
     marca: v.marca.trim(),
     modelo: v.modelo.trim(),
     serial: nulo(v.serial),
@@ -188,12 +187,11 @@ export function identificacionDe(v: DatosEquipo) {
   }
 }
 
-/** DatosFicha de la API. */
-export function fichaDe(v: DatosEquipo) {
+export function fichaDe(v: DatosEquipo): DatosFicha {
   return {
     procesador: v.procesador.trim(),
     ramGb: Number(v.ramGb),
-    almacenamientoTipo: v.almacenamientoTipo,
+    almacenamientoTipo: v.almacenamientoTipo as TipoAlmacenamiento,
     almacenamientoGb: Number(v.almacenamientoGb),
     sistemaOperativo: v.sistemaOperativo.trim(),
     versionSo: v.versionSo.trim(),
@@ -206,7 +204,7 @@ export function fichaDe(v: DatosEquipo) {
     fuente: nulo(v.fuente),
     red: nulo(v.red),
     perifericos: nulo(v.perifericos),
-    estadoFisico: v.estadoFisico || null,
+    estadoFisico: (v.estadoFisico as EstadoFisico) || null,
     softwarePrincipal: nulo(v.softwarePrincipal),
     antivirus: nulo(v.antivirus),
     licenciasAlDia: v.licenciasAlDia ? v.licenciasAlDia === 'si' : null,
@@ -223,11 +221,64 @@ export interface CampoCambiado {
 }
 
 /** Los campos que cambian entre dos objetos de la API (con los mismos nombres), escritos para quien lee. */
-export function camposCambiados(antes: Record<string, unknown>, ahora: Record<string, unknown>): CampoCambiado[] {
+export function camposCambiados(anterior: object, nuevo: object): CampoCambiado[] {
+  const antes = anterior as Record<string, unknown>
+  const ahora = nuevo as Record<string, unknown>
   return Object.keys(ahora)
     .filter((clave) => JSON.stringify(antes[clave] ?? null) !== JSON.stringify(ahora[clave] ?? null))
     .map((clave) => ({ clave, nombre: nombreCampo(clave), antes: valorCampo(clave, antes[clave]), ahora: valorCampo(clave, ahora[clave]) }))
 }
+
+/** Un objeto de la API escrito para leer: { ramGb: 16 } es { ramGb: { nombre: 'RAM', valor: '16 GB' } }. */
+export const vistoDe = (datos: object): Visto =>
+  Object.fromEntries(Object.entries(datos).map(([clave, valor]) => [clave, { nombre: nombreCampo(clave), valor: valorCampo(clave, valor) }]))
+
+/** Lo que se ve de un equipo, para decir qué cambió mientras un formulario estaba abierto. */
+export function vistoDelEquipo(equipo: Equipo): Visto {
+  const servicio = equipo.ultimoServicio
+  const { tipo, marca, modelo, serial, codigoInterno } = equipo
+  return {
+    empresa: { nombre: 'Empresa', valor: equipo.empresaNombre },
+    estado: { nombre: 'Estado', valor: NOMBRE_ESTADO[equipo.estado] },
+    ...vistoDe({ tipo, marca, modelo, serial, codigoInterno }),
+    ...vistoDe(equipo.ficha ?? {}),
+    foto: { nombre: 'Foto del equipo', valor: siNo(equipo.tieneFoto) },
+    ultimoServicio: {
+      nombre: 'Último servicio',
+      valor: servicio ? `N.º ${numeroOrden(servicio.numeroOrden)}, en ${NOMBRE_ETAPA[servicio.etapa]}` : 'Ninguno',
+    },
+  }
+}
+
+const enGb = (valor: string) => (/^\d+$/.test(valor.trim()) ? Number(valor) : valor)
+
+/** Los datos de un formulario escritos para leer, con las mismas claves de `vistoDelEquipo`. */
+export const vistoDeDatos = (v: DatosEquipo): Visto =>
+  vistoDe({
+    ...Object.fromEntries((Object.keys(DATOS_VACIOS) as CampoEquipo[]).map((campo) => [campo, v[campo].trim()])),
+    ramGb: enGb(v.ramGb),
+    almacenamientoGb: enGb(v.almacenamientoGb),
+    licenciasAlDia: v.licenciasAlDia ? v.licenciasAlDia === 'si' : null,
+  })
+
+/**
+ * La vigencia de un formulario sobre un equipo. `inicial` arma sus valores con los datos nuevos: si necesita algo más de la API,
+ * lo pide después del equipo, para que la versión nunca sea más nueva que lo que se ve.
+ */
+export const vigenciaDelEquipo = <V extends object>(
+  equipo: Equipo,
+  recargar: RecargarEquipo,
+  inicial: (equipo: Equipo) => V | Promise<V>,
+  { describir, impide }: { describir?: (valores: V) => Visto; impide?: (equipo: Equipo) => string | null } = {},
+): Vigencia<V> => ({
+  version: equipo.version,
+  contexto: vistoDelEquipo(equipo),
+  describir,
+  recargar: async () => {
+    const nuevo = await recargar(impide)
+    return 'impedimento' in nuevo ? nuevo : { version: nuevo.version, inicial: await inicial(nuevo), contexto: vistoDelEquipo(nuevo) }
+  },
+})
 
 /** Qué cambia en la identificación y en la ficha (si `conFicha`) entre los datos vigentes y los del formulario. */
 export function cambiosDelEquipo(vigentes: DatosEquipo, nuevos: DatosEquipo, conFicha = true) {

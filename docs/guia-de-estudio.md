@@ -1,6 +1,6 @@
 # Guía de estudio de Vitae Tech
 
-Para explicar el proyecto en una entrevista o en la sustentación. Describe la versión 0.4.0 y cada afirmación está
+Para explicar el proyecto en una entrevista o en la sustentación. Describe la versión 0.5.0 y cada afirmación está
 comprobada contra el código.
 
 **Cómo estudiarla.** Lee un tema, abre los archivos que nombra y responde las tres preguntas en voz alta antes de leer
@@ -21,6 +21,7 @@ El backend es una API en .NET 10 con PostgreSQL 17 y el frontend, una app en Rea
 8. [Pruebas con Testcontainers y sabotajes](#8-pruebas-con-testcontainers-y-sabotajes)
 9. [Docker y CI](#9-docker-y-ci)
 10. [CORS, HTTPS, certificados y mkcert](#10-cors-https-certificados-y-mkcert)
+11. [Una demo que borra su base sin poner en riesgo la real](#11-una-demo-que-borra-su-base-sin-poner-en-riesgo-la-real)
 
 ---
 
@@ -58,7 +59,7 @@ guarda. Así, una regla vive en un solo lugar. Por ejemplo, ninguna página sabe
 | Cliente de la API | [cliente.ts](../web/src/api/cliente.ts): `pedir`, `conSesion` y `conToken` |
 | Reenvío de Vite | [vite.config.js](../web/vite.config.js) |
 | Orden de los middlewares | [Program.cs](../src/VitaeTech.Api/Program.cs) |
-| Controlador | [EquiposController.cs](../src/VitaeTech.Api/Inventario/EquiposController.cs): `ObtenerPorCodigo` y `Proyectar` |
+| Controlador | [EquiposController.cs](../src/VitaeTech.Api/Inventario/EquiposController.cs): `ObtenerPorCodigo`, y [LectorEquipos.cs](../src/VitaeTech.Api/Inventario/LectorEquipos.cs): `Proyectar` |
 | Filtro por empresa | [VitaeDbContext.cs](../src/VitaeTech.Api/Datos/VitaeDbContext.cs) |
 
 ### Qué pasaría sin eso
@@ -219,6 +220,10 @@ las consultas de una tabla. Quien escribe `db.Equipos` ya recibe solo lo permiti
 El filtro depende de un *alcance* con tres valores: `Ninguno`, `Empresas` y `Total`. El valor por defecto es `Ninguno`:
 si algo falla al identificar a la persona, no ve nada.
 
+El historial tiene una condición más. Cada evento guarda la empresa que tenía el equipo cuando pasó, y un cliente lo ve solo
+si es de su empresa y esa empresa sigue teniendo el equipo. Así, si un equipo se traslada a otra empresa, la nueva no lee lo
+anterior. De dónde vino y por qué se guarda en una tabla aparte, `traslado_reservado`, que solo ve el técnico.
+
 **Por qué 404.** Si un cliente pide un equipo de otra empresa, la API responde lo mismo que si no existiera. Un 403
 diría "existe, pero no es tuyo", y con eso se podría averiguar qué códigos son reales.
 
@@ -267,7 +272,7 @@ calcula qué cambió y lo guarda todo en una transacción: o entra completo o no
 
 Una **migración** es un archivo con un paso del cambio de la base: crear una tabla, agregar una columna. Es como un
 historial de Git, pero de la estructura. La tabla `__EFMigrationsHistory` anota cuáles ya se aplicaron. El proyecto tiene
-10, desde `Inicial` hasta `AltaCortaDelCliente`.
+13, desde `Inicial` hasta `Traslado`.
 
 ### Por qué lo usamos
 
@@ -279,7 +284,7 @@ tema 6 están dentro de las migraciones con `migrationBuilder.Sql`.
 
 - [VitaeDbContext.cs](../src/VitaeTech.Api/Datos/VitaeDbContext.cs): las tablas y los filtros.
 - [Configuraciones/](../src/VitaeTech.Api/Datos/Configuraciones/): longitudes, índices, llaves y reglas `CHECK` de cada tabla.
-- [Migraciones/](../src/VitaeTech.Api/Datos/Migraciones/): los 10 pasos y la foto actual del modelo.
+- [Migraciones/](../src/VitaeTech.Api/Datos/Migraciones/): los 13 pasos y la foto actual del modelo.
 - [ConfiguracionDatos.cs](../src/VitaeTech.Api/Datos/ConfiguracionDatos.cs): la conexión, los nombres en snake_case y cuándo se aplican las migraciones.
 
 ### Qué pasaría sin eso
@@ -322,7 +327,7 @@ de Vitae Tech hacen dos trabajos:
 
 | Tabla | ¿Se puede cambiar? | ¿Se puede borrar? |
 |---|---|---|
-| `evento`, `servicio`, `etapa_servicio`, `cambio_componente`, `correccion`, `correccion_dato_personal`, `evento_interno`, `evidencia`, `adjunto` | No | No |
+| `evento`, `servicio`, `etapa_servicio`, `cambio_componente`, `correccion`, `correccion_dato_personal`, `evento_interno`, `evidencia`, `adjunto` | No, salvo borrar un dato personal (pregunta 3) | No |
 | `equipo`, `ficha_tecnica` | Sí, porque muestran el estado actual | No |
 
 Si el técnico se equivoca, registra una **corrección** con su motivo. El original queda intacto, la corrección guarda la
@@ -354,15 +359,31 @@ La API tampoco la ofrece, pero eso solo protege el camino que pasa por ella. El 
 quién llegue: un script, una consola de SQL o un error mío. Son dos capas.
 
 **2. ¿Entonces es imposible alterar el historial?**
-No, y conviene decirlo. Quien es dueño de la base puede desactivar un trigger; dos migraciones lo hacen un momento para
+No, y conviene decirlo. Quien es dueño de la base puede desactivar un trigger; algunas migraciones lo hacen un momento para
 completar datos. Además son triggers por fila, que no se activan con `TRUNCATE`. Protegen contra errores y contra la
 aplicación, no contra un administrador de la base con malas intenciones. Para eso harían falta un usuario de base con
 menos permisos y copias de seguridad externas.
 
 **3. ¿Cómo combinas "nada se borra" con el derecho a que borren mis datos personales?**
-La idea es separar lo personal del historial. El campo "asignado a" nunca va en las versiones de una corrección: se guarda
-aparte, en `correccion_dato_personal`. El borrado que pide la Ley 1581 está planeado para la Fase 5: anonimizar al
-usuario sin tocar los eventos. Todavía no está hecho.
+Se borra el dato, no el registro. La cuenta pasa a "Persona eliminada" y sus eventos siguen siendo de ese mismo usuario. Dentro de un texto,
+solo el fragmento se cambia por "[dato personal borrado]". El trigger lo permite si se cumplen tres cosas: hay una solicitud abierta en esa
+transacción, la columna es de texto libre y lo único distinto es ese fragmento. Cambiar una fecha o un autor sigue prohibido. La constancia la
+escribe el mismo trigger: dice quién, cuándo y dónde, nunca qué. Está en
+[20261227033022_Supresiones.cs](../src/VitaeTech.Api/Datos/Migraciones/20261227033022_Supresiones.cs) y lo prueba
+[SupresionesTests.cs](../tests/VitaeTech.Api.Tests/SupresionesTests.cs). Los PDF ya entregados y las copias de seguridad quedan fuera: hay un
+[procedimiento escrito](borrar-los-datos-de-una-persona.md).
+
+**4. ¿Cómo pides la autorización para usar los datos?**
+Con un aviso corto y una casilla sin marcar, al crear la contraseña o al entrar. Mientras falte, la API responde 403 a todo lo demás:
+tapar la pantalla no bastaría, porque alguien puede llamar a la API sin la app. Se guarda qué versión del texto autorizó cada persona, y
+ese texto no se puede cambiar después. Al técnico no se le pide, porque es el responsable de los datos. Los textos son borradores hasta
+que los revise una persona calificada.
+
+**5. ¿Por qué no exiges símbolos en la contraseña?**
+Porque la gente cumple la regla con lo mismo de siempre: "Password1!". Pesa más el largo, así que se piden 12 caracteres y se rechaza lo que
+alguien probaría primero: claves comunes, secuencias, el nombre, el correo o "vitae". La app avisa mientras se escribe, pero la que decide es la
+API ([PoliticaContrasena.cs](../src/VitaeTech.Api/Usuarios/PoliticaContrasena.cs)). La regla está escrita dos veces, en C# y en TypeScript, y
+las dos se prueban con los mismos casos. Límite honesto: la lista es corta y propia, no una base de contraseñas filtradas.
 
 ---
 
@@ -377,13 +398,17 @@ El proyecto usa tres mecanismos:
 
 | Mecanismo | Cómo funciona | Dónde se usa |
 |---|---|---|
-| **Optimista** | Nadie espera. Al guardar se comprueba que la fila siga como se leyó; si cambió, se rechaza | Confirmar, rechazar, dar de baja o corregir un equipo |
+| **Optimista** | Nadie espera. Al guardar se comprueba que la fila siga como se leyó; si cambió, se rechaza | Confirmar, rechazar, dar de baja, corregir o trasladar un equipo; editar una empresa o un usuario |
 | **Regla de la base** | Un índice único o un trigger deja pasar solo a uno | Dos veces la misma etapa, dos servicios abiertos, dos versiones de la parte interna |
 | **Pesimista** | El primero bloquea la fila y los demás hacen fila | Renovar la sesión |
 
 Para el optimista se usa `xmin`, una columna que PostgreSQL ya trae en cada fila y que cambia con cada actualización. EF
 agrega a su `UPDATE` la condición "y que `xmin` sea el que leí". Si no actualiza ninguna fila, lanza
-`DbUpdateConcurrencyException` y la API responde **409**: "El equipo cambió. Vuelve a cargarlo".
+`DbUpdateConcurrencyException` y la API responde **409**: "El equipo cambió".
+
+Eso solo cuida dos peticiones casi simultáneas. Para un formulario que lleva una hora abierto, la versión tiene que salir de la
+pantalla: la API la entrega con el equipo y la app la devuelve al guardar (`versionEquipo`). Si ya no es la vigente, 409. La app
+vuelve a pedir los datos y muestra tres cosas por campo: cuando abriste, ahora y lo que escribiste.
 
 ### Por qué lo usamos
 
@@ -394,7 +419,9 @@ token son normales y todas deben recibir la misma respuesta, no un error.
 ### En qué archivo está
 
 - [EquipoConfiguracion.cs](../src/VitaeTech.Api/Datos/Configuraciones/EquipoConfiguracion.cs): `IsRowVersion` sobre `Version`.
-- [EquiposController.cs](../src/VitaeTech.Api/Inventario/EquiposController.cs): `GuardarRevisionAsync` traduce la excepción a 409.
+- [RevisionController.cs](../src/VitaeTech.Api/Inventario/RevisionController.cs): compara `VersionEquipo`, y `GuardarRevisionAsync` traduce la excepción a 409.
+- [VersionDesactualizada.cs](../src/VitaeTech.Api/Validacion/VersionDesactualizada.cs): el 409 con `codigo`, para que la app lo reconozca.
+- [vigencia.ts](../web/src/utilidades/vigencia.ts): `ponerAlDia` junta lo que escribió la persona con los datos nuevos.
 - [HistorialController.cs](../src/VitaeTech.Api/Historial/HistorialController.cs): `GuardarAsync`, y [ErroresBaseDatos.cs](../src/VitaeTech.Api/Datos/ErroresBaseDatos.cs), que reconoce qué regla falló.
 - [ServicioAutenticacion.cs](../src/VitaeTech.Api/Autenticacion/ServicioAutenticacion.cs): `BloquearSesionesAsync`, con `FOR NO KEY UPDATE`.
 - [BarreraDeGuardado.cs](../tests/VitaeTech.Api.Tests/Infra/BarreraDeGuardado.cs): hace que las peticiones de una prueba choquen siempre.
@@ -421,6 +448,10 @@ No. 409 significa "choca con el estado actual". También lo devuelvo sin que hay
 una etapa o avanzar un servicio ya entregado. Tampoco todo choque da 409: si la misma invitación se acepta dos veces a la
 vez, la segunda recibe 400, igual que con cualquier enlace ya usado.
 
+**4. ¿Por qué la versión es obligatoria y no opcional?**
+Porque una protección que se puede olvidar no protege. Si mañana una página nueva no la envía, recibe un 400 y se nota el primer
+día. Si fuera opcional, volvería a pisar cambios en silencio.
+
 ---
 
 ## 8. Pruebas con Testcontainers y sabotajes
@@ -434,7 +465,7 @@ esa ejecución, aplica las migraciones y lo elimina al terminar.
 Un **sabotaje** es romper una regla a propósito para confirmar que alguna prueba se da cuenta. Si rompo el código y todo
 sigue en verde, esa prueba no protegía lo que yo creía. Después se deja el código como estaba.
 
-En la versión 0.4.0 hay 301 pruebas del backend, 245 del frontend (con la API simulada) y 13 de punta a punta, que abren
+En la versión 0.5.0 hay 455 pruebas del backend, 405 del frontend (con la API simulada) y 21 de punta a punta, que abren
 un navegador contra la API y la base reales.
 
 ### Por qué lo usamos
@@ -589,3 +620,51 @@ Que el celular va a creer cualquier certificado firmado por ella. Por eso solo s
 llave `rootCA-key.pem` nunca se comparte: con ella se podría suplantar cualquier sitio ante ese celular. Al terminar las
 pruebas se quita. Otro detalle: el certificado vale para una IP concreta, así que si el router le asigna otra al
 computador hay que generarlo de nuevo, pero la autoridad del celular sigue sirviendo.
+
+---
+
+## 11. Una demo que borra su base sin poner en riesgo la real
+
+### Qué es
+
+La demo deja entrar sin contraseña y cada dos horas borra todo y vuelve a los datos de ejemplo. Es la función más peligrosa del
+proyecto: el mismo programa, mal configurado, borraría la base de verdad. Por eso no depende de una sola comprobación, sino de cinco
+independientes: es **defensa en profundidad**.
+
+1. El modo demo viene apagado, y el reinicio no es una ruta de la API.
+2. En modo demo solo se lee la cadena de conexión de la demo. Si también está la real, la API no arranca.
+3. El nombre de la base termina en `_demo`.
+4. La base tiene una marca que un trigger solo deja poner cuando no hay personas ni empresas.
+5. Otro trigger rechaza `TRUNCATE` si faltan la marca o el nombre.
+
+### Por qué lo usamos
+
+Las tres primeras viven en la configuración, y la configuración se copia mal. Las dos últimas viven en PostgreSQL y no dependen de que mi
+código esté bien. Ante una duda, la API **falla al arrancar** y dice por qué, en vez de adivinar.
+
+### En qué archivo está
+
+- [ModoDemo.cs](../src/VitaeTech.Api/Demo/ModoDemo.cs): lee la configuración y no arranca si es ambigua.
+- [ReinicioDemo.cs](../src/VitaeTech.Api/Demo/ReinicioDemo.cs): comprueba, vacía y siembra en una sola transacción.
+- [CompuertaDemo.cs](../src/VitaeTech.Api/Demo/CompuertaDemo.cs): las peticiones esperan mientras dura el reinicio.
+- La migración `MarcaDemo`: la marca y los triggers.
+- [BarrerasDemoTests.cs](../tests/VitaeTech.Api.Tests/BarrerasDemoTests.cs): una prueba por cada barrera.
+
+### Qué pasaría sin eso
+
+Un error al copiar una variable de entorno borraría el historial de todos los clientes, sin aviso.
+
+### Preguntas de entrevista
+
+**1. ¿Cómo sabes que las barreras funcionan?**
+Apunté el reinicio a una copia restaurada de una base con datos y quité las barreras una por una, hasta dejar solo las de PostgreSQL. En cada paso
+comparé una huella de todas las tablas: la copia quedó igual. Y comprobé lo contrario, que en una base de demo sí funciona; sin ese control,
+una prueba que nunca borra nada también pasaría.
+
+**2. ¿Por qué `TRUNCATE` y no `DELETE`?**
+Porque los triggers del historial prohíben borrar filas, y no quise abrirles una excepción para la demo. `TRUNCATE` no dispara los triggers por
+fila, y eso era también un hueco en la base real: ahora tiene el suyo.
+
+**3. ¿La entrada sin contraseña no es una puerta trasera?**
+Lo sería si existiera en la aplicación normal. Ahí la ruta no se registra y responde 404, y hay una prueba que lo comprueba. En la demo, por dentro, es
+un inicio de sesión normal con una contraseña al azar que cambia en cada reinicio y que nadie ve.

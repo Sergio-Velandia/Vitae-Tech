@@ -95,6 +95,16 @@ jobs:
         run: npm ci
         working-directory: web
 
+      # web/src/api/contrato.gen.ts es una copia del swagger.json: si la API cambió y no se regeneró, falla aquí.
+      - name: La app y la API usan el mismo contrato
+        run: npm run contrato:comprobar
+        working-directory: web
+
+      # Hasta aquí, la API normal con sus cupos reales. Se detiene sin borrarla, para poder leer su registro si algo falla.
+      - name: Detener la API normal
+        run: docker compose stop
+
+      # Igual que en un computador: el script levanta su propia API y su base (docker-compose.e2e.yml) y las borra al terminar.
       # Con el Chrome que ya trae el runner.
       - name: Pruebas en el navegador
         run: npm run e2e

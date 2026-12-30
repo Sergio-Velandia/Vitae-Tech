@@ -1,6 +1,7 @@
 // Empresas, usuarios, membresías e invitaciones: todo solo para el admin. La app solo crea clientes; un segundo
 // técnico se crea por Swagger. Las contraseñas siempre las define cada persona con su enlace de invitación.
 import { pedir } from './cliente.ts'
+import type { ActualizarEmpresa, ActualizarUsuario } from './contrato.gen.ts'
 import type { Empresa, Invitacion, TipoEmpresa, UsuarioAdministrado } from './tipos.ts'
 
 export const TAMANO_ADMINISTRACION = 100
@@ -18,17 +19,18 @@ export interface DatosEmpresa {
 
 export const crearEmpresa = (datos: DatosEmpresa) => pedir<Empresa>('/api/empresas', { metodo: 'POST', cuerpo: datos })
 
-export const actualizarEmpresa = (id: string, datos: DatosEmpresa & { activa: boolean }) =>
-  pedir<Empresa>(rutaEmpresa(id), { metodo: 'PUT', cuerpo: datos })
+/** `version`: la de los datos que se estaban viendo. Si alguien los cambió, la API responde 409. */
+export const actualizarEmpresa = (id: string, datos: DatosEmpresa & { activa: boolean; version: number }) =>
+  pedir<Empresa>(rutaEmpresa(id), { metodo: 'PUT', cuerpo: datos satisfies ActualizarEmpresa })
 
 export const desactivarEmpresa = (id: string) => pedir<unknown>(rutaEmpresa(id), { metodo: 'DELETE' })
 
-/** Crea un cliente sin contraseña: la define con su enlace de invitación. */
+/** Crea un cliente sin contraseña: la define con su enlace de invitación. El técnico declaró que la persona lo autorizó. */
 export const crearCliente = (nombre: string, correo: string) =>
-  pedir<UsuarioAdministrado>('/api/usuarios', { metodo: 'POST', cuerpo: { nombre, correo, rol: 'cliente' } })
+  pedir<UsuarioAdministrado>('/api/usuarios', { metodo: 'POST', cuerpo: { nombre, correo, rol: 'cliente', personaAutorizo: true } })
 
-export const actualizarUsuario = (id: string, datos: { nombre: string; correo: string; activo: boolean }) =>
-  pedir<UsuarioAdministrado>(rutaUsuario(id), { metodo: 'PUT', cuerpo: { ...datos, nuevaContrasena: null } })
+export const actualizarUsuario = (id: string, datos: { nombre: string; correo: string; activo: boolean; version: number }) =>
+  pedir<UsuarioAdministrado>(rutaUsuario(id), { metodo: 'PUT', cuerpo: { ...datos, nuevaContrasena: null } satisfies ActualizarUsuario })
 
 export const desactivarUsuario = (id: string) => pedir<unknown>(rutaUsuario(id), { metodo: 'DELETE' })
 

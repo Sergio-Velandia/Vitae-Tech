@@ -6,6 +6,7 @@ import { PaginaSoloDelTecnico } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { TituloPagina } from '../../componentes/Marcos.tsx'
 import { TARJETA } from '../../componentes/tarjeta.ts'
+import { AvisoSoloLectura } from '../../demo/SoloFueraDeLaDemo.tsx'
 import { useUsuario } from '../../sesion/contexto.ts'
 import { useTitulo } from '../../utilidades/useTitulo.ts'
 
@@ -25,7 +26,7 @@ function Pestana({ a, children }: { a: string; children: string }) {
   )
 }
 
-/** Encabezado de una lista de administración: título, explicación y las pestañas Empresas y Usuarios. */
+/** Encabezado de una lista de administración: título, explicación y las pestañas. */
 export function EncabezadoAdministracion({ titulo, accion, children }: { titulo: string; accion?: ReactNode; children: ReactNode }) {
   useTitulo(titulo)
   return (
@@ -33,12 +34,14 @@ export function EncabezadoAdministracion({ titulo, accion, children }: { titulo:
       <nav aria-label="Administración" className="flex gap-6 border-b border-borde/40">
         <Pestana a="/administracion/empresas">Empresas</Pestana>
         <Pestana a="/administracion/usuarios">Usuarios</Pestana>
+        <Pestana a="/administracion/borrados">Borrado de datos</Pestana>
       </nav>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-4">
         <TituloPagina>{titulo}</TituloPagina>
         {accion}
       </div>
       <p className="mt-2 max-w-prose text-secundario">{children}</p>
+      <AvisoSoloLectura />
       <AvisoDeNavegacion />
     </>
   )
@@ -55,6 +58,7 @@ export function EncabezadoDetalle({ volver, textoVolver, titulo, children }: { v
       </Link>
       <TituloPagina>{titulo}</TituloPagina>
       {children && <p className="mt-1 max-w-prose text-secundario">{children}</p>}
+      <AvisoSoloLectura />
       <AvisoDeNavegacion />
     </>
   )
@@ -65,7 +69,7 @@ export function AvisoDeNavegacion() {
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   if (!aviso) return null
   return (
-    <div className="mt-6 max-w-2xl">
+    <div className="mt-6">
       <Aviso tipo="informacion">{aviso}</Aviso>
     </div>
   )
@@ -74,7 +78,7 @@ export function AvisoDeNavegacion() {
 /** Una sección de una página de detalle, con su título. */
 export function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo} className={`mt-6 max-w-2xl p-4 sm:p-6 ${TARJETA}`}>
+    <section aria-label={titulo} className={`mt-6 p-4 sm:p-6 ${TARJETA}`}>
       <h2 className="text-xl font-semibold">{titulo}</h2>
       <div className="mt-3">{children}</div>
     </section>

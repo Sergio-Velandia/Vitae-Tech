@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 
 namespace VitaeTech.Api.Historial;
@@ -80,6 +81,7 @@ public sealed class ParteInternaController(VitaeDbContext db, IContextoUsuario c
     /// <response code="404">El evento no existe.</response>
     /// <response code="409">La versión actual no es la que se envió.</response>
     [HttpPost("eventos/{eventoId:guid}/interno")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [ProducesResponseType<ParteInternaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]

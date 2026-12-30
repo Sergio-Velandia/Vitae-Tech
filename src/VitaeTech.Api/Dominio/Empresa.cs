@@ -9,6 +9,9 @@ public class Empresa
     public required string Contacto { get; set; }
     public bool Activa { get; set; } = true;
 
+    /// <summary>Control de concurrencia (xmin de PostgreSQL), como en <see cref="Equipo"/>.</summary>
+    public uint Version { get; set; }
+
     public ICollection<Membresia> Membresias { get; } = [];
     public ICollection<Equipo> Equipos { get; } = [];
 }

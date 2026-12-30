@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Usuario } from '../../api/tipos.ts'
+import { PAUSA_ENTRE_PASOS_MS } from '../../componentes/FormularioPorPasos.tsx'
 import { conSesion, json, usuarioAdmin, usuarioCliente } from '../../pruebas/apiSimulada.ts'
 import { apiDelEquipo, errorDeValidacion, FICHA } from '../../pruebas/accionesDePrueba.ts'
 import { equipoDePrueba, ID_EQUIPO, pagina } from '../../pruebas/equiposDePrueba.ts'
@@ -47,7 +48,7 @@ async function llenarFicha(usuario: Persona, ram = '16') {
 }
 
 // Estas pruebas llenan la ficha técnica completa letra por letra: en la CI pasan de los 5 s por defecto.
-describe('registrar equipo', { timeout: 15_000 }, () => {
+describe('registrar equipo', () => {
   it('al llegar al máximo de registros por hora, dice cuánto falta y conserva lo escrito', async () => {
     const detail = 'Registraste 20 equipos en una hora, que es el máximo. Espera 12 minutos y vuelve a intentarlo.'
     apiDelAlta(usuarioCliente, () => json({ title: 'Demasiados registros', detail }, 429, { 'Retry-After': '720' }))
@@ -252,6 +253,7 @@ describe('evidencias y foto', () => {
     const datos = enviado(api, `/api/equipos/${ID_EQUIPO}/foto`)?.datos
     expect((datos!.get('archivo') as File).name).toBe('equipo.jpg')
     expect(datos?.get('motivo')).toBe('La anterior estaba borrosa.')
+    expect(datos?.get('versionEquipo')).toBe(String(equipoDePrueba.version))
     expect(await screen.findByText('Cambiaste la foto del equipo.')).toBeTruthy()
   })
 })
@@ -322,6 +324,13 @@ describe('parte interna', () => {
 })
 
 describe('toque doble al cambiar de paso', () => {
+  // El reloj lo mueve la prueba: así el segundo toque llega siempre dentro de la pausa, aunque el computador esté lento.
+  let ahora = 0
+  beforeEach(() => {
+    ahora = performance.now()
+    vi.spyOn(performance, 'now').mockImplementation(() => ahora)
+  })
+
   async function hastaElPaso2(repetir: (usuario: ReturnType<typeof renderizarApp>['usuario']) => Promise<void>) {
     const api = apiDelAlta(usuarioAdmin)
     const { usuario, direccion } = renderizarApp('/equipos/nuevo')
@@ -350,7 +359,12 @@ describe('toque doble al cambiar de paso', () => {
   })
 
   it('pasado un momento, los botones responden otra vez', async () => {
-    const { usuario } = await hastaElPaso2(mirarElPaso as () => Promise<never>)
+    const { usuario } = await hastaElPaso2(async (u) => {
+      ahora += PAUSA_ENTRE_PASOS_MS - 1
+      await u.click(screen.getByRole('button', { name: 'Paso anterior' }))
+      expect(screen.getByText('Paso 2 de 3')).toBeTruthy()
+      ahora += 1
+    })
     await usuario.click(screen.getByRole('button', { name: 'Paso anterior' }))
     expect(await screen.findByText('Paso 1 de 3')).toBeTruthy()
   })

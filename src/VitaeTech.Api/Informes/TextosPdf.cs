@@ -17,6 +17,8 @@ internal static class TextosPdf
 
     public const string NotaHora = "Fechas y horas en hora de Colombia.";
 
+    public const string EtapaCorregida = "Se corrigió después: la corrección, con su motivo, está en la línea de vida.";
+
     private static readonly string[] Meses =
     [
         "enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
@@ -30,11 +32,18 @@ internal static class TextosPdf
 
     public static string Fecha(DateOnly fecha) => $"{fecha.Day} de {Meses[fecha.Month - 1]} de {fecha.Year}";
 
+    /// <summary>Solo la hora, en hora de Colombia: "16:05".</summary>
+    public static string Hora(DateTimeOffset fecha) => fecha.ToOffset(DesfaseColombia).ToString("HH:mm", CultureInfo.InvariantCulture);
+
     public static string FechaHora(DateTimeOffset fecha)
     {
         var local = fecha.ToOffset(DesfaseColombia);
         return $"{Fecha(fecha)}, {local.Hour:D2}:{local.Minute:D2}";
     }
+
+    /// <summary>2026-12-26, para el nombre de un archivo.</summary>
+    public static string FechaDeArchivo(DateTimeOffset fecha) =>
+        fecha.ToOffset(DesfaseColombia).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     /// <summary>El número de la orden con seis cifras, como en un talonario: 000128.</summary>
     public static string NumeroOrden(long numero) => numero.ToString("D6", CultureInfo.InvariantCulture);

@@ -16,14 +16,15 @@ namespace VitaeTech.Api.Inventario;
 /// <param name="Serial" example="PF-0000-EJEMPLO">Serial del fabricante, si tiene uno visible.</param>
 /// <param name="CodigoInterno" example="TREB-CONT-01">Código interno, si no tiene serial visible.</param>
 /// <param name="Estado" example="activo">"pendiente", "activo", "de_baja" o "rechazado".</param>
-/// <param name="RegistradoPor">Id del usuario que lo registró.</param>
-/// <param name="RegistradoEn">Fecha de registro (UTC).</param>
+/// <param name="RegistradoEn">Fecha de registro (UTC). Vacía para un cliente si lo registró otra empresa, antes de un traslado.</param>
+/// <param name="EnLaEmpresaDesde">Desde cuándo es de su empresa actual (UTC): el último traslado o, si no hubo, el registro.</param>
 /// <param name="Ficha">Ficha técnica. Vacía mientras el técnico no confirme un equipo que registró un cliente.</param>
 /// <param name="TieneFoto">Si la ficha tiene foto: se descarga en <c>GET /api/equipos/{id}/foto</c>.</param>
+/// <param name="Version" example="1042">Cambia cada vez que cambia el equipo. Se devuelve como <c>versionEquipo</c> al editarlo.</param>
 public sealed record EquipoDto(
     Guid Id, Guid EmpresaId, string EmpresaNombre, string CodigoQr, TipoEquipo Tipo, string Marca, string Modelo,
-    string? Serial, string? CodigoInterno, EstadoEquipo Estado, Guid RegistradoPor, DateTimeOffset RegistradoEn,
-    FichaTecnicaDto? Ficha, bool TieneFoto)
+    string? Serial, string? CodigoInterno, EstadoEquipo Estado, DateTimeOffset? RegistradoEn, DateTimeOffset EnLaEmpresaDesde,
+    FichaTecnicaDto? Ficha, bool TieneFoto, uint Version)
 {
     /// <summary>El servicio en curso o, si no hay, el último entregado (RF-15). Vacío si nunca tuvo uno.</summary>
     public UltimoServicioDto? UltimoServicio { get; init; }
@@ -33,6 +34,9 @@ public sealed record EquipoDto(
 
     /// <summary>Por qué se rechazó el registro. Vacío si no se rechazó.</summary>
     public string? MotivoRechazo { get; init; }
+
+    /// <summary>Si la foto se borró porque tenía datos personales. Solo al pedir un equipo; en las listas es siempre false.</summary>
+    public bool FotoBorrada { get; init; }
 }
 
 /// <summary>El servicio más reciente de un equipo (RF-15).</summary>
@@ -48,7 +52,7 @@ public enum Atencion
     /// <summary>Con un servicio sin entregar.</summary>
     EnCurso,
 
-    /// <summary>Activos, sin servicio abierto y con más de seis meses desde la última entrega (o desde el alta).</summary>
+    /// <summary>Activos, sin servicio abierto y con más de seis meses desde la última entrega (o desde que el equipo es de la empresa).</summary>
     SinServicio,
 }
 
@@ -237,15 +241,19 @@ public sealed record DatosIdentificacion(
 /// <param name="LoQueBuscaCliente" example="Instalar el programa contable y revisar por qué se calienta.">Lo que pide el cliente en esta primera visita, de 5 a 4000 caracteres.</param>
 /// <param name="Identificacion">Opcional: tipo, marca, modelo, serial y código interno corregidos.</param>
 /// <param name="Ficha">Opcional: ficha técnica completa corregida. Obligatoria si el equipo no tiene ficha.</param>
+/// <param name="VersionEquipo" example="1042">La <c>version</c> del equipo que se estaba viendo. Si ya no es la vigente, 409.</param>
 public sealed record ConfirmarEquipo(
     [Required(ErrorMessage = "Escribe lo que busca el cliente: abre el primer servicio del equipo."), StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que busca el cliente debe tener entre 5 y 4000 caracteres."), SinSecretos] string LoQueBuscaCliente,
     DatosIdentificacion? Identificacion = null,
-    DatosFicha? Ficha = null);
+    DatosFicha? Ficha = null,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? VersionEquipo = null);
 
 /// <summary>Motivo de un rechazo o de una baja.</summary>
 /// <param name="Motivo" example="El equipo se dañó sin reparación posible y se reemplazó.">Obligatorio, de 5 a 500 caracteres.</param>
+/// <param name="VersionEquipo" example="1042">La <c>version</c> del equipo que se estaba viendo. Si ya no es la vigente, 409.</param>
 public sealed record DatosMotivo(
-    [Required(ErrorMessage = "Escribe el motivo."), StringLength(500, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos] string Motivo);
+    [Required(ErrorMessage = "Escribe el motivo."), StringLength(500, MinimumLength = 5, ErrorMessage = "El motivo debe tener entre 5 y 500 caracteres."), SinSecretos] string Motivo,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? VersionEquipo = null);
 
 internal static class ValidacionEquipo
 {

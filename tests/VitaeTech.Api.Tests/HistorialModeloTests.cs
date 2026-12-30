@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -15,9 +16,10 @@ namespace VitaeTech.Api.Tests;
 [Collection(ColeccionApi.Nombre)]
 public class HistorialModeloTests(ApiFixture api)
 {
-    /// <summary>Entidades sin datos de una empresa: no necesitan filtro (las administra solo el admin o la autenticación).</summary>
+    /// <summary>Entidades sin datos de una empresa: no necesitan filtro (las administra solo el admin o la autenticación, o son públicas).</summary>
     private static readonly HashSet<Type> _sinFiltroPorDiseno =
-        [typeof(Usuario), typeof(Membresia), typeof(Autenticacion.RefreshToken), typeof(Usuarios.Invitacion)];
+        [typeof(Usuario), typeof(Membresia), typeof(Autenticacion.RefreshToken), typeof(Usuarios.Invitacion),
+            typeof(AvisoPublicado), typeof(Autorizacion), typeof(Demo.MarcaDemo)];
 
     [Fact]
     public void Toda_tabla_nueva_tiene_filtro_global()
@@ -33,17 +35,18 @@ public class HistorialModeloTests(ApiFixture api)
     }
 
     [Fact]
-    public void Ninguna_entidad_navega_hacia_la_parte_interna_ni_ella_hacia_otra()
+    public void Ninguna_entidad_navega_hacia_lo_que_solo_ve_el_tecnico_ni_al_reves()
     {
-        // RNF-02: sin navegación, nadie puede traer la parte interna con un Include ni proyectarla desde un evento.
+        // RNF-02: sin navegación, nadie puede traer la parte interna, ni lo reservado de un traslado, con un Include o desde un evento.
+        Type[] reservadas = [typeof(EventoInterno), typeof(TrasladoReservado)];
         using var db = api.Datos.NuevoContexto();
-        var haciaInterna = db.Model.GetEntityTypes()
+        var haciaReservadas = db.Model.GetEntityTypes()
             .SelectMany(t => t.GetNavigations())
-            .Where(n => n.TargetEntityType.ClrType == typeof(EventoInterno))
+            .Where(n => reservadas.Contains(n.TargetEntityType.ClrType))
             .Select(n => $"{n.DeclaringEntityType.ClrType.Name}.{n.Name}");
 
-        Assert.Empty(haciaInterna);
-        Assert.Empty(db.Model.FindEntityType(typeof(EventoInterno))!.GetNavigations());
+        Assert.Empty(haciaReservadas);
+        Assert.All(reservadas, r => Assert.Empty(db.Model.FindEntityType(r)!.GetNavigations()));
     }
 
     [Fact]
@@ -109,6 +112,14 @@ public class HistorialModeloTests(ApiFixture api)
         var empresa = await api.Datos.CrearEmpresaAsync();
         var equipo = await api.Datos.CrearEquipoAsync(empresa);
         var h = await api.Datos.CrearHistorialCompletoAsync(equipo);
+        var admin = await api.ClienteComoAsync(api.Datos.Admin);
+        var traslado = await (await admin.PostAsJsonAsync($"/api/equipos/{equipo.Id}/traslados", new
+        {
+            empresaId = (await api.Datos.CrearEmpresaAsync()).Id,
+            motivo = "Motivo de prueba",
+            diagnostico = "Diagnóstico de prueba",
+            ficha = Cuerpos.Ficha(),
+        }, Http.Json)).LeerAsync<Inventario.TrasladoReservadoDto>();
         var filas = new (string Tabla, string Llave, Guid Id)[]
         {
             ("servicio", "evento_id", h.Servicio.Id),
@@ -119,6 +130,8 @@ public class HistorialModeloTests(ApiFixture api)
             ("evento_interno", "id", h.Interno.Id),
             ("evidencia", "id", h.Evidencia.Id),
             ("adjunto", "id", h.Adjunto.Id),
+            ("traslado", "evento_id", traslado.Id),
+            ("traslado_reservado", "evento_id", traslado.Id),
         };
 
         await using var db = api.Datos.NuevoContexto();
@@ -156,28 +169,28 @@ public class HistorialModeloTests(ApiFixture api)
         var inicio = DateTimeOffset.UtcNow.AddHours(-5);
 
         // Salta Diagnóstico.
-        var salto = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var salto = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         salto.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Tratamiento, inicio.AddHours(1)));
         await AssertRechazadoAsync(salto, PostgresErrorCodes.CheckViolation);
 
         // Empieza en Diagnóstico.
-        var sinIngreso = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var sinIngreso = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         sinIngreso.Servicio.Etapas.Clear();
         sinIngreso.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Diagnostico, inicio));
         await AssertRechazadoAsync(sinIngreso, PostgresErrorCodes.CheckViolation);
 
         // Sin ninguna etapa.
-        var vacio = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var vacio = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         vacio.Servicio.Etapas.Clear();
         await AssertRechazadoAsync(vacio, PostgresErrorCodes.CheckViolation);
 
         // Diagnóstico con fecha anterior al ingreso.
-        var alReves = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var alReves = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         alReves.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Diagnostico, inicio.AddHours(-1)));
         await AssertRechazadoAsync(alReves, PostgresErrorCodes.CheckViolation);
 
         // La misma etapa dos veces.
-        var repetida = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var repetida = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         repetida.Servicio.Etapas.Add(api.Datos.NuevaEtapa(Etapa.Ingreso, inicio.AddHours(1)));
         await AssertRechazadoAsync(repetida, PostgresErrorCodes.UniqueViolation);
     }
@@ -214,17 +227,17 @@ public class HistorialModeloTests(ApiFixture api)
         var inicio = DateTimeOffset.UtcNow.AddHours(-5);
 
         // Ingreso con un diagnóstico.
-        var ingresoConDiagnostico = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Ingreso, inicio);
+        var ingresoConDiagnostico = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Ingreso, inicio);
         ingresoConDiagnostico.Servicio.Etapas.Single().Diagnostico = "No va aquí";
         await AssertRechazadoAsync(ingresoConDiagnostico, PostgresErrorCodes.CheckViolation);
 
         // Diagnóstico sin solución propuesta.
-        var sinSolucion = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Diagnostico, inicio);
+        var sinSolucion = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Diagnostico, inicio);
         sinSolucion.Servicio.Etapas.Single(e => e.Etapa == Etapa.Diagnostico).SolucionPropuesta = null;
         await AssertRechazadoAsync(sinSolucion, PostgresErrorCodes.CheckViolation);
 
         // Tratamiento con el porqué en blanco.
-        var porqueEnBlanco = api.Datos.NuevoServicio((await api.Datos.CrearEquipoAsync(empresa)).Id, Etapa.Tratamiento, inicio);
+        var porqueEnBlanco = api.Datos.NuevoServicio(await api.Datos.CrearEquipoAsync(empresa), Etapa.Tratamiento, inicio);
         porqueEnBlanco.Servicio.Etapas.Single(e => e.Etapa == Etapa.Tratamiento).Motivo = "   ";
         await AssertRechazadoAsync(porqueEnBlanco, PostgresErrorCodes.CheckViolation);
     }
@@ -237,7 +250,7 @@ public class HistorialModeloTests(ApiFixture api)
         await api.Datos.CrearServicioAsync(equipo, Etapa.Diagnostico, DateTimeOffset.UtcNow.AddDays(-2));
 
         // Otro abierto: rechazado.
-        await AssertRechazadoAsync(api.Datos.NuevoServicio(equipo.Id, Etapa.Ingreso, DateTimeOffset.UtcNow.AddHours(-1)),
+        await AssertRechazadoAsync(api.Datos.NuevoServicio(equipo, Etapa.Ingreso, DateTimeOffset.UtcNow.AddHours(-1)),
             PostgresErrorCodes.CheckViolation);
 
         // Uno ya entregado sí se puede registrar aunque haya otro abierto (el técnico anota después).
@@ -311,6 +324,7 @@ public class HistorialModeloTests(ApiFixture api)
             return new Adjunto
             {
                 EquipoId = equipo.Id,
+                EmpresaId = equipo.EmpresaId,
                 TipoContenido = tipo,
                 Codificacion = codificacion,
                 TamanoOriginal = contenido.Length,
@@ -358,6 +372,7 @@ public class HistorialModeloTests(ApiFixture api)
             db.Eventos.Add(new EventoCorreccion
             {
                 EquipoId = equipo.Id,
+                EmpresaId = equipo.EmpresaId,
                 Fecha = DateTimeOffset.UtcNow,
                 AutorId = api.Datos.Admin.Id,
                 RolAutor = Rol.Admin,

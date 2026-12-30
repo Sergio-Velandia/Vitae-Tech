@@ -17,7 +17,12 @@ public sealed record ArchivoParaEntregar(Guid Id, string TipoContenido, byte[] C
 public interface IAlmacenAdjuntos
 {
     /// <summary>Agrega el archivo al contexto; se guarda con el SaveChanges de quien llama, en la misma transacción.</summary>
-    Adjunto Agregar(Guid equipoId, ArchivoNormalizado archivo, Guid autorId, DateTimeOffset fecha);
+    /// <param name="equipoId">Equipo del archivo.</param>
+    /// <param name="empresaId">La del servicio que documenta o, si es la foto, la del equipo.</param>
+    /// <param name="archivo">Ya validado.</param>
+    /// <param name="autorId">Quién lo sube.</param>
+    /// <param name="fecha">Cuándo.</param>
+    Adjunto Agregar(Guid equipoId, Guid empresaId, ArchivoNormalizado archivo, Guid autorId, DateTimeOffset fecha);
 
     /// <summary>El archivo de la consulta (a lo sumo uno), o null si no hay ninguno visible.</summary>
     Task<ArchivoParaEntregar?> LeerAsync(IQueryable<Adjunto> visibles, CancellationToken ct);
@@ -25,11 +30,12 @@ public interface IAlmacenAdjuntos
 
 public sealed class AlmacenAdjuntosPostgres(VitaeDbContext db) : IAlmacenAdjuntos
 {
-    public Adjunto Agregar(Guid equipoId, ArchivoNormalizado archivo, Guid autorId, DateTimeOffset fecha)
+    public Adjunto Agregar(Guid equipoId, Guid empresaId, ArchivoNormalizado archivo, Guid autorId, DateTimeOffset fecha)
     {
         var adjunto = new Adjunto
         {
             EquipoId = equipoId,
+            EmpresaId = empresaId,
             TipoContenido = archivo.TipoContenido,
             Codificacion = archivo.Codificacion,
             TamanoOriginal = archivo.Tamano,

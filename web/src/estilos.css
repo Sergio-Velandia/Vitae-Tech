@@ -41,6 +41,7 @@
   --azul-vitae: #0018a8;
   --azul-vitae-oscuro: #8596ff;
   --bios-texto: #c0c0c0;
+  --pie-oscuro: #2a2e33;
   --bios-resaltado: #ffff55;
 
   /* Plata: la etiqueta de activo, la placa del código y la "VT" del encabezado. */
@@ -61,6 +62,17 @@
   --claro-texto: #1a1c1f;
   --claro-secundario: #5b616a;
   --claro-borde: #767c84;
+
+  /* La fuerza de una contraseña, de menos a más. El último tramo es el acento. Una contraseña débil no es un error y no lleva color de alarma. */
+  --oscuro-fuerza-1: #f0a04b;
+  --oscuro-fuerza-2: #d6c04a;
+  --oscuro-fuerza-3: #4fc3b5;
+  --claro-fuerza-1: #b45309;
+  --claro-fuerza-2: #7d6b00;
+  --claro-fuerza-3: #0f766e;
+
+  /* Lo que ocupa arriba el aviso fijo de la demo, que lo mide solo. En la aplicación de siempre no hay. */
+  --alto-aviso: 0px;
 }
 
 /* Tokens semánticos por tema. El oscuro es el de siempre; el claro se elige con el botón de tema. */
@@ -74,6 +86,9 @@
   /* El azul base sobre el fondo oscuro da 1,35:1: el acento del tema oscuro es el azul claro (6,22:1 sobre el panel). */
   --acento: var(--azul-vitae-oscuro);
   --sobre-acento: var(--oscuro-fondo);
+  --fuerza-1: var(--oscuro-fuerza-1);
+  --fuerza-2: var(--oscuro-fuerza-2);
+  --fuerza-3: var(--oscuro-fuerza-3);
   color-scheme: dark;
 }
 
@@ -85,6 +100,9 @@
   --borde: var(--claro-borde);
   --acento: var(--azul-vitae);
   --sobre-acento: var(--claro-panel);
+  --fuerza-1: var(--claro-fuerza-1);
+  --fuerza-2: var(--claro-fuerza-2);
+  --fuerza-3: var(--claro-fuerza-3);
   color-scheme: light;
 }
 
@@ -100,6 +118,9 @@
   --color-borde: var(--borde);
   --color-acento: var(--acento);
   --color-sobre-acento: var(--sobre-acento);
+  --color-fuerza-1: var(--fuerza-1);
+  --color-fuerza-2: var(--fuerza-2);
+  --color-fuerza-3: var(--fuerza-3);
   /* La voz del sistema (capa C): el recuadro azul de arranque, igual en los dos temas. */
   --color-bios: var(--azul-vitae);
   --color-bios-texto: var(--bios-texto);
@@ -119,6 +140,7 @@
     font-family: var(--font-sans);
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+    scroll-padding-top: var(--alto-aviso);
   }
 
   body {
@@ -152,7 +174,7 @@
   }
 }
 
-/* Las dos barras de la aplicación, iguales en los dos temas: el encabezado azul y el pie gris, como los del banner. Cambian el
+/* Las dos barras de la aplicación, como las del banner: el encabezado azul, igual en los dos temas, y el pie gris. Cambian el
    valor de los tokens y lo de adentro se adapta solo. */
 .barra-azul {
   --panel: var(--azul-vitae);
@@ -166,7 +188,82 @@
 .barra-gris {
   --panel: var(--bios-texto);
   --texto: var(--azul-vitae);
+  --borde: var(--azul-vitae);
   --acento: var(--azul-vitae);
+}
+
+/* En el tema oscuro el gris del banner brilla de más. El azul no se lee sobre un gris apagado: por eso cambian los dos. */
+[data-tema="oscuro"] .barra-gris {
+  --panel: var(--pie-oscuro);
+  --texto: var(--bios-texto);
+  --borde: var(--oscuro-borde);
+  --acento: var(--azul-vitae-oscuro);
+}
+
+/* La casilla y el botón de autorizar quedan a la vista mientras se lee, si la pantalla es alta. En una baja (un celular acostado, o
+   con el teclado abierto) taparían el texto. */
+@media (min-height: 40rem) {
+  .accion-a-la-vista {
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+/* En computador, los botones de un formulario se quedan abajo mientras no quepa entero. Lo enfocado con el teclado nunca queda debajo. */
+@media (min-width: 64rem) and (min-height: 40rem) {
+  .botones-a-la-vista {
+    position: sticky;
+    bottom: 0;
+    padding-block: 0.75rem;
+    border-top: 1px solid color-mix(in srgb, var(--borde) 40%, transparent);
+    background-color: var(--fondo);
+  }
+
+  .bg-panel .botones-a-la-vista {
+    background-color: var(--panel);
+  }
+
+  html:has(.botones-a-la-vista) {
+    scroll-padding-bottom: 6rem;
+  }
+}
+
+/* Los campos cortos, de a dos por fila en computador. Etiquetas y cajas quedan alineadas aunque una etiqueta ocupe más líneas que la de al
+   lado: cada campo reparte etiqueta, caja, ayuda y error en las mismas cuatro filas. */
+.columnas {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+  .columnas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 1.5rem;
+    margin-bottom: 0;
+  }
+
+  .columnas > * {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    padding-bottom: 1.5rem;
+  }
+
+  .columnas > * > :first-child {
+    grid-row: 1;
+  }
+
+  .columnas > * > :nth-child(2) {
+    grid-row: 2;
+  }
+
+  .columnas > * > :nth-child(3) {
+    grid-row: 3;
+  }
+
+  .columnas > * > :last-child {
+    grid-row: 4;
+  }
 }
 
 /* El código VT de un equipo en su tarjeta, como la placa que lleva pegada, y la "VT" de la marca: plateada, de esquinas

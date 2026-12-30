@@ -48,7 +48,7 @@ public sealed class ConfiguracionTests
     [InlineData("Telefono", "llamar al 3000", "solo admite números")]
     [InlineData("Correo", "contacto-sin-arroba", "no es un correo válido")]
     [InlineData("Nit", "900 123 456", "App__Tecnico__Nit")]
-    public void No_arranca_sin_los_datos_del_tecnico_que_encabezan_la_orden(string campo, string valor, string mensaje)
+    public void No_arranca_sin_los_datos_del_tecnico_que_van_en_la_orden_y_en_la_politica(string campo, string valor, string mensaje)
     {
         using var fabrica = Fabrica("Production", "https://app.vitae.test", (campo, valor));
 
@@ -59,12 +59,19 @@ public sealed class ConfiguracionTests
         Assert.Contains($"App__Tecnico__{campo}", validacion.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void El_nit_del_tecnico_es_opcional()
+    [Theory]
+    [InlineData("Nit")]
+    [InlineData("Domicilio")]
+    [InlineData("Direccion")]
+    public void Lo_que_la_politica_no_muestra_puede_faltar_y_activarlo_vacio_no_deja_arrancar(string campo)
     {
-        using var fabrica = Fabrica("Production", "https://app.vitae.test", ("Nit", ""));
+        using var sinEl = Fabrica("Production", "https://app.vitae.test", (campo, ""));
+        Assert.NotNull(sinEl.Server);
 
-        Assert.NotNull(fabrica.Server);
+        using var activado = Fabrica("Production", "https://app.vitae.test", (campo, ""), ($"Mostrar{campo}", "true"));
+        var error = Assert.ThrowsAny<Exception>(() => activado.Server);
+        var validacion = Assert.Single(Cadena(error).OfType<OptionsValidationException>().Distinct());
+        Assert.Contains($"Falta App:Tecnico:{campo}", validacion.Message, StringComparison.Ordinal);
     }
 
     /// <summary>En Development, localhost es lo esperado: viene en appsettings.Development.json, con datos de técnico ficticios.</summary>
@@ -78,9 +85,9 @@ public sealed class ConfiguracionTests
 
     /// <summary>
     /// Una API en el entorno dado. Development trae sus propios datos de técnico, ficticios; los demás entornos llevan
-    /// los de las pruebas, con <paramref name="cambio"/> aplicado.
+    /// los de las pruebas, con <paramref name="cambios"/> aplicados.
     /// </summary>
-    private static WebApplicationFactory<Program> Fabrica(string entorno, string? urlApp, (string Campo, string Valor)? cambio = null) =>
+    private static WebApplicationFactory<Program> Fabrica(string entorno, string? urlApp, params (string Campo, string Valor)[] cambios) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(web =>
         {
             if (entorno != "Development")
@@ -91,10 +98,12 @@ public sealed class ConfiguracionTests
                     ["Telefono"] = ApiFixture.Tecnico.Telefono,
                     ["Correo"] = ApiFixture.Tecnico.Correo,
                     ["Nit"] = ApiFixture.Tecnico.Nit,
+                    ["Domicilio"] = ApiFixture.Tecnico.Domicilio,
+                    ["Direccion"] = ApiFixture.Tecnico.Direccion,
                 };
-                if (cambio is { } c)
+                foreach (var (campo, valor) in cambios)
                 {
-                    datos[c.Campo] = c.Valor;
+                    datos[campo] = valor;
                 }
 
                 foreach (var (campo, valor) in datos)

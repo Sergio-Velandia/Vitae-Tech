@@ -90,12 +90,14 @@ public sealed record DatosDiagnostico(
 /// <param name="Motivo" example="Con 16 GB el programa contable deja de usar el archivo de paginación.">Por qué se hizo.</param>
 /// <param name="Observacion">Opcional.</param>
 /// <param name="Cambios">Opcional: componentes o software que cambiaron (máximo 20). Cada uno queda como evento.</param>
+/// <param name="VersionEquipo" example="1042">La <c>version</c> del equipo que se estaba viendo: sus piezas cambian la ficha. Si ya no es la vigente, 409.</param>
 public sealed record DatosTratamiento(
     DateTimeOffset? Fecha,
     [Required(ErrorMessage = "Escribe lo que se hizo."), StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "Lo que se hizo debe tener entre 5 y 4000 caracteres."), SinSecretos] string LoQueSeHizo,
     [Required(ErrorMessage = "Escribe por qué se hizo."), StringLength(LimitesHistorial.Largo, MinimumLength = 5, ErrorMessage = "El porqué debe tener entre 5 y 4000 caracteres."), SinSecretos] string Motivo,
     [StringLength(LimitesHistorial.Largo), SinSecretos] string? Observacion = null,
-    [MaxLength(20, ErrorMessage = "Registra como máximo 20 cambios por tratamiento.")] IReadOnlyList<DatosCambio>? Cambios = null) : IValidatableObject
+    [MaxLength(20, ErrorMessage = "Registra como máximo 20 cambios por tratamiento.")] IReadOnlyList<DatosCambio>? Cambios = null,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? VersionEquipo = null) : IValidatableObject
 {
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) => ValidacionFechas.NoFutura(Fecha, nameof(Fecha));
 }
@@ -194,9 +196,10 @@ public sealed record ServicioDto(
 /// <param name="Fecha">Cuándo se subió (UTC).</param>
 /// <param name="AutorId">Quién la subió.</param>
 /// <param name="AutorNombre" example="Técnico Vitae">Su nombre.</param>
+/// <param name="Borrada" example="false">Si el archivo se borró porque tenía datos personales: en su lugar hay una imagen que lo dice.</param>
 public sealed record EvidenciaDto(
     Guid Id, TipoEvidencia Tipo, string? Descripcion, string TipoContenido, int Tamano, DateTimeOffset Fecha, Guid AutorId,
-    string AutorNombre);
+    string AutorNombre, bool Borrada);
 
 /// <summary>Una etapa alcanzada por un servicio.</summary>
 /// <param name="Etapa" example="diagnostico">"ingreso", "diagnostico", "tratamiento" o "entrega".</param>
@@ -216,7 +219,7 @@ public sealed record EtapaDto(
 /// <summary>Un cambio de componente o de software.</summary>
 /// <param name="Id">Id del evento del cambio.</param>
 /// <param name="EquipoCodigo" example="VT-TREB0001">Código VT del equipo en el que se hizo. Si una pieza pasó de un equipo a
-/// otro, el cambio sale en la línea de vida de los dos.</param>
+/// otro, el cambio sale en la línea de vida de los dos. Vacío, como los demás datos del otro equipo, si hoy es de otra empresa.</param>
 /// <param name="ServicioId">Servicio en el que se hizo.</param>
 /// <param name="NumeroOrden" example="128">Número de la orden de ese servicio.</param>
 /// <param name="Clase" example="hardware">"hardware" o "software".</param>
@@ -230,7 +233,7 @@ public sealed record EtapaDto(
 /// <param name="EquipoDestinoCodigo" example="VT-TREB0002">Su código VT.</param>
 /// <param name="Corregido">Si se corrigió: se muestra la versión vigente y la anterior está en la corrección.</param>
 public sealed record CambioDto(
-    Guid Id, string EquipoCodigo, Guid ServicioId, long NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
+    Guid Id, string? EquipoCodigo, Guid? ServicioId, long? NumeroOrden, ClaseCambio Clase, string Componente, string? Antes, string? Despues,
     CampoFicha? CampoFicha, Guid? EquipoOrigenId, string? EquipoOrigenCodigo, Guid? EquipoDestinoId, string? EquipoDestinoCodigo,
     bool Corregido = false);
 
@@ -252,7 +255,7 @@ public sealed record DatoPersonalCorregidoDto(string Campo, string? ValorAnterio
 
 /// <summary>Un evento de la línea de vida del equipo, con su detalle según el tipo.</summary>
 /// <param name="Id">Identificador.</param>
-/// <param name="Tipo" example="servicio">"alta", "confirmacion", "rechazo", "baja", "servicio", "cambio_componente" o "correccion".</param>
+/// <param name="Tipo" example="servicio">"alta", "confirmacion", "rechazo", "baja", "servicio", "cambio_componente", "correccion" o "traslado".</param>
 /// <param name="Fecha">Fecha del evento (UTC).</param>
 /// <param name="AutorId">Id de quien lo registró.</param>
 /// <param name="AutorNombre" example="Técnico Vitae">Nombre de quien lo registró, aunque hoy esté desactivado.</param>
@@ -268,7 +271,14 @@ public sealed record EventoHistorialDto(
 {
     /// <summary>En el alta de un cliente: lo que contó que le pasa al equipo.</summary>
     public string? QueLePasa { get; init; }
+
+    /// <summary>En un traslado: cómo llegó el equipo a esta empresa.</summary>
+    public TrasladoDto? Traslado { get; init; }
 }
+
+/// <summary>Lo que se ve de un traslado. De dónde vino y por qué solo lo ve el técnico, en <c>GET /api/equipos/{id}/traslados</c>.</summary>
+/// <param name="Diagnostico">Cómo llegó el equipo.</param>
+public sealed record TrasladoDto(string Diagnostico);
 
 /// <summary>El orden de la línea de vida, para <c>?orden=</c>.</summary>
 public enum OrdenHistorial

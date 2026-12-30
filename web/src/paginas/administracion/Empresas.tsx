@@ -4,19 +4,22 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { actualizarEmpresa, crearEmpresa, desactivarEmpresa, rutaEmpresa, rutaEmpresas } from '../../api/administracion.ts'
-import { ErrorSinConexion, SesionTerminada } from '../../api/errores.ts'
+import { pedir } from '../../api/cliente.ts'
+import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../../api/errores.ts'
 import type { Empresa, ListaPaginada, TipoEmpresa } from '../../api/tipos.ts'
 import { CargaEnPagina, ErrorEnPagina } from '../../arranque/EnPagina.tsx'
 import { Aviso } from '../../componentes/Aviso.tsx'
 import { EstadoVacio } from '../../componentes/EstadoVacio.tsx'
 import { Boton, EnlaceBoton } from '../../componentes/Boton.tsx'
 import { Campo } from '../../componentes/Campo.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { Opciones } from '../../componentes/Controles.tsx'
 import { Formulario } from '../../componentes/Formulario.tsx'
 import { TARJETA } from '../../componentes/tarjeta.ts'
 import { NOMBRE_TIPO_EMPRESA } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
+import type { Visto } from '../../utilidades/vigencia.ts'
 import { EncabezadoAdministracion, EncabezadoDetalle, Seccion } from './comun.tsx'
 
 const LISTA = '/administracion/empresas'
@@ -96,18 +99,20 @@ function validar(v: typeof VACIA) {
 function CamposEmpresa({ formulario }: { formulario: ReturnType<typeof useFormulario<typeof VACIA>> }) {
   return (
     <>
-      <Campo {...formulario.campo('nombre')} etiqueta="Nombre o razón social" maxLength={200} autoComplete="off" />
+      <Columnas>
+        <Campo {...formulario.campo('nombre')} etiqueta="Nombre o razón social" maxLength={200} autoComplete="off" />
+        <Campo
+          {...formulario.campo('contacto')}
+          etiqueta="Contacto"
+          pista="Un correo o un teléfono. Sale en tus registros, no en los documentos del cliente."
+          maxLength={200}
+          autoComplete="off"
+        />
+      </Columnas>
       <Opciones
         {...formulario.campo('tipo')}
         etiqueta="Tipo"
         opciones={(Object.entries(NOMBRE_TIPO_EMPRESA) as [TipoEmpresa, string][]).map(([valor, texto]) => ({ valor, texto }))}
-      />
-      <Campo
-        {...formulario.campo('contacto')}
-        etiqueta="Contacto"
-        pista="Un correo o un teléfono. Sale en tus registros, no en los documentos del cliente."
-        maxLength={200}
-        autoComplete="off"
       />
     </>
   )
@@ -145,20 +150,48 @@ export function PaginaEmpresa() {
   if (consulta.estado === 'cargando') return <CargaEnPagina texto="Cargando la empresa" />
   if (consulta.estado === 'error') return <ErrorEnPagina error={consulta.error} alReintentar={reintentar} nivel={1} />
   // La key reinicia el formulario cuando la empresa cambia (por ejemplo, al reactivarla).
-  return <DetalleEmpresa key={`${consulta.datos.id}-${consulta.datos.activa}`} empresa={consulta.datos} alCambiar={reintentar} />
+  return <DetalleEmpresa key={`${consulta.datos.id}-${consulta.datos.version}`} cargada={consulta.datos} alCambiar={reintentar} />
 }
 
-function DetalleEmpresa({ empresa, alCambiar }: { empresa: Empresa; alCambiar: () => void }) {
+const inicialDe = (empresa: Empresa) => ({ nombre: empresa.nombre, tipo: empresa.tipo as string, contacto: empresa.contacto })
+
+const contextoDe = (empresa: Empresa): Visto => ({ activa: { nombre: 'Estado', valor: empresa.activa ? 'Activa' : 'Inactiva' } })
+
+const describir = (v: typeof VACIA): Visto => ({
+  nombre: { nombre: 'Nombre o razón social', valor: v.nombre.trim() },
+  tipo: { nombre: 'Tipo', valor: NOMBRE_TIPO_EMPRESA[v.tipo as TipoEmpresa] },
+  contacto: { nombre: 'Contacto', valor: v.contacto.trim() },
+})
+
+function DetalleEmpresa({ cargada, alCambiar }: { cargada: Empresa; alCambiar: () => void }) {
   const navegar = useNavigate()
+  // Si alguien la cambió entre tanto, se actualiza aquí sin cerrar el formulario.
+  const [empresa, setEmpresa] = useState(cargada)
+
+  async function recargar(): Promise<Empresa> {
+    const nueva = await pedir<Empresa>(rutaEmpresa(cargada.id))
+    setEmpresa(nueva)
+    return nueva
+  }
+
   const formulario = useFormulario({
     borrador: `empresa:${empresa.id}`,
-    inicial: { nombre: empresa.nombre, tipo: empresa.tipo as string, contacto: empresa.contacto },
+    inicial: inicialDe(empresa),
     validar,
+    vigencia: {
+      version: empresa.version,
+      contexto: contextoDe(empresa),
+      describir,
+      recargar: async () => {
+        const nueva = await recargar()
+        return { version: nueva.version, inicial: inicialDe(nueva), contexto: contextoDe(nueva) }
+      },
+    },
   })
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
-      await actualizarEmpresa(empresa.id, { ...datos(v), activa: empresa.activa })
+    const listo = await formulario.enviar(async (v, version) => {
+      await actualizarEmpresa(empresa.id, { ...datos(v), activa: empresa.activa, version })
     })
     if (listo) navegar(LISTA, { state: { aviso: `Guardaste los cambios de ${formulario.valores.nombre.trim()}.` } })
   }
@@ -182,14 +215,14 @@ function DetalleEmpresa({ empresa, alCambiar }: { empresa: Empresa; alCambiar: (
             </EnlaceBoton>
           </>
         ) : (
-          <Reactivar empresa={empresa} alReactivar={alCambiar} />
+          <Reactivar empresa={empresa} alReactivar={alCambiar} recargar={recargar} />
         )}
       </Seccion>
     </>
   )
 }
 
-function Reactivar({ empresa, alReactivar }: { empresa: Empresa; alReactivar: () => void }) {
+function Reactivar({ empresa, alReactivar, recargar }: { empresa: Empresa; alReactivar: () => void; recargar: () => Promise<unknown> }) {
   const [ocupado, setOcupado] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -197,10 +230,15 @@ function Reactivar({ empresa, alReactivar }: { empresa: Empresa; alReactivar: ()
     setOcupado(true)
     setError(null)
     try {
-      await actualizarEmpresa(empresa.id, { nombre: empresa.nombre, tipo: empresa.tipo, contacto: empresa.contacto, activa: true })
+      const { id, nombre, tipo, contacto, version } = empresa
+      await actualizarEmpresa(id, { nombre, tipo, contacto, activa: true, version })
       alReactivar()
     } catch (fallo) {
-      if (!(fallo instanceof SesionTerminada)) {
+      if (fallo instanceof ErrorApi && fallo.status === 409) {
+        // Se muestran sus datos nuevos y se decide otra vez, ya sabiendo qué cambió.
+        await recargar().catch(() => undefined)
+        setError('La empresa cambió entre tanto y no se reactivó. Revisa sus datos y vuelve a intentarlo.')
+      } else if (!(fallo instanceof SesionTerminada)) {
         setError(fallo instanceof ErrorSinConexion ? 'No se reactivó: no hubo respuesta del servidor. Vuelve a intentarlo.' : 'No se reactivó por una falla del sistema. Vuelve a intentarlo en un momento.')
       }
       setOcupado(false)
@@ -257,7 +295,7 @@ function DesactivarEmpresa({ empresa }: { empresa: Empresa }) {
           </Formulario>
         </>
       ) : (
-        <div className="mt-6 max-w-2xl">
+        <div className="mt-6">
           <Aviso tipo="informacion">Esta empresa ya está inactiva.</Aviso>
         </div>
       )}

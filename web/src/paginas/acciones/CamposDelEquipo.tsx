@@ -2,11 +2,14 @@
 import type { ReactNode } from 'react'
 import type { TipoEquipo } from '../../api/tipos.ts'
 import { Campo } from '../../componentes/Campo.tsx'
+import { CampoFecha } from '../../componentes/CampoFecha.tsx'
+import { Columnas } from '../../componentes/Columnas.tsx'
 import { AreaTexto, Opciones, Seleccion } from '../../componentes/Controles.tsx'
 import { CampoComparado } from '../../componentes/TextoComparado.tsx'
 import { NOMBRE_ALMACENAMIENTO, NOMBRE_ESTADO_FISICO, NOMBRE_TIPO_EQUIPO } from '../../utilidades/formato.ts'
+import { hoyEnColombia } from '../../utilidades/fechas.ts'
 import type { PropsDeCampo } from '../../utilidades/useFormulario.ts'
-import { CORTO, hoyEnColombia, LARGO, type CampoCambiado, type CampoEquipo } from './datosDelEquipo.ts'
+import { CORTO, LARGO, type CampoCambiado, type CampoEquipo } from './datosDelEquipo.ts'
 
 type C = (nombre: CampoEquipo) => PropsDeCampo
 
@@ -16,20 +19,20 @@ export function IdentificacionDelCliente({ c, antes }: { c: (nombre: 'tipo' | 'm
     <>
       {antes}
       <Tipo {...c('tipo')} />
-      <div className="grid gap-6 sm:grid-cols-2">
+      <Columnas>
         <Campo {...c('marca')} etiqueta="Marca" maxLength={100} autoComplete="off" />
         <Campo {...c('modelo')} etiqueta="Modelo" maxLength={100} autoComplete="off" />
-      </div>
-      <Campo
-        {...c('serial')}
-        etiqueta="Serial"
-        pista="Está en la etiqueta del fabricante, debajo o detrás del equipo. Si no lo encuentras, sigue sin él."
-        opcional
-        maxLength={100}
-        autoComplete="off"
-        spellCheck={false}
-        className="font-mono"
-      />
+        <Campo
+          {...c('serial')}
+          etiqueta="Serial"
+          pista="Está en la etiqueta del fabricante, debajo o detrás del equipo. Si no lo encuentras, sigue sin él."
+          opcional
+          maxLength={100}
+          autoComplete="off"
+          spellCheck={false}
+          className="font-mono"
+        />
+      </Columnas>
     </>
   )
 }
@@ -49,7 +52,7 @@ export function PasoIdentificacion({ c, antes }: { c: C; antes?: ReactNode }) {
     <>
       {antes}
       <Tipo {...c('tipo')} />
-      <div className="grid gap-6 sm:grid-cols-2">
+      <Columnas>
         <Campo {...c('marca')} etiqueta="Marca" maxLength={100} autoComplete="off" />
         <Campo {...c('modelo')} etiqueta="Modelo" maxLength={100} autoComplete="off" />
         <Campo
@@ -70,7 +73,7 @@ export function PasoIdentificacion({ c, antes }: { c: C; antes?: ReactNode }) {
           autoComplete="off"
           spellCheck={false}
         />
-      </div>
+      </Columnas>
     </>
   )
 }
@@ -79,7 +82,7 @@ export function PasoFicha({ c }: { c: C }) {
   return (
     <>
       <p className="max-w-prose text-secundario">Nunca escribas claves de licencia ni contraseñas: Vitae Tech no las guarda.</p>
-      <div className="grid gap-6 sm:grid-cols-2">
+      <Columnas>
         <Campo {...c('procesador')} etiqueta="Procesador" maxLength={CORTO} />
         <Campo {...c('ramGb')} etiqueta="Memoria RAM en GB" inputMode="numeric" maxLength={4} />
         <Seleccion
@@ -93,7 +96,7 @@ export function PasoFicha({ c }: { c: C }) {
         <Campo {...c('versionSo')} etiqueta="Versión del sistema" pista="Por ejemplo, 24H2." maxLength={CORTO} />
         <Campo {...c('usoPrincipal')} etiqueta="Uso principal" pista="Por ejemplo, contabilidad o recepción." maxLength={CORTO} />
         <Campo {...c('asignadoA')} etiqueta="Asignado a" pista="El área o el cargo; mejor que el nombre de una persona." maxLength={CORTO} />
-      </div>
+      </Columnas>
     </>
   )
 }
@@ -102,9 +105,9 @@ export function PasoMasDatos({ c, despues }: { c: C; despues?: ReactNode }) {
   return (
     <>
       <p className="max-w-prose text-secundario">Todo es opcional: completa lo que sepas.</p>
-      <div className="grid gap-6 sm:grid-cols-2">
-        <Campo {...c('fechaCompra')} etiqueta="Fecha de compra" tipo="date" opcional max={hoyEnColombia()} />
-        <Campo {...c('garantiaHasta')} etiqueta="Garantía hasta" tipo="date" opcional />
+      <Columnas>
+        <CampoFecha {...c('fechaCompra')} etiqueta="Fecha de compra" opcional max={hoyEnColombia()} />
+        <CampoFecha {...c('garantiaHasta')} etiqueta="Garantía hasta" opcional />
         <Seleccion
           {...c('estadoFisico')}
           etiqueta="Estado físico"
@@ -129,7 +132,7 @@ export function PasoMasDatos({ c, despues }: { c: C; despues?: ReactNode }) {
         <Campo {...c('fuente')} etiqueta="Fuente de poder" opcional maxLength={CORTO} />
         <Campo {...c('red')} etiqueta="Red" opcional maxLength={CORTO} />
         <Campo {...c('antivirus')} etiqueta="Antivirus" opcional maxLength={CORTO} />
-      </div>
+      </Columnas>
       <AreaTexto {...c('perifericos')} etiqueta="Periféricos" opcional maxLength={LARGO} rows={2} />
       <AreaTexto {...c('softwarePrincipal')} etiqueta="Software principal" opcional maxLength={LARGO} rows={2} />
       {despues}

@@ -306,6 +306,7 @@ describe('etapas del servicio', () => {
     await waitFor(() => expect(direccion()).toBe(FICHA))
     expect(enviado(api, '/api/servicios/e5/etapas')).toEqual({
       tratamiento: {
+        versionEquipo: equipoDePrueba.version,
         loQueSeHizo: 'Se amplió la memoria.',
         motivo: 'El equipo se quedaba sin memoria.',
         observacion: null,
@@ -359,7 +360,7 @@ describe('acciones de un texto', () => {
     await usuario.type(await screen.findByLabelText(etiqueta), Object.values(cuerpo)[0]!)
     await usuario.click(screen.getByRole('button', { name: boton }))
     await waitFor(() => expect(direccion()).toBe(FICHA))
-    expect(enviado(api, `/api/equipos/${ID_EQUIPO}/${destino}`)).toEqual(cuerpo)
+    expect(enviado(api, `/api/equipos/${ID_EQUIPO}/${destino}`)).toEqual({ ...cuerpo, versionEquipo: equipoDePrueba.version })
   })
 
   it('un equipo que ya no está pendiente no se confirma', async () => {
@@ -394,7 +395,7 @@ describe('acciones de un texto', () => {
     expect(screen.getByRole('button', { name: 'Dar de baja' }).querySelector('svg')).toBeTruthy()
     await usuario.click(screen.getByRole('button', { name: 'Dar de baja' }))
     await waitFor(() => expect(direccion()).toBe(FICHA))
-    expect(enviado(api, `/api/equipos/${ID_EQUIPO}/baja`)).toEqual({ motivo: 'Se reemplazó por uno nuevo.' })
+    expect(enviado(api, `/api/equipos/${ID_EQUIPO}/baja`)).toEqual({ motivo: 'Se reemplazó por uno nuevo.', versionEquipo: equipoDePrueba.version })
     expect(await screen.findByText('El equipo quedó de baja.')).toBeTruthy()
   })
 

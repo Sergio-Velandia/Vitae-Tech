@@ -16,7 +16,7 @@ internal enum CopiaOrden
 /// <summary>
 /// Orden de servicio para imprimir y firmar (capa B de la identidad). Identifica a las dos partes: arriba el técnico
 /// (sus datos de <see cref="OpcionesTecnico"/>) y en "Cliente y equipo" la empresa o persona natural cliente. Lleva el
-/// número consecutivo en rojo, el sello EN REVISIÓN (borde simple) o ENTREGADO (borde doble), lo registrado en cada
+/// número consecutivo en rojo, el sello EN CURSO (borde simple) o ENTREGADO (borde doble), lo registrado en cada
 /// etapa y dos espacios de firma. Sin precio, que es parte interna, y sin nombres de quienes registraron las etapas ni
 /// "asignado a". Como el historial, se arma solo con los DTO que ven los dos roles.
 /// </summary>
@@ -24,7 +24,7 @@ internal static class PdfOrdenServicio
 {
     private const float AltoEncabezadoCorto = 30;
     private const float AltoPie = 24;
-    private const float AltoFirmas = 64;
+    private const float AltoFirmas = 56;
 
     public static byte[] Generar(EquipoDto equipo, ServicioDto servicio, IReadOnlyList<CopiaOrden> copias, OpcionesTecnico tecnico,
         DateTimeOffset ahora)
@@ -104,22 +104,25 @@ internal static class PdfOrdenServicio
         const float anchoIzquierda = PapelPdf.AnchoUtil - 180;
         var lineas = PiezasPdf.Tecnico(tecnico, anchoIzquierda);
         var altoTecnico = lineas.Sum(l => l.Estilo.AltoLinea);
-        var altoIzquierda = altoTecnico + 10 + Estilos.Titulo.AltoLinea + 6 + Estilos.Cuerpo.AltoLinea + Estilos.Secundario.AltoLinea;
+        var altoIzquierda = PiezasPdf.AltoMarca + 6 + altoTecnico + 6 + Estilos.Titulo.AltoLinea + 4 + Estilos.Cuerpo.AltoLinea;
 
         maqueta.Bloque(Math.Max(altoIzquierda, 80), (lienzo, y) =>
         {
-            var arriba = y;
+            PiezasPdf.DibujarMarca(lienzo, PapelPdf.Margen, y);
+            var arriba = y + PiezasPdf.AltoMarca + 6;
             foreach (var (texto, estilo) in lineas)
             {
                 estilo.Dibujar(lienzo, texto, PapelPdf.Margen, arriba);
                 arriba += estilo.AltoLinea;
             }
 
-            arriba += 10;
+            arriba += 6;
             Estilos.Titulo.Dibujar(lienzo, "Orden de servicio", PapelPdf.Margen, arriba);
-            arriba += Estilos.Titulo.AltoLinea + 6;
+            arriba += Estilos.Titulo.AltoLinea + 4;
+            // La etapa y la fecha van en la misma línea: así cada copia cabe en una hoja, con las firmas.
             Estilos.Cuerpo.Dibujar(lienzo, $"Etapa: {etapa}", PapelPdf.Margen, arriba);
-            Estilos.Secundario.Dibujar(lienzo, $"Ingresó el {TextosPdf.FechaHora(servicio.Fecha)}", PapelPdf.Margen, arriba + Estilos.Cuerpo.AltoLinea);
+            Estilos.Secundario.Dibujar(lienzo, $"Ingresó el {TextosPdf.FechaHora(servicio.Fecha)}",
+                PapelPdf.Margen + Estilos.Cuerpo.Medir($"Etapa: {etapa}") + 14, arriba + ((Estilos.Cuerpo.AltoLinea - Estilos.Secundario.AltoLinea) / 2));
 
             // El número, en rojo y alineado a la derecha, como en un talonario.
             Estilos.Secundario.Dibujar(lienzo, "N.º", derecha - Estilos.Numero.Medir(numero) - 6, y + 5, SKTextAlign.Right);
@@ -127,7 +130,7 @@ internal static class PdfOrdenServicio
             Estilos.Subseccion.Dibujar(lienzo, $"Copia: {Nombre(copia)}", derecha, y + 26, SKTextAlign.Right);
             Lineas.Sello(lienzo, servicio.Entregado, derecha - 2, y + 52, 12);
         });
-        maqueta.Regla(8, 12);
+        maqueta.Regla(8, 12, deMarca: true);
     }
 
     private static void Seccion(MaquetaPdf maqueta, string titulo, DateTimeOffset? fecha = null)
@@ -142,41 +145,44 @@ internal static class PdfOrdenServicio
                     y + ((Estilos.Seccion.AltoLinea - Estilos.Secundario.AltoLinea) / 2), SKTextAlign.Right);
             }
         });
-        maqueta.Espacio(4);
+        maqueta.Espacio(2);
     }
 
     private static void ClienteYEquipo(MaquetaPdf maqueta, EquipoDto equipo)
     {
         Seccion(maqueta, "Cliente y equipo");
-        maqueta.Fila("Cliente", equipo.EmpresaNombre);
-        maqueta.Fila("Equipo", $"{TextosPdf.Nombre(equipo.Tipo)} {equipo.Marca} {equipo.Modelo}");
-        maqueta.Fila("Código VT", equipo.CodigoQr, Estilos.Mono);
-        maqueta.Fila("Serial", equipo.Serial, Estilos.Mono);
-        maqueta.Fila("Código interno", equipo.CodigoInterno, Estilos.Mono);
-        maqueta.Espacio(10);
+        // Quien firma va a todo el ancho: su nombre no se parte en media columna.
+        maqueta.Fila("Cliente", equipo.EmpresaNombre, anchoEtiqueta: 104);
+        maqueta.DosColumnas(
+            ("Equipo", $"{TextosPdf.Nombre(equipo.Tipo)} {equipo.Marca} {equipo.Modelo}", null),
+            ("Código VT", equipo.CodigoQr, Estilos.Mono),
+            ("Serial", equipo.Serial, Estilos.Mono),
+            ("Código interno", equipo.CodigoInterno, Estilos.Mono));
+        maqueta.Espacio(6);
     }
 
     private static void Etapas(MaquetaPdf maqueta, ServicioDto servicio)
     {
         var porEtapa = servicio.Etapas.ToDictionary(e => e.Etapa);
         var ingreso = porEtapa[Etapa.Ingreso];
-        Seccion(maqueta, Titulo(ingreso), ingreso.Fecha);
+        Titulo(maqueta, ingreso);
         maqueta.Campo("Lo que busca el cliente", servicio.LoQueBuscaCliente);
         maqueta.Campo("Observación", ingreso.Observacion);
 
         if (porEtapa.TryGetValue(Etapa.Diagnostico, out var diagnostico))
         {
-            maqueta.Espacio(6);
-            Seccion(maqueta, Titulo(diagnostico), diagnostico.Fecha);
-            maqueta.Campo("Diagnóstico", diagnostico.Diagnostico);
+            maqueta.Espacio(4);
+            Titulo(maqueta, diagnostico);
+            // Sin etiqueta: el título de la etapa ya dice "Diagnóstico".
+            maqueta.Campo(null, diagnostico.Diagnostico);
             maqueta.Campo("Solución propuesta", diagnostico.SolucionPropuesta);
             maqueta.Campo("Observación", diagnostico.Observacion);
         }
 
         if (porEtapa.TryGetValue(Etapa.Tratamiento, out var tratamiento))
         {
-            maqueta.Espacio(6);
-            Seccion(maqueta, Titulo(tratamiento), tratamiento.Fecha);
+            maqueta.Espacio(4);
+            Titulo(maqueta, tratamiento);
             maqueta.Campo("Lo que se hizo", tratamiento.LoQueSeHizo);
             maqueta.Campo("Por qué se hizo", tratamiento.Motivo);
             Cambios(maqueta, servicio.Cambios);
@@ -185,8 +191,8 @@ internal static class PdfOrdenServicio
 
         if (porEtapa.TryGetValue(Etapa.Entrega, out var entrega))
         {
-            maqueta.Espacio(6);
-            Seccion(maqueta, Titulo(entrega), entrega.Fecha);
+            maqueta.Espacio(4);
+            Titulo(maqueta, entrega);
             maqueta.Campo("Observación", entrega.Observacion ?? "Se entregó el equipo.");
         }
         else
@@ -198,7 +204,7 @@ internal static class PdfOrdenServicio
 
         if (servicio.Evidencias.Count > 0)
         {
-            maqueta.Espacio(6);
+            maqueta.Espacio(4);
             maqueta.Asegurar(Estilos.Etiqueta.AltoLinea + Estilos.Cuerpo.AltoLinea);
             maqueta.Texto("Evidencias (los archivos están en la app)", Estilos.Etiqueta);
             foreach (var evidencia in servicio.Evidencias)
@@ -209,7 +215,14 @@ internal static class PdfOrdenServicio
         }
     }
 
-    private static string Titulo(EtapaDto etapa) => TextosPdf.Nombre(etapa.Etapa) + (etapa.Corregida ? " (corregida)" : string.Empty);
+    private static void Titulo(MaquetaPdf maqueta, EtapaDto etapa)
+    {
+        Seccion(maqueta, TextosPdf.Nombre(etapa.Etapa), etapa.Fecha);
+        if (etapa.Corregida)
+        {
+            maqueta.Texto(TextosPdf.EtapaCorregida, Estilos.Secundario);
+        }
+    }
 
     private static void Cambios(MaquetaPdf maqueta, IReadOnlyList<CambioDto> cambios)
     {
@@ -223,18 +236,15 @@ internal static class PdfOrdenServicio
         foreach (var cambio in cambios)
         {
             var clase = cambio.Clase == ClaseCambio.Hardware ? "hardware" : "software";
-            var detalle = $"Antes: {cambio.Antes ?? "(nada: se instaló)"}\nDespués: {cambio.Despues ?? "(nada: se retiró)"}";
-            if (cambio.EquipoOrigenCodigo is { } origen)
+            // Como en la app, lo vacío no se escribe: una pieza instalada no tenía "antes".
+            var detalle = new (string Nombre, string? Valor)[]
             {
-                detalle += $"\nLa pieza salió del equipo {origen}.";
-            }
-
-            if (cambio.EquipoDestinoCodigo is { } destino)
-            {
-                detalle += $"\nLa pieza fue al equipo {destino}.";
-            }
-
-            maqueta.Fila($"{cambio.Componente} ({clase}{(cambio.Corregido ? ", corregido" : string.Empty)})", detalle, anchoEtiqueta: 170);
+                ("Antes", cambio.Antes),
+                ("Después", cambio.Despues),
+                ("La pieza salió de", cambio.EquipoOrigenCodigo),
+                ("La pieza fue a", cambio.EquipoDestinoCodigo),
+            }.Where(d => !string.IsNullOrWhiteSpace(d.Valor)).Select(d => $"{d.Nombre}: {d.Valor}");
+            maqueta.Fila($"{cambio.Componente} ({clase}{(cambio.Corregido ? ", se corrigió después" : string.Empty)})", string.Join('\n', detalle), anchoEtiqueta: 170);
         }
 
         maqueta.Espacio(4);

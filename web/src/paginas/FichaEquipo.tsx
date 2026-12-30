@@ -3,10 +3,11 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
 import { descargarHistorialPdf, rutaEquipo, rutaEtiqueta, rutaFicha, rutaFoto } from '../api/equipos.ts'
-import type { Equipo, FichaTecnica } from '../api/tipos.ts'
+import type { Equipo, FichaTecnica, TrasladoReservado } from '../api/tipos.ts'
 import { CargaEnPagina, EquipoNoEncontrado, ErrorEnPagina } from '../arranque/EnPagina.tsx'
 import { Aviso } from '../componentes/Aviso.tsx'
 import { Boton, EnlaceBoton } from '../componentes/Boton.tsx'
+import { BotonPdfDelTraslado } from '../componentes/BotonPdfDelTraslado.tsx'
 import { ImagenProtegida } from '../componentes/ImagenProtegida.tsx'
 import { TituloPagina } from '../componentes/Marcos.tsx'
 import { LineaDeVida } from '../componentes/LineaDeVida.tsx'
@@ -59,7 +60,7 @@ function Ficha({ equipo }: { equipo: Equipo }) {
   // Lo que se acaba de hacer en una página de acción ("Registraste el diagnóstico…").
   // Por debajo de 1024 px los datos van plegados: lo que se busca con el celular es el servicio y la línea de vida.
   const [conDatos, setConDatos] = useState(false)
-  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
+  const llegada = useLocation().state as { aviso?: string; traslado?: Pick<TrasladoReservado, 'id' | 'empresaOrigenNombre'> } | null
 
   // Al llegar desde la lista el foco quedó en el contenido mientras cargaba: pasa al título cuando aparece.
   useEffect(() => {
@@ -92,9 +93,10 @@ function Ficha({ equipo }: { equipo: Equipo }) {
         {(equipo.estado === 'activo' || equipo.estado === 'de_baja') && <BotonPdf equipo={equipo} principal={!esAdmin} />}
       </header>
 
-      {aviso && (
-        <div className="mt-6 max-w-2xl">
-          <Aviso tipo="informacion">{aviso}</Aviso>
+      {llegada?.aviso && (
+        <div className="mt-6">
+          <Aviso tipo="informacion">{llegada.aviso}</Aviso>
+          {llegada.traslado && <BotonPdfDelTraslado traslado={llegada.traslado} className="mt-4" />}
         </div>
       )}
       <LoQueSigue equipo={equipo} esAdmin={esAdmin} />
@@ -134,7 +136,10 @@ function Ficha({ equipo }: { equipo: Equipo }) {
                 {equipo.codigoInterno}
               </Dato>
               <Dato nombre="Empresa">{equipo.empresaNombre}</Dato>
-              <Dato nombre="Registrado el">{fecha(equipo.registradoEn)}</Dato>
+              <Dato nombre="Registrado el">{equipo.registradoEn && fecha(equipo.registradoEn)}</Dato>
+              {equipo.registradoEn !== equipo.enLaEmpresaDesde && (
+                <Dato nombre={esAdmin ? 'En esta empresa desde' : 'En tu empresa desde'}>{fecha(equipo.enLaEmpresaDesde)}</Dato>
+              )}
             </Datos>
           </Seccion>
           <Seccion titulo="Ficha técnica" enTarjeta>
@@ -155,25 +160,45 @@ function Ficha({ equipo }: { equipo: Equipo }) {
 
       <LineaDeVida equipo={equipo} />
 
-      {(equipo.estado === 'activo' || equipo.estado === 'pendiente') && (
-        <section aria-labelledby="baja" className="mt-16 max-w-prose border-t border-borde/40 pt-6">
-          <h2 id="baja" className="text-xl font-semibold">
-            Dar de baja
-          </h2>
-          {!esAdmin && conServicioAbierto(equipo) ? (
-            <p className="mt-1 text-secundario">{BAJA_CON_SERVICIO}</p>
-          ) : (
-            <>
-              <p className="mt-1 text-secundario">
-                Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
-              </p>
-              <EnlaceBoton variante="delicada" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
-                Dar de baja el equipo
-              </EnlaceBoton>
-            </>
-          )}
-        </section>
-      )}
+      <div className="mt-8 grid items-start gap-6 empty:hidden lg:auto-cols-fr lg:grid-flow-col">
+        {esAdmin && equipo.estado === 'activo' && (
+          <section aria-labelledby="trasladar" className={`p-4 sm:p-5 ${TARJETA}`}>
+            <h2 id="trasladar" className="text-xl font-semibold">
+              Trasladar a otra empresa
+            </h2>
+            {conServicioAbierto(equipo) ? (
+              <p className="mt-1 text-secundario">Tiene un servicio sin entregar: registra la entrega y después trasládalo.</p>
+            ) : (
+              <>
+                <p className="mt-1 text-secundario">Si el equipo cambia de dueño. La empresa nueva no recibe el historial de {equipo.empresaNombre}.</p>
+                <EnlaceBoton variante="secundario" a={`${rutaFicha(equipo)}/trasladar`} className="mt-3">
+                  Trasladar el equipo
+                </EnlaceBoton>
+              </>
+            )}
+          </section>
+        )}
+
+        {(equipo.estado === 'activo' || equipo.estado === 'pendiente') && (
+          <section aria-labelledby="baja" className={`p-4 sm:p-5 ${TARJETA}`}>
+            <h2 id="baja" className="text-xl font-semibold">
+              Dar de baja
+            </h2>
+            {!esAdmin && conServicioAbierto(equipo) ? (
+              <p className="mt-1 text-secundario">{BAJA_CON_SERVICIO}</p>
+            ) : (
+              <>
+                <p className="mt-1 text-secundario">
+                  Si el equipo ya no se usa. No se borra: queda de baja con toda su línea de vida.
+                </p>
+                <EnlaceBoton variante="delicada" a={`${rutaFicha(equipo)}/baja`} className="mt-3">
+                  Dar de baja el equipo
+                </EnlaceBoton>
+              </>
+            )}
+          </section>
+        )}
+      </div>
     </>
   )
 }
@@ -274,7 +299,7 @@ function QueLePasa({ equipo }: { equipo: Equipo }) {
 
 function Acciones({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-labelledby="acciones" className={`mt-6 max-w-2xl p-4 ${TARJETA}`}>
+    <section aria-labelledby="acciones" className={`mt-6 p-4 ${TARJETA}`}>
       <h2 id="acciones" className="text-lg font-semibold">
         {titulo}
       </h2>
@@ -409,7 +434,7 @@ function FotoEquipo({ equipo, esAdmin }: { equipo: Equipo; esAdmin: boolean }) {
       {equipo.tieneFoto ? (
         <ImagenProtegida
           archivo={archivo}
-          alt={`Foto del equipo ${equipo.marca} ${equipo.modelo}.`}
+          alt={equipo.fotoBorrada ? 'La foto se borró porque tenía datos personales.' : `Foto del equipo ${equipo.marca} ${equipo.modelo}.`}
           cargando="Cargando la foto…"
           fallo="No se pudo cargar la foto. Recarga la página para intentarlo de nuevo."
           className="w-full max-w-80 rounded-md"

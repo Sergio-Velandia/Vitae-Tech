@@ -10,8 +10,6 @@ namespace VitaeTech.Api.Datos.Configuraciones;
 /// </summary>
 internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
 {
-    public const int LargoMotivo = 500;
-
     public void Configure(EntityTypeBuilder<Evento> builder)
     {
         builder.ToTable("evento", t =>
@@ -29,20 +27,17 @@ internal sealed class EventoConfiguracion : IEntityTypeConfiguration<Evento>
             .HasValue<EventoBaja>(TipoEvento.Baja)
             .HasValue<EventoServicio>(TipoEvento.Servicio)
             .HasValue<EventoCambioComponente>(TipoEvento.CambioComponente)
-            .HasValue<EventoCorreccion>(TipoEvento.Correccion);
+            .HasValue<EventoCorreccion>(TipoEvento.Correccion)
+            .HasValue<EventoTraslado>(TipoEvento.Traslado);
         builder.HasIndex(e => new { e.EquipoId, e.Fecha });
 
         builder.HasOne(e => e.Equipo).WithMany(eq => eq.Eventos)
             .HasForeignKey(e => e.EquipoId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Empresa>().WithMany()
+            .HasForeignKey(e => e.EmpresaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Usuario>().WithMany()
             .HasForeignKey(e => e.AutorId).OnDelete(DeleteBehavior.Restrict);
     }
-}
-
-internal sealed class EventoAltaConfiguracion : IEntityTypeConfiguration<EventoAlta>
-{
-    public void Configure(EntityTypeBuilder<EventoAlta> builder) =>
-        builder.Property(e => e.QueLePasa).HasMaxLength(LimitesHistorial.Largo);
 }
 
 internal sealed class EventoConfirmacionConfiguracion : IEntityTypeConfiguration<EventoConfirmacion>
@@ -55,11 +50,11 @@ internal sealed class EventoConfirmacionConfiguracion : IEntityTypeConfiguration
 internal sealed class EventoRechazoConfiguracion : IEntityTypeConfiguration<EventoRechazo>
 {
     public void Configure(EntityTypeBuilder<EventoRechazo> builder) =>
-        builder.Property(e => e.Motivo).HasColumnName("motivo").HasMaxLength(EventoConfiguracion.LargoMotivo);
+        builder.Property(e => e.Motivo).HasColumnName("motivo");
 }
 
 internal sealed class EventoBajaConfiguracion : IEntityTypeConfiguration<EventoBaja>
 {
     public void Configure(EntityTypeBuilder<EventoBaja> builder) =>
-        builder.Property(e => e.Motivo).HasColumnName("motivo").HasMaxLength(EventoConfiguracion.LargoMotivo);
+        builder.Property(e => e.Motivo).HasColumnName("motivo");
 }

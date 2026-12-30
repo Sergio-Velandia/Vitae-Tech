@@ -1,9 +1,10 @@
 // Lo común de los formularios con sesión: validación al salir de cada campo y al enviar, foco en el primer error,
-// errores de la API ligados a su campo, fallas del sistema aparte y borrador en la pestaña.
-import { useState, type FormEvent } from 'react'
+// errores de la API ligados a su campo, fallas del sistema aparte, borrador en la pestaña y datos que cambiaron entre tanto.
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ErrorApi, ErrorSinConexion, SesionTerminada } from '../api/errores.ts'
 import { useUsuario } from '../sesion/contexto.ts'
 import { useBorrador } from './borrador.ts'
+import { ponerAlDia, textoEscrito, type Conflicto, type Vigencia } from './vigencia.ts'
 
 /** Errores por campo. Las claves de listas van con punto: "cambios.0.componente". */
 export type Errores = Record<string, string | undefined>
@@ -24,6 +25,8 @@ interface Opciones<V extends object> {
   alias?: Readonly<Record<string, string>>
   /** Se llama con los campos que tienen error, antes de enfocar el primero (por ejemplo, para mostrar su paso). */
   alHallarErrores?: (campos: string[]) => void
+  /** Si edita algo que otra persona puede cambiar: su versión y cómo volver a pedirlo. */
+  vigencia?: Vigencia<V>
 }
 
 /** Id del control de un campo: "cambios.0.componente" es "cambios-0-componente". */
@@ -39,14 +42,26 @@ export function claveDeApi(clave: string, secciones: readonly string[]): string 
   return partes.join('.')
 }
 
-export function useFormulario<V extends object>({ borrador, inicial, validar, secciones = [], alias = {}, alHallarErrores }: Opciones<V>) {
+export function useFormulario<V extends object>(opciones: Opciones<V>) {
+  const { borrador, inicial, validar, secciones = [], alias = {}, alHallarErrores, vigencia } = opciones
   const usuario = useUsuario()
-  const { valores, setValores, recuperado, descartar, terminar } = useBorrador(usuario.id, borrador, inicial)
+  const { valores, setValores, partida, partirDe, recuperado, descartar, terminar } = useBorrador(
+    usuario.id,
+    borrador,
+    { version: vigencia?.version ?? 0, inicial, contexto: vigencia?.contexto },
+    vigencia !== undefined,
+  )
   const [tocados, setTocados] = useState<ReadonlySet<string>>(new Set())
   const [errores, setErrores] = useState<Errores>({})
   const [enviando, setEnviando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [fallo, setFallo] = useState<FalloDelSistema>(null)
+  const [conflicto, setConflicto] = useState<Conflicto | null>(null)
+  // Mientras se vuelven a pedir los datos, la persona puede seguir escribiendo.
+  const enPantalla = useRef(valores)
+  useEffect(() => {
+    enPantalla.current = valores
+  }, [valores])
 
   const campos = Object.keys(inicial)
 
@@ -84,9 +99,10 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
 
   /**
    * Valida (solo `soloCampos`, si se dan) y, si todo está bien, ejecuta la acción. Devuelve true si la acción terminó
-   * bien: el borrador ya se borró y el formulario puede navegar.
+   * bien: el borrador ya se borró y el formulario puede navegar. La acción recibe la versión de los datos con los que empezó
+   * lo escrito, no la de los que estén en pantalla.
    */
-  async function enviar(accion: ((valores: V) => Promise<void>) | null, soloCampos?: readonly string[]): Promise<boolean> {
+  async function enviar(accion: ((valores: V, version: number) => Promise<void>) | null, soloCampos?: readonly string[]): Promise<boolean> {
     if (enviando) return false
     const todos = validar(valores)
     const encontrados = soloCampos
@@ -105,11 +121,12 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
 
     setEnviando(true)
     try {
-      await accion(valores)
+      await accion(valores, partida.version)
       terminar()
       return true
     } catch (error) {
       if (error instanceof SesionTerminada) return false
+      if (vigencia && error instanceof ErrorApi && error.status === 409 && (await actualizar(vigencia))) return false
       if (error instanceof ErrorApi) {
         const deCampos: Errores = {}
         const sueltos: string[] = []
@@ -128,6 +145,28 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
       return false
     } finally {
       setEnviando(false)
+    }
+  }
+
+  /**
+   * La API rechazó el guardado con un 409: se vuelven a pedir los datos. Devuelve true si cambiaron o si la acción ya no se
+   * puede hacer; false si el 409 fue por otra cosa (un correo repetido) o si no se pudo preguntar.
+   */
+  async function actualizar({ recargar, describir }: Vigencia<V>): Promise<boolean> {
+    try {
+      const actual = await recargar()
+      if ('impedimento' in actual) {
+        setConflicto(actual)
+        return true
+      }
+      if (actual.version === partida.version) return false
+      const alDia = ponerAlDia(partida, enPantalla.current, actual, describir)
+      partirDe(actual, alDia.valores)
+      setErrores({})
+      setConflicto({ campos: alDia.campos })
+      return true
+    } catch (error) {
+      return error instanceof SesionTerminada
     }
   }
 
@@ -154,11 +193,17 @@ export function useFormulario<V extends object>({ borrador, inicial, validar, se
     mensaje,
     fallo,
     cerrarFallo: () => setFallo(null),
+    /** Los datos con los que empezó lo escrito: contra ellos se dice qué cambia. */
+    partida: partida.inicial,
+    conflicto,
+    /** Lo que la persona ha escrito, para copiarlo si ya no se puede guardar. */
+    escrito: () => textoEscrito(valores, partida.inicial),
     borradorRecuperado: recuperado,
     descartarBorrador: () => {
       descartar()
       setErrores({})
       setTocados(new Set())
+      setConflicto(null)
     },
   }
 }

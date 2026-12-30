@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Inventario;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Historial;
 
@@ -37,8 +39,9 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
     /// <response code="201">Corregido; devuelve el evento de la corrección.</response>
     /// <response code="400">Datos no válidos, o la corrección no cambia nada.</response>
     /// <response code="404">El equipo no existe, o el servicio o el cambio no son de este equipo.</response>
-    /// <response code="409">El equipo está pendiente o rechazado, la etapa no se ha registrado, o alguien cambió el equipo al mismo tiempo.</response>
+    /// <response code="409">El equipo está pendiente o rechazado, la etapa no se ha registrado, o alguien cambió el equipo después de que se cargó (<c>codigo: version_desactualizada</c>).</response>
     [HttpPost("equipos/{equipoId:guid}/correcciones")]
+    [EnDemo(PermisoEnDemo.Registra)]
     [ProducesResponseType<EventoHistorialDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
@@ -58,6 +61,11 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
                     ? "Un equipo pendiente se corrige al confirmarlo: envía la identificación o la ficha en la confirmación."
                     : "Un equipo rechazado no se corrige.",
                 statusCode: StatusCodes.Status409Conflict);
+        }
+
+        if (equipo.Version != datos.VersionEquipo)
+        {
+            return this.EquipoCambio();
         }
 
         var resultado = datos switch
@@ -80,6 +88,10 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
         var evento = new EventoCorreccion
         {
             EquipoId = equipoId,
+            // Corregir un registro de antes de un traslado no lo pasa a la empresa nueva.
+            EmpresaId = resultado.EventoCorregidoId is { } corregido
+                ? await db.Eventos.Where(e => e.Id == corregido).Select(e => e.EmpresaId).SingleAsync(ct)
+                : equipo.EmpresaId,
             Fecha = reloj.GetUtcNow(),
             AutorId = contexto.UsuarioId!.Value,
             RolAutor = Rol.Admin,
@@ -107,9 +119,7 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Problem(title: "El equipo cambió",
-                detail: "Alguien cambió este equipo al mismo tiempo. Vuelve a cargarlo y revisa si la corrección sigue haciendo falta.",
-                statusCode: StatusCodes.Status409Conflict);
+            return this.EquipoCambio();
         }
 
         return Created($"/api/equipos/{equipoId}/historial", await lector.EventoAsync(evento.Id, ct));
@@ -161,6 +171,16 @@ public sealed class CorreccionesController(VitaeDbContext db, LectorHistorial le
             {
                 ModelState.AddModelError("Etapa.Fecha",
                     "Las etapas no retroceden: la fecha debe quedar entre la de la etapa anterior y la de la siguiente.");
+                return Resultado.Fallo(ValidationProblem(ModelState));
+            }
+
+            // Tampoco salen del tiempo en que el equipo fue de la empresa del servicio.
+            var original = await db.Eventos.Where(e => e.Id == servicio.Id).Select(e => e.Fecha).SingleAsync(ct);
+            var traslados = await db.Eventos.Where(e => e.EquipoId == equipoId && e.Tipo == TipoEvento.Traslado).Select(e => e.Fecha).ToListAsync(ct);
+            if (traslados.Any(t => t <= original ? fecha < t : fecha > t))
+            {
+                ModelState.AddModelError("Etapa.Fecha",
+                    "En esa fecha el equipo era de otra empresa. Elige una dentro del tiempo en que fue de la empresa de este servicio.");
                 return Resultado.Fallo(ValidationProblem(ModelState));
             }
 

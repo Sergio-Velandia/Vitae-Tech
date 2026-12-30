@@ -23,8 +23,7 @@ public enum EstadoEquipo
     Rechazado,
 }
 
-// "alta" | "confirmacion" | "rechazo" | "baja" | "servicio" | "cambio_componente" | "correccion".
-// El traslado entre empresas llega en la Fase 5 (ver docs/decisiones.md).
+// "alta" | "confirmacion" | "rechazo" | "baja" | "servicio" | "cambio_componente" | "correccion" | "traslado".
 public enum TipoEvento
 {
     Alta,
@@ -34,6 +33,7 @@ public enum TipoEvento
     Servicio,
     CambioComponente,
     Correccion,
+    Traslado,
 }
 
 // Etapas de un servicio, en orden: "ingreso" | "diagnostico" | "tratamiento" | "entrega". Solo avanzan.

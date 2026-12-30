@@ -35,6 +35,7 @@ describe('panel del técnico', () => {
     )
     const sinServicio = within(await screen.findByRole('region', { name: 'Más de seis meses sin servicio 8' }))
     expect(sinServicio.getByText('Último servicio: entregado el 2 de marzo de 2026.')).toBeTruthy()
+    expect(sinServicio.getByRole('link', { name: 'Abrir servicio de VT-OLVI0001' }).getAttribute('href')).toBe('/equipos/VT-OLVI0001/servicio')
     expect(sinServicio.getByRole('link', { name: /Ver los 8/ }).getAttribute('href')).toBe('/equipos?atencion=sin_servicio')
     expect(api.contar('GET /api/equipos')).toBe(3)
   })
@@ -42,7 +43,7 @@ describe('panel del técnico', () => {
   it('el relleno es de la acción de cada tarjeta: "Registrar equipo" va con borde, y en la lista de equipos es el principal', async () => {
     comoAdmin()
     const { usuario } = renderizarApp('/panel')
-    for (const accion of [/^Revisar registro/, /^Registrar tratamiento/]) {
+    for (const accion of [/^Revisar registro/, /^Registrar tratamiento/, /^Abrir servicio/]) {
       expect((await screen.findByRole('link', { name: accion })).className).toContain('bg-acento')
     }
     expect(screen.getByRole('link', { name: 'Registrar equipo' }).className).not.toContain('bg-acento')
@@ -57,7 +58,7 @@ describe('panel del técnico', () => {
     renderizarApp('/panel')
 
     expect(await screen.findByRole('link', { name: 'Revisar registro de VT-PEND0001' })).toBeTruthy()
-    expect(await screen.findByRole('link', { name: /VT-OLVI0001/ })).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Abrir servicio de VT-OLVI0001' })).toBeTruthy()
     expect(within(screen.getByRole('region', { name: 'Servicios en curso' })).getByRole('button', { name: 'Volver a intentar' })).toBeTruthy()
   })
 

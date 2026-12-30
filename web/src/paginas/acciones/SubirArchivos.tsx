@@ -9,7 +9,8 @@ import { Formulario } from '../../componentes/Formulario.tsx'
 import { NOMBRE_EVIDENCIA, numeroOrden, tamanoArchivo } from '../../utilidades/formato.ts'
 import { useConsulta } from '../../utilidades/useConsulta.ts'
 import { useFormulario } from '../../utilidades/useFormulario.ts'
-import { PaginaDeEquipo } from './PaginaDeEquipo.tsx'
+import { vigenciaDelEquipo } from './datosDelEquipo.ts'
+import { PaginaDeEquipo, type RecargarEquipo } from './PaginaDeEquipo.tsx'
 
 /** El mismo límite que la API (Adjuntos:TamanoMaximoBytes): así no se sube un archivo que va a rechazar. */
 export const TAMANO_MAXIMO = 10 * 1024 * 1024
@@ -151,17 +152,18 @@ export function PaginaSubirFoto() {
             : null
       }
     >
-      {(equipo) => <FormularioFoto equipo={equipo} />}
+      {(equipo, recargar) => <FormularioFoto equipo={equipo} recargar={recargar} />}
     </PaginaDeEquipo>
   )
 }
 
-function FormularioFoto({ equipo }: { equipo: Equipo }) {
+function FormularioFoto({ equipo, recargar }: { equipo: Equipo; recargar: RecargarEquipo }) {
   const navegar = useNavigate()
   const [archivo, setArchivo] = useState<File | null>(null)
   const formulario = useFormulario({
     borrador: `foto:${equipo.id}`,
     inicial: { motivo: '' },
+    vigencia: vigenciaDelEquipo(equipo, recargar, () => ({ motivo: '' })),
     validar: (v) => {
       const motivo = v.motivo.trim()
       return {
@@ -172,11 +174,8 @@ function FormularioFoto({ equipo }: { equipo: Equipo }) {
   })
 
   async function enviar() {
-    const listo = await formulario.enviar(async (v) => {
-      const datos = new FormData()
-      datos.append('archivo', archivo!)
-      if (v.motivo.trim()) datos.append('motivo', v.motivo.trim())
-      await subirFoto(equipo, datos)
+    const listo = await formulario.enviar(async (v, version) => {
+      await subirFoto(equipo, archivo!, v.motivo.trim(), version)
     })
     if (listo) navegar(rutaFicha(equipo), { state: { aviso: equipo.tieneFoto ? 'Cambiaste la foto del equipo.' : 'Agregaste la foto del equipo.' } })
   }

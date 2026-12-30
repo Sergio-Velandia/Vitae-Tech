@@ -40,17 +40,24 @@ export function CampoComparado({ nombre, antes, ahora }: { nombre: string; antes
   )
 }
 
+interface PropsTexto {
+  antes: string
+  ahora: string
+  nombreAntes?: string
+  nombreAhora?: string
+}
+
 /** Dos <dd>: van dentro de un <dl> con el nombre del campo en su <dt>. */
-export function TextoComparado({ antes, ahora }: { antes: string; ahora: string }) {
+export function TextoComparado({ antes, ahora, nombreAntes = 'Antes', nombreAhora = 'Ahora' }: PropsTexto) {
   const comparacion = comparar(antes, ahora)
   return (
     <>
       <dd className="break-words whitespace-pre-line">
-        <span className="text-secundario">Antes: </span>
+        <span className="text-secundario">{nombreAntes}: </span>
         {comparacion ? <Tramos tramos={comparacion.antes} /> : antes}
       </dd>
       <dd className="break-words whitespace-pre-line">
-        <span className="text-secundario">Ahora: </span>
+        <span className="text-secundario">{nombreAhora}: </span>
         {comparacion ? <Tramos tramos={comparacion.ahora} /> : ahora}
       </dd>
     </>

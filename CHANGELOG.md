@@ -6,6 +6,128 @@ Todos los cambios importantes de Vitae Tech quedan aquí. El formato sigue
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-29
+
+Fase 5: legal, traslado de equipos, demo y pulido.
+
+Trae siete migraciones: `VersionDeEmpresaYUsuario`, `EmpresaEnElHistorial`, `Traslado`, `AvisosYAutorizaciones`, `Supresiones`,
+`MedioDeLaSolicitud` y `MarcaDemo`. En Development se aplican al arrancar: saca una copia de tu base antes de actualizar. `MedioDeLaSolicitud` borra para siempre los
+motivos que se escribieron a mano en las solicitudes de borrado, porque podían llevar el nombre de la persona.
+
+### Cambios incompatibles
+
+- Corregir, confirmar, rechazar, dar de baja, cambiar la foto y registrar un tratamiento exigen `versionEquipo`; editar una
+  empresa o un usuario exige `version`. Es la que devuelve cada equipo, empresa y usuario. Si falta, 400; si ya no es la
+  vigente, 409 con `codigo: "version_desactualizada"`.
+- Los equipos ya no traen `registradoPor`. En un cambio de componente que movió una pieza, `equipoCodigo`, `servicioId` y
+  `numeroOrden` llegan vacíos si el otro equipo hoy es de otra empresa.
+- `registradoEn` llega vacío a la empresa que recibió el equipo en un traslado: es de cuando era de otra. Para todos,
+  `enLaEmpresaDesde` dice desde cuándo está en su empresa.
+- Un equipo trasladado no admite un servicio con fecha anterior a su llegada, ni corregir una fecha para que cruce el traslado.
+- Un cliente que no ha autorizado el uso de sus datos recibe 403 con `codigo: "autorizacion_pendiente"` en todas las rutas con
+  sesión, menos `GET /api/auth/me` y `POST /api/privacidad/autorizacion`. Los clientes que ya existían lo verán una vez.
+- Crear un cliente exige `personaAutorizo: true`, y aceptar una invitación, `versionAviso` y `acepto` si la persona no ha autorizado.
+- Fuera de Development, la API no arranca si se activa `App__Tecnico__MostrarNit`, `MostrarDomicilio` o `MostrarDireccion` y falta ese dato.
+- Una dirección de la API que no existe responde 404 también sin sesión. Antes respondía 401.
+- Una contraseña nueva se rechaza si es fácil de adivinar, aunque tenga 12 caracteres. Las que ya existen siguen sirviendo.
+- Una solicitud de borrado lleva `medio` (`correo`, `telefono`, `en_persona` u `otro_medio`) en vez de `motivo`, y ya no se edita. Cerrarla sin
+  haber borrado nada responde 409 con `codigo: "sin_borrados"`, salvo con `?sinBorrar=true`.
+
+### Seguridad
+
+- **Contraseñas.** Mínimo 12 caracteres, sin exigir símbolos. Se rechazan las muy usadas, las secuencias, las que repiten lo mismo y las que
+  llevan el nombre, el correo o "vitae", y se dice por qué. La barra de fuerza de la app es un cálculo aproximado y lo dice. La API aplica la
+  misma regla. La lista de claves comunes es propia y corta: no es una base de contraseñas filtradas.
+- **La política pública solo muestra el nombre comercial y el correo del técnico.** El NIT, el teléfono, el domicilio y la dirección salen si se
+  activa cada uno (`App__Tecnico__Mostrar…`). También se ocultan en las versiones anteriores.
+- El enlace de una invitación no se pierde al ir a leer la política y volver, y sigue sin guardarse en el navegador.
+
+### Agregado
+
+- **Demo que se reinicia sola (RF-22),** con su propia base: `npm run demo`. Se entra como técnico o como cliente sin contraseña, y un aviso
+  fijo dice que otros ven lo escrito y a qué hora se borra. No admite archivos ni cambios en cuentas, empresas o borrados, y limita las
+  peticiones y los registros. En la aplicación de siempre no existe nada de esto. Guía: `docs/demo.md`.
+- **Calendario propio en todos los campos de fecha:** en español, dd/mm/aaaa y con la semana desde el lunes. La fecha también se escribe a mano,
+  el mes y el año se cambian de una vez y todo se puede usar con el teclado o un lector de pantalla. En una pantalla táctil sale el del
+  teléfono. Pesa unos 3 kB, sin ninguna librería, y solo se descarga con los formularios.
+- La entrada de la demo dice qué es Vitae Tech y muestra la etiqueta de un equipo: su QR abre ese equipo, y si no hay sesión, primero se elige
+  el papel. Al final, quién la hizo, con su portafolio y el código.
+- En el panel, "Más de seis meses sin servicio" trae el botón "Abrir servicio".
+- PostgreSQL rechaza vaciar cualquier tabla (`TRUNCATE`) de una base que no sea la de la demo.
+- **`/privacidad` más fácil de leer:** resumen en cuatro fichas, índice que marca la sección (desplegable en el celular), datos en filas, botón
+  "Volver" y el acceso a "Borrar mis datos" siempre a la vista.
+- **Autorizar y crear la contraseña** en una tarjeta con lo esencial, "¿Por qué te lo pedimos?" y el aviso completo desplegable. La casilla, que
+  nunca viene marcada, y el botón se ven sin bajar.
+- Pie completo en las páginas públicas. Dentro de la app sigue el delgado.
+- Al cerrar una solicitud de borrado, la app avisa si no se borró nada y si quedan textos con el dato sin marcar.
+- Al borrar los datos de una persona, la app sugiere buscar su nombre completo y su correo, avisa si se busca solo una parte del nombre y, antes
+  de borrar la cuenta, recomienda buscar en los textos.
+- En el PDF del historial, un servicio que pasa a otra página la empieza con "Servicio N.º X, continuación".
+- La barra de la contraseña cambia de color según la fuerza. El texto sigue diciendo lo mismo: el color no es la única señal.
+- **Borrar los datos de una persona (RF-21), solo el técnico.** Registra la solicitud, con su fecha límite, busca el dato en todos los textos,
+  ve cómo quedaría cada uno y borra solo los que elige. En su lugar queda "[dato personal borrado]", también en el PDF. Una foto o un archivo
+  se reemplaza completo, y una cuenta pasa a "Persona eliminada". Sirve para quien no tiene cuenta. No se puede deshacer.
+- Constancia de cada borrado: quién, cuándo y dónde, nunca qué decía. Lo demás del historial no cambia, y PostgreSQL rechaza cualquier otra
+  modificación.
+- Guía para lo que queda fuera de la app: `docs/borrar-los-datos-de-una-persona.md`.
+- **Aviso de privacidad, política y autorización.** Un cliente lee un aviso corto y lo autoriza, con una casilla que nunca viene
+  marcada, al crear su contraseña o al entrar. Queda guardado qué versión autorizó, cuándo y cómo. Si cambia algo importante, se le
+  vuelve a pedir; si es una corrección de redacción, no. Los dos textos son borradores, pendientes de revisión por una persona
+  calificada.
+- Página `/privacidad`, con la política y cómo pedir que se borren los datos. Se abre sin cuenta, desde el pie de cada página.
+- Un enlace de invitación vencido se avisa al abrirlo, antes de escribir la contraseña.
+- **Trasladar un equipo a otra empresa (RF-20), solo el técnico.** La empresa nueva ve cómo llegó, la ficha revisada y lo que pase
+  después; la anterior deja de verlo. A quién está asignado, para qué, dónde y a qué horas se usa, el código interno, las licencias,
+  el antivirus y la foto no pasan. La app propone en el diagnóstico los componentes cambiados, con su tipo y su fecha. La etiqueta
+  pegada en el equipo sigue sirviendo.
+- Dos avisos del traslado: antes de empezar, que los trabajos sin anotar se registran primero; y al corregir algo de cuando el equipo
+  era de otra empresa, que el PDF para esa empresa no lo incluirá.
+- PDF para la empresa anterior, al terminar el traslado o después: su historial y la ficha como estaban ese día. No dice que hubo un
+  traslado y va sin el QR.
+- Si alguien cambió los datos mientras escribías, la app te muestra qué cambió, campo por campo, y conserva lo que escribiste y
+  el archivo que elegiste. Lo que no habías tocado toma el valor nuevo. Nada se vuelve a enviar solo.
+- Si la acción ya no se puede hacer (por ejemplo, alguien dio de baja el equipo), la app dice por qué y deja copiar lo escrito.
+- La app y la API comparten contrato: `npm run contrato` genera los tipos desde `swagger.json`, el build falla si la app espera
+  otra cosa y la CI falla si la API cambió y no se regeneraron.
+- Índice por tema en `docs/decisiones.md`, y una nota en cada decisión que cambió después.
+
+### Cambiado
+
+- La administración y los formularios se descargan al abrirlos: la primera carga baja de 170 a 146 kB. Si una parte no se puede descargar,
+  por ejemplo porque se publicó otra versión, la app ofrece recargar y el borrador sigue ahí.
+- El contenido va centrado en toda la app. En computador, los campos cortos van en dos columnas y el botón del formulario se ve sin bajar, salvo
+  cuando antes hay algo que leer: el último repaso, una baja o un rechazo.
+- Los PDF llevan la marca y su azul, la ficha en dos columnas y los mismos estados y textos de la app. El sello de una orden abierta dice EN CURSO,
+  como la app; antes decía EN REVISIÓN.
+- Edición 2 del aviso y de la política: explica cómo se guarda la contraseña en vez de decir "cifrada". Es una corrección de redacción y no vuelve
+  a pedir la autorización. La edición 1 se conserva igual.
+- Los ejemplos del buscador y del inicio de sesión usan un código inventado, que ningún equipo puede tener.
+- PostgreSQL ya no escribe en sus registros el contenido de la fila cuando falla una operación (`log_error_verbosity=terse`). Antes, un correo
+  repetido quedaba escrito ahí.
+- Cada evento y cada archivo guarda la empresa que tenía el equipo cuando pasó, y un cliente solo ve los de su empresa.
+- El PDF del historial trae solo lo de la empresa que hoy tiene el equipo, también si lo saca el técnico: ese documento es para
+  ella. Si hay registros de otra, lo dice sin contarlos.
+- La orden de un servicio anterior a un traslado sigue a nombre de la empresa que lo llevó, con los datos de entonces.
+- En los formularios por pasos, al avanzar queda a la vista el título del paso, y al volver, el punto y el botón donde estabas.
+  Antes la página subía hasta el encabezado.
+- El último paso del traslado avisa, antes del botón, que no se puede deshacer.
+- En el tema oscuro, el pie pasa a un gris apagado con texto claro: el gris del banner brillaba demasiado. El tema claro no
+  cambia.
+- Swagger marca como opcionales los datos que pueden faltar, por ejemplo la ficha técnica de un equipo pendiente.
+- `npm run e2e` levanta su propia API y su propia base, y las borra al terminar: ya no escribe en la de desarrollo.
+- Las pruebas de la app no fallan si el computador está ocupado.
+
+### Corregido
+
+- En el panel, a 1024 px de ancho, la palabra "Entrega" del recorrido se salía de la tarjeta.
+- En la ficha, el Diagnóstico ya no repite su nombre como título y como etiqueta.
+- Una solicitud cerrada ya no dice "Todavía no se ha borrado nada", y lo que quedó guardado ya no parece editable.
+- La empresa que recibía un equipo veía cuándo se registró con la anterior, en la ficha, la lista y el PDF. Ahora ve desde cuándo
+  está en la suya.
+- Un formulario abierto desde antes, o un borrador recuperado, podía devolver a su valor viejo lo que otra persona ya había
+  corregido, sin avisar.
+- Guardar los datos de una empresa abierta desde antes la reactivaba si alguien la había desactivado.
+
 ## [0.4.0] - 2026-12-23
 
 Fase 4 de 8: vistas y PDF. Reúne lo de `0.4.0-beta.1` y lo que faltaba: las correcciones y la administración en la app, el
@@ -327,7 +449,9 @@ Fase 1 de 6: autenticación, roles y aislamiento entre empresas. Solo backend.
 - README con el banner de progreso por fases y su generador (`docs/banner/generar.js`).
 - Registro de decisiones en `docs/decisiones.md`.
 
-[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.4.0-beta.1...HEAD
+[Sin publicar]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.4.0-beta.1...v0.4.0
 [0.4.0-beta.1]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.3.0...v0.4.0-beta.1
 [0.3.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Sergio-Velandia/Vitae-Tech/compare/v0.1.0...v0.2.0

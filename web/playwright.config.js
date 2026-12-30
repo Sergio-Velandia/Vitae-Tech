@@ -1,12 +1,14 @@
 // Pruebas de punta a punta: la app compilada contra la API y la base de datos reales, en Chrome.
 //
-//   docker compose up --build -d     la API con los datos ficticios (desde la raíz)
-//   npm run e2e                      compila la app, la sirve y corre las pruebas de e2e/
+//   npm run e2e     levanta una API y una base solo para las pruebas, compila la app, las corre y borra todo
 //
-// Con API_DESTINO se prueba contra otra API. Las pruebas crean sus propios equipos: se pueden repetir.
+// Lo hace scripts/e2e.mjs, que también dice contra qué API se prueba (API_DESTINO).
 import { defineConfig } from '@playwright/test'
 
 const puerto = 4174
+
+// Sin esto, `npx playwright test` a secas escribiría en la base de desarrollo.
+if (!process.env.API_DESTINO) throw new Error('Usa `npm run e2e`: levanta la API y la base propias de las pruebas.')
 
 export default defineConfig({
   testDir: './e2e',

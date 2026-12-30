@@ -1,16 +1,16 @@
-using System.Net.Mime;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.Net.Http.Headers;
 using VitaeTech.Api.Acceso;
 using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Datos;
+using VitaeTech.Api.Demo;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Historial;
 using VitaeTech.Api.Inventario;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Adjuntos;
 
@@ -46,6 +46,7 @@ public sealed class AdjuntosController(
     /// <response code="413">El archivo pasa de 10 MB o la imagen, de 40 megapíxeles.</response>
     /// <response code="415">El tipo de archivo no se admite para ese tipo de evidencia.</response>
     [HttpPost("servicios/{id:guid}/evidencias")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(OpcionesAdjuntos.TopePeticionBytes)]
@@ -59,8 +60,9 @@ public sealed class AdjuntosController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status415UnsupportedMediaType)]
     public async Task<IActionResult> SubirEvidencia(Guid id, [FromForm] NuevaEvidencia datos, CancellationToken ct)
     {
-        var equipoId = await db.Servicios.Where(s => s.EventoId == id).Select(s => (Guid?)s.Evento.EquipoId).SingleOrDefaultAsync(ct);
-        if (equipoId is null)
+        var servicioDe = await db.Servicios.Where(s => s.EventoId == id)
+            .Select(s => new { s.Evento.EquipoId, s.Evento.EmpresaId }).SingleOrDefaultAsync(ct);
+        if (servicioDe is null)
         {
             return Problem(title: "Servicio no encontrado", detail: "No existe un servicio con ese id.", statusCode: StatusCodes.Status404NotFound);
         }
@@ -93,7 +95,7 @@ public sealed class AdjuntosController(
             ServicioId = id,
             Tipo = tipo,
             Descripcion = string.IsNullOrWhiteSpace(datos.Descripcion) ? null : datos.Descripcion.Trim(),
-            Adjunto = almacen.Agregar(equipoId.Value, archivo!, autor, ahora),
+            Adjunto = almacen.Agregar(servicioDe.EquipoId, servicioDe.EmpresaId, archivo!, autor, ahora),
             Fecha = ahora,
             AutorId = autor,
         };
@@ -118,7 +120,7 @@ public sealed class AdjuntosController(
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, "application/problem+json")]
     public async Task<IActionResult> DescargarEvidencia(Guid id, CancellationToken ct) =>
         await almacen.LeerAsync(db.Evidencias.Where(e => e.Id == id).Select(e => e.Adjunto), ct) is { } archivo
-            ? Entregar(archivo, $"evidencia-{id}")
+            ? this.Entregar(archivo, $"evidencia-{id}")
             : Problem(title: "Evidencia no encontrada", detail: "No existe una evidencia con ese id o no tienes acceso a ella.",
                 statusCode: StatusCodes.Status404NotFound);
 
@@ -135,6 +137,7 @@ public sealed class AdjuntosController(
     /// <response code="413">El archivo pasa de 10 MB o la imagen, de 40 megapíxeles.</response>
     /// <response code="415">No es JPEG, PNG ni WebP.</response>
     [HttpPost("equipos/{id:guid}/foto")]
+    [EnDemo(PermisoEnDemo.Bloqueada)]
     [Authorize(Policy = Politicas.SoloAdmin)]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(OpcionesAdjuntos.TopePeticionBytes)]
@@ -163,6 +166,11 @@ public sealed class AdjuntosController(
                 statusCode: StatusCodes.Status409Conflict);
         }
 
+        if (equipo.Version != datos.VersionEquipo)
+        {
+            return this.EquipoCambio();
+        }
+
         var (archivo, rechazo) = await NormalizarAsync(datos.Archivo!, DestinoArchivo.Foto, ct);
         if (rechazo is not null)
         {
@@ -172,11 +180,12 @@ public sealed class AdjuntosController(
         var ahora = reloj.GetUtcNow();
         var autor = contexto.UsuarioId!.Value;
         var anterior = equipo.Ficha.FotoAdjuntoId;
-        var adjunto = almacen.Agregar(equipo.Id, archivo!, autor, ahora);
+        var adjunto = almacen.Agregar(equipo.Id, equipo.EmpresaId, archivo!, autor, ahora);
         equipo.Ficha.FotoAdjuntoId = adjunto.Id;
         var evento = new EventoCorreccion
         {
             EquipoId = equipo.Id,
+            EmpresaId = equipo.EmpresaId,
             Fecha = ahora,
             AutorId = autor,
             RolAutor = Rol.Admin,
@@ -197,9 +206,7 @@ public sealed class AdjuntosController(
         }
         catch (DbUpdateConcurrencyException)
         {
-            return Problem(title: "El equipo cambió",
-                detail: "Alguien cambió este equipo al mismo tiempo. Vuelve a cargarlo y sube la foto otra vez.",
-                statusCode: StatusCodes.Status409Conflict);
+            return this.EquipoCambio();
         }
 
         return CreatedAtAction(nameof(DescargarFoto), new { id }, await lector.EventoAsync(evento.Id, ct));
@@ -217,7 +224,7 @@ public sealed class AdjuntosController(
     {
         var visibles = db.Adjuntos.Where(a => db.Equipos.Any(e => e.Id == id && e.Ficha != null && e.Ficha.FotoAdjuntoId == a.Id));
         return await almacen.LeerAsync(visibles, ct) is { } archivo
-            ? Entregar(archivo, $"equipo-{id}")
+            ? this.Entregar(archivo, $"equipo-{id}")
             : Problem(title: "Foto no encontrada", detail: "El equipo no existe, no tienes acceso a él o no tiene foto.",
                 statusCode: StatusCodes.Status404NotFound);
     }
@@ -240,32 +247,6 @@ public sealed class AdjuntosController(
         return rechazo is null
             ? (archivo, null)
             : (null, Problem(title: rechazo.Titulo, detail: rechazo.Detalle, statusCode: rechazo.Codigo));
-    }
-
-    /// <summary>
-    /// Entrega un archivo guardado con cabeceras que impiden que el navegador lo interprete como otra cosa: el tipo
-    /// guardado con nosniff, una CSP que no deja ejecutar nada, sin caché compartida y con el nombre que pone la API.
-    /// </summary>
-    private FileContentResult Entregar(ArchivoParaEntregar archivo, string nombre)
-    {
-        var (extension, enLinea) = archivo.TipoContenido switch
-        {
-            Adjunto.Jpeg => ("jpg", true),
-            Adjunto.Png => ("png", true),
-            Adjunto.Pdf => ("pdf", false),
-            _ => ("txt", false),
-        };
-        Response.Headers[HeaderNames.XContentTypeOptions] = "nosniff";
-        Response.Headers[HeaderNames.ContentSecurityPolicy] = "default-src 'none'; sandbox";
-        Response.Headers[HeaderNames.CacheControl] = "private, no-store";
-        var tipo = archivo.TipoContenido == Adjunto.Texto ? "text/plain; charset=utf-8" : archivo.TipoContenido;
-        if (!enLinea)
-        {
-            return File(archivo.Contenido, tipo, $"{nombre}.{extension}");
-        }
-
-        Response.Headers[HeaderNames.ContentDisposition] = new ContentDisposition { Inline = true, FileName = $"{nombre}.{extension}" }.ToString();
-        return File(archivo.Contenido, tipo);
     }
 
     private static string Version(Guid? foto) =>

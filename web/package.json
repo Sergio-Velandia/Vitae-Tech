@@ -1,7 +1,7 @@
 {
   "name": "vitae-tech-web",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Frontend de Vitae Tech: la hoja de vida digital de los equipos de cómputo que atiende un técnico.",
   "type": "module",
   "engines": {
@@ -10,12 +10,15 @@
   "scripts": {
     "dev": "vite",
     "dev:red": "vite --mode red",
+    "demo": "node scripts/demo.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
-    "e2e": "playwright test",
-    "typecheck": "tsc"
+    "e2e": "node scripts/e2e.mjs",
+    "typecheck": "tsc",
+    "contrato": "node scripts/contrato-api.mjs",
+    "contrato:comprobar": "node scripts/contrato-api.mjs --comprobar"
   },
   "dependencies": {
     "lucide-react": "1.88.0",

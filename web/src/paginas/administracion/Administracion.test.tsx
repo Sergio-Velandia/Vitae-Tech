@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Empresa, UsuarioAdministrado } from '../../api/tipos.ts'
 import { conSesion, json, sinContenido, usuarioAdmin, usuarioCliente, type PeticionSimulada } from '../../pruebas/apiSimulada.ts'
@@ -6,9 +6,9 @@ import { renderizarApp } from '../../pruebas/renderizar.tsx'
 
 type Manejador = (peticion: PeticionSimulada) => Response | Promise<Response>
 
-const papeleria: Empresa = { id: 'em-1', nombre: 'Papelería de Prueba', tipo: 'empresa', contacto: 'contacto@ejemplo.test', activa: true }
-const taller: Empresa = { id: 'em-2', nombre: 'Taller Ficticio', tipo: 'empresa', contacto: '300 000 0000', activa: true }
-const cerrada: Empresa = { id: 'em-3', nombre: 'Persona Ficticia', tipo: 'persona_natural', contacto: 'persona@ejemplo.test', activa: false }
+const papeleria: Empresa = { id: 'em-1', nombre: 'Papelería de Prueba', tipo: 'empresa', contacto: 'contacto@ejemplo.test', activa: true, version: 3 }
+const taller: Empresa = { id: 'em-2', nombre: 'Taller Ficticio', tipo: 'empresa', contacto: '300 000 0000', activa: true, version: 3 }
+const cerrada: Empresa = { id: 'em-3', nombre: 'Persona Ficticia', tipo: 'persona_natural', contacto: 'persona@ejemplo.test', activa: false, version: 3 }
 const empresas = [papeleria, taller, cerrada]
 
 const cliente = (cambios: Partial<UsuarioAdministrado> = {}): UsuarioAdministrado => ({
@@ -18,8 +18,10 @@ const cliente = (cambios: Partial<UsuarioAdministrado> = {}): UsuarioAdministrad
   rol: 'cliente',
   activo: true,
   datosBorradosEn: null,
+  version: 5,
   empresaIds: [papeleria.id],
   tieneContrasena: false,
+  autorizaciones: [],
   ...cambios,
 })
 const tecnico: UsuarioAdministrado = { ...cliente(), id: usuarioAdmin.id, nombre: usuarioAdmin.nombre, correo: usuarioAdmin.correo, rol: 'admin', empresaIds: [], tieneContrasena: true }
@@ -84,7 +86,7 @@ describe('empresas', () => {
   })
 
   it('crea una empresa: pide los datos que faltan y abre su página', async () => {
-    const nueva: Empresa = { id: 'em-9', nombre: 'Ferretería Inventada', tipo: 'persona_natural', contacto: '311 111 1111', activa: true }
+    const nueva: Empresa = { id: 'em-9', nombre: 'Ferretería Inventada', tipo: 'persona_natural', contacto: '311 111 1111', activa: true, version: 3 }
     const api = apiAdmin({
       'POST /api/empresas': () => json(nueva, 201),
       'GET /api/empresas/em-9': () => json(nueva),
@@ -118,7 +120,7 @@ describe('empresas', () => {
     await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     await waitFor(() => expect(direccion()).toBe('/administracion/empresas'))
-    expect(cuerpoDe(api, 'PUT', '/api/empresas/em-2')).toEqual({ nombre: 'Taller Ficticio', tipo: 'empresa', contacto: '322 222 2222', activa: true })
+    expect(cuerpoDe(api, 'PUT', '/api/empresas/em-2')).toEqual({ nombre: 'Taller Ficticio', tipo: 'empresa', contacto: '322 222 2222', activa: true, version: 3 })
     expect(await screen.findByText('Guardaste los cambios de Taller Ficticio.')).toBeTruthy()
   })
 
@@ -154,7 +156,7 @@ describe('empresas', () => {
     const { usuario } = renderizarApp('/administracion/empresas/em-3')
     await usuario.click(await screen.findByRole('button', { name: 'Reactivar empresa' }))
     expect(await screen.findByRole('link', { name: 'Desactivar empresa' })).toBeTruthy()
-    expect(cuerpoDe(api, 'PUT', '/api/empresas/em-3')).toEqual({ nombre: 'Persona Ficticia', tipo: 'persona_natural', contacto: 'persona@ejemplo.test', activa: true })
+    expect(cuerpoDe(api, 'PUT', '/api/empresas/em-3')).toEqual({ nombre: 'Persona Ficticia', tipo: 'persona_natural', contacto: 'persona@ejemplo.test', activa: true, version: 3 })
   })
 })
 
@@ -185,6 +187,8 @@ describe('usuarios', () => {
     const { usuario, direccion } = renderizarApp('/administracion/usuarios/nuevo')
     // Solo se ofrecen las empresas activas.
     const casillas = await screen.findByRole('group', { name: 'Empresas (opcional)' })
+    const autorizo = screen.getByRole<HTMLInputElement>('checkbox', { name: /^Esta persona me autorizó/ })
+    expect(autorizo.checked).toBe(false)
     expect(within(casillas).getAllByRole('checkbox').map((c) => c.closest('label')?.textContent)).toEqual(['Papelería de Prueba', 'Taller Ficticio'])
     expect(screen.queryByLabelText(/Contraseña/)).toBeNull()
 
@@ -196,9 +200,14 @@ describe('usuarios', () => {
     await usuario.click(screen.getByRole('checkbox', { name: 'Papelería de Prueba' }))
     await usuario.click(screen.getByRole('checkbox', { name: 'Taller Ficticio' }))
     await usuario.click(screen.getByRole('button', { name: 'Crear cliente' }))
+    // Sin declarar que la persona autorizó, no se crea.
+    expect(screen.getByText(/^Marca la casilla si la persona te autorizó/)).toBeTruthy()
+    expect(api.contar('POST /api/usuarios')).toBe(0)
+    await usuario.click(autorizo)
+    await usuario.click(screen.getByRole('button', { name: 'Crear cliente' }))
 
     await waitFor(() => expect(direccion()).toBe('/administracion/usuarios/us-9'))
-    expect(cuerpoDe(api, 'POST', '/api/usuarios')).toEqual({ nombre: 'Cliente Nuevo', correo: 'nuevo@ejemplo.test', rol: 'cliente' })
+    expect(cuerpoDe(api, 'POST', '/api/usuarios')).toEqual({ nombre: 'Cliente Nuevo', correo: 'nuevo@ejemplo.test', rol: 'cliente', personaAutorizo: true })
     expect(await screen.findByText('Creaste la cuenta de Cliente Nuevo, pero no se asignó Taller Ficticio. Asígnala aquí abajo.')).toBeTruthy()
   })
 
@@ -209,8 +218,34 @@ describe('usuarios', () => {
     const { usuario } = renderizarApp('/administracion/usuarios/nuevo')
     await usuario.type(await screen.findByLabelText('Nombre completo'), 'Cliente Repetido')
     await usuario.type(screen.getByLabelText('Correo'), 'cliente@ejemplo.test')
+    await usuario.click(screen.getByRole('checkbox', { name: /^Esta persona me autorizó/ }))
     await usuario.click(screen.getByRole('button', { name: 'Crear cliente' }))
     expect(await screen.findByText('Ya existe un usuario con ese correo.')).toBeTruthy()
+  })
+
+  it('muestra cuándo y cómo autorizó un cliente, y nada de eso para el técnico', async () => {
+    apiAdmin({
+      'GET /api/usuarios/us-1': () =>
+        json(cliente({ autorizaciones: [
+          { versionAviso: 2, fecha: '2026-12-26T15:00:00+00:00', medio: 'al_entrar' },
+          { versionAviso: 1, fecha: '2026-12-20T15:00:00+00:00', medio: 'declarada_por_tecnico' },
+        ] })),
+      [`GET /api/usuarios/${tecnico.id}`]: () => json(tecnico),
+    })
+    const { enrutador } = renderizarApp('/administracion/usuarios/us-1')
+    expect(await screen.findByText('La persona la dio al iniciar sesión.')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Leer la versión 2 del aviso' }).getAttribute('href')).toBe('/privacidad?version=2')
+    expect(screen.queryByText(/^Todavía no ha autorizado/)).toBeNull()
+
+    await act(() => enrutador.navigate(`/administracion/usuarios/${tecnico.id}`))
+    expect(await screen.findByRole('heading', { level: 1, name: tecnico.nombre })).toBeTruthy()
+    expect(screen.queryByText('Autorización de datos')).toBeNull()
+  })
+
+  it('lo que declaró el técnico no cuenta como autorización de la persona', async () => {
+    apiAdmin({ 'GET /api/usuarios/us-1': () => json(cliente({ autorizaciones: [{ versionAviso: 1, fecha: '2026-12-20T15:00:00+00:00', medio: 'declarada_por_tecnico' }] })) })
+    renderizarApp('/administracion/usuarios/us-1')
+    expect(await screen.findByText(/^Todavía no ha autorizado/)).toBeTruthy()
   })
 
   it('el enlace de invitación se muestra una vez, se copia y no se guarda en ninguna parte', async () => {
@@ -293,7 +328,7 @@ describe('usuarios', () => {
     await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText('Guardaste los cambios de la cuenta.')).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Cliente Corregido' })).toBeTruthy()
-    expect(cuerpoDe(api, 'PUT', '/api/usuarios/us-1')).toEqual({ nombre: 'Cliente Corregido', correo: 'cliente@ejemplo.test', activo: true, nuevaContrasena: null })
+    expect(cuerpoDe(api, 'PUT', '/api/usuarios/us-1')).toEqual({ nombre: 'Cliente Corregido', correo: 'cliente@ejemplo.test', activo: true, version: 5, nuevaContrasena: null })
   })
 
   it('desactiva otra cuenta, pero nunca la propia', async () => {
@@ -335,6 +370,6 @@ describe('usuarios', () => {
     expect(screen.queryByRole('region', { name: 'Enlace de invitación' })).toBeNull()
     await usuario.click(screen.getByRole('button', { name: 'Reactivar cuenta' }))
     expect(await screen.findByRole('button', { name: 'Generar enlace de invitación' })).toBeTruthy()
-    expect(cuerpoDe(api, 'PUT', '/api/usuarios/us-1')).toEqual({ nombre: 'Cliente Ficticio', correo: 'cliente@ejemplo.test', activo: true, nuevaContrasena: null })
+    expect(cuerpoDe(api, 'PUT', '/api/usuarios/us-1')).toEqual({ nombre: 'Cliente Ficticio', correo: 'cliente@ejemplo.test', activo: true, version: 5, nuevaContrasena: null })
   })
 })

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using VitaeTech.Api.Autenticacion;
 using VitaeTech.Api.Dominio;
 using VitaeTech.Api.Tests.Infra;
 
@@ -93,6 +94,33 @@ public sealed class LimiteIntentosTests(ApiFixture api)
 
         AssertBloqueado(await PostAsync(fabrica.Server, Oficina, ruta, cuerpo, cookie));
         Assert.NotEqual(StatusCodes.Status429TooManyRequests, (await PostAsync(fabrica.Server, OtraOficina, ruta, cuerpo, cookie)).Estado);
+    }
+
+    /// <summary>
+    /// Las pruebas de punta a punta usan un cupo de renovación mayor, porque todas salen de una misma conexión. Ese valor vive solo en
+    /// su docker-compose: en cualquier otra configuración rige 60.
+    /// </summary>
+    [Fact]
+    public void El_cupo_de_renovacion_es_60_y_solo_lo_sube_la_prueba_de_punta_a_punta()
+    {
+        const string Cupo = nameof(OpcionesLimiteIntentos.RenovacionPorIp);
+        Assert.Equal(60, new OpcionesLimiteIntentos().RenovacionPorIp);
+
+        var raiz = Repositorio();
+        var api = Path.Combine(raiz, "src", "VitaeTech.Api");
+        using (var ajustes = JsonDocument.Parse(File.ReadAllText(Path.Combine(api, "appsettings.json"))))
+        {
+            Assert.Equal(60, ajustes.RootElement.GetProperty("LimiteIntentos").GetProperty(Cupo).GetInt32());
+        }
+
+        string[] configuracion =
+        [
+            .. Directory.GetFiles(raiz, "docker-compose*.yml"), Path.Combine(raiz, ".env.example"), Path.Combine(api, "Dockerfile"),
+            .. Directory.GetFiles(api, "appsettings*.json"), Path.Combine(api, "Properties", "launchSettings.json"),
+            .. Directory.GetFiles(Path.Combine(raiz, ".github", "workflows"), "*.yml"),
+        ];
+        var loNombran = configuracion.Where(a => File.ReadAllText(a).Contains(Cupo, StringComparison.OrdinalIgnoreCase)).Select(Path.GetFileName);
+        Assert.Equal(["appsettings.json", "docker-compose.e2e.yml"], loNombran.Order(StringComparer.Ordinal));
     }
 
     [Fact]
@@ -200,17 +228,27 @@ public sealed class LimiteIntentosTests(ApiFixture api)
         Assert.Contains($"Espera {segundos} {(segundos == 1 ? "segundo" : "segundos")} y", problema.RootElement.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
-    /// <summary>Los cupos por defecto de appsettings.json, escritos aquí para que la prueba diga qué espera.</summary>
+    /// <summary>Los cupos de verdad, leídos de appsettings.json: si alguien los cambia ahí, estas pruebas lo notan.</summary>
     private WebApplicationFactory<Program> FabricaConCuposReales() =>
         api.Fabrica.WithWebHostBuilder(web =>
         {
-            web.UseSetting("LimiteIntentos:VentanaSegundos", "60");
-            web.UseSetting("LimiteIntentos:LoginPorCorreoEIp", "5");
-            web.UseSetting("LimiteIntentos:LoginPorIp", "30");
-            web.UseSetting("LimiteIntentos:RenovacionPorIp", "60");
-            web.UseSetting("LimiteIntentos:InvitacionPorIp", "5");
-            web.UseSetting("LimiteIntentos:AltasPorHora", "20");
+            using var ajustes = JsonDocument.Parse(File.ReadAllText(Path.Combine(Repositorio(), "src", "VitaeTech.Api", "appsettings.json")));
+            foreach (var cupo in ajustes.RootElement.GetProperty("LimiteIntentos").EnumerateObject())
+            {
+                web.UseSetting($"LimiteIntentos:{cupo.Name}", cupo.Value.GetRawText());
+            }
         });
+
+    private static string Repositorio()
+    {
+        var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(carpeta.FullName, "VitaeTech.slnx")))
+        {
+            carpeta = carpeta.Parent ?? throw new InvalidOperationException("No está la raíz del repositorio.");
+        }
+
+        return carpeta.FullName;
+    }
 
     private static Task<Respuesta> LoginAsync(TestServer server, string ip, string correo, string contrasena) =>
         PostAsync(server, ip, "/api/auth/login", new { correo, contrasena });

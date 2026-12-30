@@ -23,14 +23,16 @@ public static class Pdf
     public static string Texto(byte[] pdf) => string.Join("\n", Paginas(pdf));
 
     /// <summary>
-    /// Lee el QR de la primera página como lo haría un celular: pinta las formas rellenas de toda la hoja y busca el código.
+    /// Lee el QR de la primera página: pinta las formas rellenas de la mitad derecha de la hoja, que son solo las del código, y las lee.
     /// Devuelve lo que dice y la caja que ocupa, en puntos y con el origen abajo a la izquierda.
     /// </summary>
     public static (string Texto, PdfRectangle Caja) Qr(byte[] pdf)
     {
         using var documento = PdfDocument.Open(pdf);
         var pagina = documento.GetPage(1);
-        var cajas = pagina.Paths.Where(p => p.IsFilled).SelectMany(p => p).Select(s => s.GetBoundingRectangle()).OfType<PdfRectangle>().ToList();
+        // El QR está en la mitad derecha; a la izquierda, la placa de la marca también es una forma rellena.
+        var cajas = pagina.Paths.Where(p => p.IsFilled).SelectMany(p => p).Select(s => s.GetBoundingRectangle()).OfType<PdfRectangle>()
+            .Where(c => c.Left > pagina.Width / 2).ToList();
         const int Escala = 4;
         int ancho = (int)pagina.Width * Escala, alto = (int)pagina.Height * Escala;
         var pixeles = Enumerable.Repeat((byte)255, ancho * alto).ToArray();
@@ -45,7 +47,7 @@ public static class Pdf
         }
 
         var fuente = new RGBLuminanceSource(pixeles, ancho, alto, RGBLuminanceSource.BitmapFormat.Gray8);
-        var resultado = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(fuente)));
+        var resultado = new QRCodeReader().decode(new BinaryBitmap(new HybridBinarizer(fuente)), EtiquetaTests.LecturaExacta);
         Assert.NotNull(resultado);
         return (resultado.Text, new PdfRectangle(cajas.Min(c => c.Left), cajas.Min(c => c.Bottom), cajas.Max(c => c.Right), cajas.Max(c => c.Top)));
     }
@@ -111,6 +113,33 @@ public static class Pdf
         }
 
         return (tachadas, subrayadas);
+    }
+
+    /// <summary>
+    /// El aire entre el único tachado y las palabras de al lado, y el que hay entre dos palabras sin marca (<paramref name="normal"/> y la
+    /// siguiente), en puntos. La raya sobresale de la palabra tachada: el aire se mide desde la raya.
+    /// </summary>
+    public static (double Antes, double Despues, double Normal) AireDelTachado(byte[] pdf, string izquierda, string derecha, string normal)
+    {
+        using var documento = PdfDocument.Open(pdf);
+        foreach (var pagina in documento.GetPages())
+        {
+            var palabras = pagina.GetWords().ToList();
+            var primera = palabras.FindIndex(p => p.Text == normal);
+            if (primera < 0)
+            {
+                continue;
+            }
+
+            var renglon = palabras[primera].Letters[0].StartBaseLine.Y;
+            var raya = pagina.Paths.Where(p => p.IsStroked).SelectMany(p => p).Select(s => s.GetBoundingRectangle()).OfType<PdfRectangle>()
+                .Single(r => r.Height < 0.1 && r.Bottom - renglon is > 1.5 and < 4.5);
+            // El cuadro de una letra no llega hasta su avance: el espacio normal se mide igual, de cuadro a cuadro.
+            return (raya.Left - palabras.First(p => p.Text == izquierda).BoundingBox.Right, palabras.First(p => p.Text == derecha).BoundingBox.Left - raya.Right,
+                palabras[primera + 1].BoundingBox.Left - palabras[primera].BoundingBox.Right);
+        }
+
+        throw new InvalidOperationException($"No está la palabra {normal}.");
     }
 
     public static (string? Titulo, string? Autor, string? Asunto) Metadatos(byte[] pdf)

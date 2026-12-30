@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using VitaeTech.Api.Datos;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Privacidad;
 
 namespace VitaeTech.Api.Autenticacion;
 
@@ -74,6 +75,11 @@ public static class ConfiguracionAutenticacion
             || rolToken != ConvertidorEnumSnakeCase<Rol>.ATexto(usuario.Rol))
         {
             contexto.Fail("Usuario no vigente.");
+            return;
         }
+
+        var autorizaciones = contexto.HttpContext.RequestServices.GetRequiredService<ServicioAutorizaciones>();
+        ExigirAutorizacion.AnotarPendiente(contexto.HttpContext,
+            await autorizaciones.PendienteAsync(id, usuario.Rol, contexto.HttpContext.RequestAborted));
     }
 }

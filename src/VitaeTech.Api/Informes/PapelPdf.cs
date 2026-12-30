@@ -6,7 +6,7 @@ namespace VitaeTech.Api.Informes;
 /// <summary>
 /// Lo común a los documentos impresos, la capa B de la identidad ("lo que se imprime y se firma"): hoja carta,
 /// márgenes, tintas y fuentes. Los colores son los tokens de papel de CLAUDE.md; las fuentes, Instrument Sans e IBM Plex
-/// Mono (OFL), incrustadas en el ensamblado y subconjuntadas en cada PDF.
+/// Mono (OFL), y VT323 (OFL) solo para el nombre de la marca, incrustadas en el ensamblado y subconjuntadas en cada PDF.
 /// </summary>
 internal static class PapelPdf
 {
@@ -35,12 +35,19 @@ internal static class PapelPdf
     /// <summary>Franja de la copia de archivo (la rosada de siempre, más oscura): 6,44:1 sobre blanco.</summary>
     public static readonly SKColor FranjaArchivo = new(0xA3, 0x34, 0x6B);
 
+    // La placa de la marca: --plata-media, --plata-borde y --plata-texto.
+    public static readonly SKColor Plata = new(0xD9, 0xDE, 0xE4);
+    public static readonly SKColor PlataBorde = new(0xAE, 0xB6, 0xC0);
+    public static readonly SKColor PlataTexto = new(0x1B, 0x21, 0x29);
+
     public static SKTypeface Sans => Fuentes.Value.Sans;
     public static SKTypeface SansSeminegrita => Fuentes.Value.SansSeminegrita;
     public static SKTypeface Mono => Fuentes.Value.Mono;
+    public static SKTypeface Marca => Fuentes.Value.Marca;
 
-    private static readonly Lazy<(SKTypeface Sans, SKTypeface SansSeminegrita, SKTypeface Mono)> Fuentes = new(() =>
-        (Cargar("InstrumentSans-Regular.ttf"), Cargar("InstrumentSans-SemiBold.ttf"), Cargar("IBMPlexMono-Medium.ttf")));
+    private static readonly Lazy<(SKTypeface Sans, SKTypeface SansSeminegrita, SKTypeface Mono, SKTypeface Marca)> Fuentes = new(() =>
+        (Cargar("InstrumentSans-Regular.ttf"), Cargar("InstrumentSans-SemiBold.ttf"), Cargar("IBMPlexMono-Medium.ttf"),
+            Cargar("VT323-Regular.ttf")));
 
     private static SKTypeface Cargar(string archivo)
     {
@@ -63,11 +70,13 @@ internal static class Estilos
     public static readonly Estilo Etiqueta = new(PapelPdf.SansSeminegrita, 8.5f, PapelPdf.TintaSecundaria, 1.4f);
     public static readonly Estilo Marca = new(PapelPdf.SansSeminegrita, 11f, PapelPdf.Tinta, 1.3f);
     public static readonly Estilo Titulo = new(PapelPdf.SansSeminegrita, 20f, PapelPdf.Tinta, 1.25f);
-    public static readonly Estilo Seccion = new(PapelPdf.SansSeminegrita, 13f, PapelPdf.Tinta, 1.4f);
+    public static readonly Estilo Seccion = new(PapelPdf.SansSeminegrita, 13f, PapelPdf.AzulVitae, 1.4f);
     public static readonly Estilo Subseccion = new(PapelPdf.SansSeminegrita, 10.5f, PapelPdf.Tinta, 1.4f);
     public static readonly Estilo Mono = new(PapelPdf.Mono, 9.5f, PapelPdf.Tinta, 1.47f);
     public static readonly Estilo MonoPequeno = new(PapelPdf.Mono, 8f, PapelPdf.AzulVitae, 1.4f);
     public static readonly Estilo MonoGrande = new(PapelPdf.Mono, 14f, PapelPdf.Tinta, 1.3f);
+    public static readonly Estilo NombreMarca = new(PapelPdf.Marca, 23f, PapelPdf.AzulVitae, 1f);
+    public static readonly Estilo PlacaMarca = new(PapelPdf.Mono, 11f, PapelPdf.PlataTexto, 1.3f);
     public static readonly Estilo Numero = new(PapelPdf.Mono, 18f, PapelPdf.RojoConsecutivo, 1.2f);
     public static readonly Estilo NumeroPequeno = new(PapelPdf.Mono, 10.5f, PapelPdf.RojoConsecutivo, 1.4f);
 }

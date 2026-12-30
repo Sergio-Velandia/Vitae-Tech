@@ -25,7 +25,7 @@ Para abrirlo desde un celular en la misma red Wi-Fi: `npm run dev:red`, que sirv
 | `npm run dev` | Servidor de desarrollo en `http://localhost:5173` |
 | `npm run dev:red` | Lo mismo por https en la red local |
 | `npm test` | Pruebas con Vitest y Testing Library (sin red: la API se simula) |
-| `npm run e2e` | Punta a punta y accesibilidad con Playwright: construye la app y usa la API real de `API_DESTINO` (por defecto `http://localhost:8080`). Requiere Chrome |
+| `npm run e2e` | Punta a punta y accesibilidad con Playwright: construye la app y levanta una API y una base solo para las pruebas (puerto 8090), que borra al terminar. No toca tus datos de desarrollo. Requiere Docker y Chrome |
 | `npm run lint` | oxlint; las advertencias también fallan |
 | `npm run build` | Typecheck y build de producción en `dist/` |
 | `npm run preview` | Sirve el build en `http://localhost:4173`, con el mismo reenvío de `/api` |

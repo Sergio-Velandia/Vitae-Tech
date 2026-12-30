@@ -25,8 +25,8 @@ public static class ConfiguracionSwagger
                 Description = """
                     Hoja de vida digital de los equipos de cómputo que atiende un técnico independiente.
 
-                    **Fase 4 de 8:** vistas y PDF. Sesión en cookie para el frontend, historial y orden de servicio
-                    en PDF, y la aplicación web para los dos roles.
+                    **Fase 5 de 8:** legal y pulido. Traslado de equipos entre empresas, aviso y autorización de datos
+                    personales, borrado a pedido de la persona y una demo aparte que se reinicia sola.
 
                     **Cómo probarla**
                     1. `POST /api/auth/login` con un usuario del seed de desarrollo.
@@ -48,6 +48,9 @@ public static class ConfiguracionSwagger
 
             o.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, $"{typeof(ConfiguracionSwagger).Assembly.GetName().Name}.xml"));
             o.SupportNonNullableReferenceTypes();
+            // Sin esto, un objeto anidado que puede venir vacío ("ficha") se documenta como si siempre viniera. El contrato
+            // del frontend (web/src/api/contrato.gen.ts) sale de aquí y necesita saberlo.
+            o.UseAllOfToExtendReferenceSchemas();
         });
         return services;
     }
@@ -110,6 +113,7 @@ public static class ConfiguracionSwagger
                 new() { Name = "Inventario", Description = "Equipos de cómputo. El admin gestiona todos; cada cliente consulta solo los de sus empresas." },
                 new() { Name = "Historial", Description = "Línea de vida de cada equipo: servicios por etapas (Ingreso, Diagnóstico, Tratamiento y Entrega), cambios de componente y correcciones. El admin registra; el cliente consulta los de sus empresas." },
                 new() { Name = "Informes", Description = "PDF del historial de un equipo y de la orden de servicio, para imprimir o enviar. Los dos roles los descargan; nunca llevan la parte interna." },
+                new() { Name = "Privacidad", Description = "Aviso y política de tratamiento de datos personales (públicos) y autorización de cada cliente. Sin ella, las demás rutas le responden 403. Borrado de datos personales con su constancia (solo admin)." },
                 new() { Name = "Parte interna", Description = "Solo admin: notas, precio en pesos y tiempo invertido de cada evento. El cliente nunca la ve. Cada cambio guarda una versión nueva y conserva la anterior." },
             };
         }

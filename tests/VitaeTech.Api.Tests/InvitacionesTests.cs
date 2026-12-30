@@ -27,7 +27,7 @@ public sealed class InvitacionesTests(ApiFixture api)
         var correo = $"invitada-{Guid.NewGuid():N}@pruebas.test";
 
         // Se crea sin contraseña: no puede entrar con nada, y responde igual que un correo inexistente.
-        var cliente = await (await admin.PostAsJsonAsync("/api/usuarios", new { nombre = "Invitada Ficticia", correo }, Http.Json))
+        var cliente = await (await admin.PostAsJsonAsync("/api/usuarios", new { nombre = "Invitada Ficticia", correo, personaAutorizo = true }, Http.Json))
             .LeerAsync<UsuarioDto>();
         Assert.False(cliente.TieneContrasena);
         var sinContrasena = await api.LoginAsync(correo, "cualquier-cosa-larga");
@@ -51,7 +51,7 @@ public sealed class InvitacionesTests(ApiFixture api)
             Assert.DoesNotContain(token, guardada.HashToken, StringComparison.Ordinal);
         }
 
-        Assert.Equal(HttpStatusCode.NoContent, (await AceptarAsync(token, ContrasenaNueva)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await AceptarAsync(token, ContrasenaNueva, await api.Datos.VersionDelAvisoAsync())).StatusCode);
 
         var tokens = await (await api.LoginAsync(correo, ContrasenaNueva)).LeerAsync<RespuestaTokens>();
         var vistos = await (await api.ClienteConToken(tokens.TokenAcceso).GetAsync("/api/equipos")).LeerElementosAsync<EquipoDto>();
@@ -213,8 +213,12 @@ public sealed class InvitacionesTests(ApiFixture api)
         return (usuario, Token(invitacion));
     }
 
-    private Task<HttpResponseMessage> AceptarAsync(string token, string contrasena) =>
-        api.ClienteAnonimo().PostAsJsonAsync("/api/invitaciones/aceptar", new { token, contrasena }, Http.Json);
+    /// <param name="token">El del enlace.</param>
+    /// <param name="contrasena">La nueva.</param>
+    /// <param name="aviso">La versión del aviso que autoriza, si marca la casilla.</param>
+    private Task<HttpResponseMessage> AceptarAsync(string token, string contrasena, int? aviso = null) =>
+        api.ClienteAnonimo().PostAsJsonAsync("/api/invitaciones/aceptar",
+            new { token, contrasena, versionAviso = aviso, acepto = aviso is not null }, Http.Json);
 
     private static string Token(InvitacionDto invitacion) => invitacion.Enlace[(invitacion.Enlace.IndexOf("#token=", StringComparison.Ordinal) + 7)..];
 }

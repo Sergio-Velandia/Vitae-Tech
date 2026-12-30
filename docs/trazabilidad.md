@@ -1,19 +1,19 @@
 # Trazabilidad de los requisitos
 
-Dónde se cumple cada requisito funcional del mapa del proyecto (RF-01 a RF-19) y qué prueba lo demuestra. Estado al
-cierre de la Fase 4 (`0.4.0`).
+Dónde se cumple cada requisito funcional del mapa del proyecto (RF-01 a RF-22) y qué prueba lo demuestra. Estado al
+cierre de la Fase 5 (`0.5.0`).
 
 Las pruebas de la API están en `tests/VitaeTech.Api.Tests` y corren contra PostgreSQL real. Las del frontend están junto
 a cada página en `web/src` y simulan la API. Las de punta a punta (`web/e2e`) usan la app, la API y la base reales en
 Chrome. Todas corren en la CI.
 
-**Resumen:** 18 de 19 se cumplen. RF-02 se cumple a medias: la contraseña se recupera, pero no por correo.
+**Resumen:** 21 de 22 se cumplen. RF-02 se cumple a medias: la contraseña se recupera, pero no por correo.
 
 ## Requisitos funcionales
 
 | Requisito | Quién | Dónde se cumple | Qué lo demuestra |
 |---|---|---|---|
-| **RF-01** Iniciar y cerrar sesión con correo y contraseña | Ambos | API: `Autenticacion/`. App: `/entrar` y "Cerrar sesión" | `AutenticacionTests`, `CookieSesionTests`, `LimiteIntentosTests`; `Entrar.test.tsx`, `Navegacion.test.tsx` |
+| **RF-01** Iniciar y cerrar sesión con correo y contraseña | Ambos | API: `Autenticacion/`. App: `/entrar` y "Cerrar sesión" | `AutenticacionTests`, `CookieSesionTests`, `LimiteIntentosTests`, `PoliticaContrasenaTests`; `politica.test.js` (los mismos casos), `Entrar.test.tsx`, `Navegacion.test.tsx` |
 | **RF-02** Recuperar la contraseña por correo | Ambos | **Parcial.** El técnico genera un enlace de un solo uso y el cliente define otra contraseña. La app no envía correos: eso llega en la Fase 6 | `InvitacionesTests` (`Definir_la_contrasena_con_un_enlace_cierra_las_sesiones_abiertas`); `Invitacion.test.tsx`, `Administracion.test.tsx` |
 | **RF-03** Crear una empresa o persona natural con sus datos de contacto | Admin | API: `Empresas/`. App: `/administracion/empresas` | `CrudAdminTests`; `Administracion.test.tsx` ("crea una empresa…") |
 | **RF-04** Invitar usuarios cliente a una empresa | Admin | API: `Usuarios/`. App: `/administracion/usuarios` e `/invitacion` | `InvitacionesTests`, `CrudAdminTests`; `Administracion.test.tsx`, `Invitacion.test.tsx` |
@@ -32,8 +32,12 @@ Chrome. Todas corren en la CI.
 | **RF-17** Exportar a PDF el historial de un equipo, sin campos internos | Ambos | API: `Informes/`. App: "Descargar historial en PDF" | `InformesTests`; `FichaEquipo.test.tsx` |
 | **RF-18** Panel con los equipos pendientes de revisión y los que llevan más de seis meses sin servicio | Admin | API: `estado=pendiente`, `atencion=sin_servicio`. App: `/panel` | `AtencionTests`; `Panel.test.tsx` |
 | **RF-19** Etiqueta QR imprimible que abre la hoja de vida según el rol | Ambos | API: `GET /api/equipos/{id}/etiqueta`. App: `/equipos/:codigo` | `EtiquetaTests`; `FichaEquipo.test.tsx`, `Entrar.test.tsx`; escaneada con un celular real el 2026-12-20 |
+| **RF-20** Trasladar un equipo a otra empresa, que solo ve el diagnóstico del traslado y lo que pase después | Admin | API: `Inventario/` y los filtros de `Datos/`. App: "Trasladar el equipo" en la ficha | `TrasladosTests` (recorre todas las rutas como cliente de cada empresa), `EmpresaDelHistorialTests`; `Trasladar.test.tsx`; punta a punta: `servicio-completo.e2e.js` |
+| **RF-21** Borrar los datos personales de quien lo pida, sin borrar el historial | Admin | API: `Privacidad/` y los triggers de `Supresiones`. App: `/administracion/borrados` | `SupresionesTests` (una marca única en cada lugar, que después se busca en todas las columnas de la base y en los registros), `RecorridoDeRutasTests`; `Borrados.test.tsx`; punta a punta: `borrado.e2e.js` |
+| **RF-22** Demo con datos ficticios que se reinicia sola, separada de los datos reales | Visitante | API: `Demo/` y los triggers de `MarcaDemo`. App: `web/src/demo`. Guía: `docs/demo.md`. Lista y probada en local; se publica en la Fase 6 | `BarrerasDemoTests` (una por cada condición que impide borrar otra base), `DemoTests` (también que el QR de la entrada abra un equipo que ven los dos papeles); `Demo.test.tsx` |
 
-RF-20 (traslado), RF-21 (borrado de datos personales) y RF-22 (demo que se reinicia sola) son de la Fase 5.
+**Nota sobre RNF-03** ("ningún registro se borra"): tiene una excepción, aprobada el 2026-12-26. Un dato personal dentro de un texto se reemplaza por
+"[dato personal borrado]", y un archivo, por una imagen que lo dice. El registro, su fecha y su autor no cambian, y queda constancia.
 
 ## Lo que falta de RF-02
 
@@ -57,7 +61,9 @@ Los tres se completaron en `0.4.0`:
 
 | Requisito | Qué lo demuestra | Qué no está probado |
 |---|---|---|
-| Aislamiento entre empresas | `AislamientoTests`, `HistorialModeloTests` (`Toda_tabla_nueva_tiene_filtro_global`); punta a punta con un cliente de otra empresa | |
+| Aislamiento entre empresas | `AislamientoTests`, `EmpresaDelHistorialTests`, `TrasladosTests`, `HistorialModeloTests` (`Toda_tabla_nueva_tiene_filtro_global`); punta a punta con un cliente de otra empresa | |
 | Uso desde el celular | Áreas táctiles medidas en `accesibilidad.e2e.js`; prueba del dueño con un Motorola y Chrome | iPhone y Safari |
 | Accesibilidad AA | `accesibilidad.e2e.js`: contraste, nombres, encabezados, teclado, foco y movimiento reducido en los dos temas, más las reglas A y AA de axe-core | Un lector de pantalla real: solo se revisan los nombres y los roles que leería |
 | Borrador de los formularios | `TrabajoDelTecnico.test.tsx`, `AltaYArchivos.test.tsx` | |
+| Nadie pisa el cambio de otro ni pierde lo escrito (Fase 5) | `PantallaViejaTests`, `PantallaVieja.test.tsx`; punta a punta con dos pestañas: `pantalla-vieja.e2e.js` | |
+| Formularios por pasos: a la vista el título al avanzar y el punto de antes al volver, con el foco donde toca | `pasos.e2e.js`, los seis formularios en tamaño de celular y con teclado | |

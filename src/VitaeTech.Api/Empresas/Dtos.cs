@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using VitaeTech.Api.Dominio;
+using VitaeTech.Api.Validacion;
 
 namespace VitaeTech.Api.Empresas;
 
@@ -9,9 +10,10 @@ namespace VitaeTech.Api.Empresas;
 /// <param name="Tipo" example="empresa">"empresa" o "persona_natural".</param>
 /// <param name="Contacto" example="contacto@trebol.example">Correo o teléfono de contacto.</param>
 /// <param name="Activa" example="true">Si está inactiva, sus clientes no ven sus equipos.</param>
-public sealed record EmpresaDto(Guid Id, string Nombre, TipoEmpresa Tipo, string Contacto, bool Activa)
+/// <param name="Version" example="1042">Cambia cada vez que se guarda. Se devuelve al actualizarla.</param>
+public sealed record EmpresaDto(Guid Id, string Nombre, TipoEmpresa Tipo, string Contacto, bool Activa, uint Version)
 {
-    public static EmpresaDto Desde(Empresa e) => new(e.Id, e.Nombre, e.Tipo, e.Contacto, e.Activa);
+    public static EmpresaDto Desde(Empresa e) => new(e.Id, e.Nombre, e.Tipo, e.Contacto, e.Activa, e.Version);
 }
 
 /// <summary>Datos para crear una empresa.</summary>
@@ -28,8 +30,10 @@ public sealed record CrearEmpresa(
 /// <param name="Tipo" example="empresa">"empresa" o "persona_natural".</param>
 /// <param name="Contacto" example="soporte@trebol.example">Correo o teléfono de contacto.</param>
 /// <param name="Activa" example="true">Activa o inactiva.</param>
+/// <param name="Version" example="1042">La que se estaba viendo. Si ya no es la vigente, 409.</param>
 public sealed record ActualizarEmpresa(
     [Required, StringLength(200, MinimumLength = 2)] string Nombre,
     [Required] TipoEmpresa? Tipo,
     [Required, StringLength(200, MinimumLength = 3)] string Contacto,
-    [Required] bool? Activa);
+    [Required] bool? Activa,
+    [Required(ErrorMessage = VersionDesactualizada.Falta)] uint? Version);

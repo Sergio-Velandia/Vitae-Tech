@@ -78,6 +78,14 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["POST api/invitaciones/aceptar"] = new(HttpMethod.Post, "/api/invitaciones/aceptar", HttpStatusCode.BadRequest,
                 new { token = "enlace-que-no-existe", contrasena = "contrasena-larga-de-prueba" }, Anonima: true),
 
+            ["POST api/invitaciones/consulta"] = new(HttpMethod.Post, "/api/invitaciones/consulta", HttpStatusCode.BadRequest,
+                new { token = "enlace-que-no-existe" }, Anonima: true),
+
+            // Privacidad: el aviso es público y autorizarlo otra vez no cambia nada.
+            ["GET api/privacidad"] = new(HttpMethod.Get, "/api/privacidad", HttpStatusCode.OK, Anonima: true),
+            ["POST api/privacidad/autorizacion"] = new(HttpMethod.Post, "/api/privacidad/autorizacion", HttpStatusCode.NoContent,
+                new { versionAviso = await api.Datos.VersionDelAvisoAsync(), acepto = true }),
+
             // Inventario: lo que el cliente puede leer de su empresa, y sus dos escrituras (alta y baja).
             ["GET api/equipos"] = new(HttpMethod.Get, "/api/equipos?tamano=100", HttpStatusCode.OK),
             ["GET api/equipos/{id:guid}"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}", HttpStatusCode.OK),
@@ -114,12 +122,36 @@ public partial class RecorridoDeRutasTests(ApiFixture api)
             ["POST api/servicios/{id:guid}/etapas"] = new(HttpMethod.Post, $"/api/servicios/{historial.Servicio.Id}/etapas",
                 HttpStatusCode.Forbidden, new { entrega = new { } }),
 
+            // Traslado: lo reservado y el PDF de la empresa anterior son solo del técnico.
+            ["POST api/equipos/{equipoId:guid}/traslados"] = new(HttpMethod.Post, $"/api/equipos/{equipo.Id}/traslados",
+                HttpStatusCode.Forbidden, new { empresaId = empresa.Id, motivo = "Motivo de prueba", diagnostico = "Diagnóstico", ficha = Cuerpos.Ficha() }),
+            ["GET api/equipos/{equipoId:guid}/traslados"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/traslados", HttpStatusCode.Forbidden),
+            ["GET api/equipos/{equipoId:guid}/traslados/componentes-cambiados"] = new(HttpMethod.Get,
+                $"/api/equipos/{equipo.Id}/traslados/componentes-cambiados", HttpStatusCode.Forbidden),
+            ["GET api/traslados/{id:guid}/historial.pdf"] = new(HttpMethod.Get, $"/api/traslados/{historial.Servicio.Id}/historial.pdf",
+                HttpStatusCode.Forbidden),
+
             // Parte interna: nunca para el cliente, ni de sus propios equipos.
             ["GET api/equipos/{equipoId:guid}/interno"] = new(HttpMethod.Get, $"/api/equipos/{equipo.Id}/interno", HttpStatusCode.Forbidden),
             ["GET api/eventos/{eventoId:guid}/interno"] = new(HttpMethod.Get, $"/api/eventos/{historial.Servicio.Id}/interno",
                 HttpStatusCode.Forbidden),
             ["POST api/eventos/{eventoId:guid}/interno"] = new(HttpMethod.Post, $"/api/eventos/{historial.Servicio.Id}/interno",
                 HttpStatusCode.Forbidden, new { versionActual = 2, precio = 0, motivoCambio = "Gratis" }),
+
+            // Borrado de datos personales: solo del técnico, también leerlo.
+            ["GET api/supresiones"] = new(HttpMethod.Get, $"/api/supresiones", HttpStatusCode.Forbidden),
+            ["POST api/supresiones"] = new(HttpMethod.Post, $"/api/supresiones", HttpStatusCode.Forbidden, new { solicitadaEn = "2026-01-05", medio = "correo" }),
+            ["GET api/supresiones/{id:guid}"] = new(HttpMethod.Get, $"/api/supresiones/{equipo.Id}", HttpStatusCode.Forbidden),
+            ["POST api/supresiones/{id:guid}/buscar"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/buscar", HttpStatusCode.Forbidden, new { fragmento = "Nombre" }),
+            ["POST api/supresiones/{id:guid}/tachar"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/tachar", HttpStatusCode.Forbidden,
+                new { fragmento = "Nombre", registros = new[] { new { tabla = "servicio", registroId = historial.Servicio.Id, campo = "lo_que_busca_cliente" } }, confirmo = true }),
+            ["GET api/supresiones/{id:guid}/archivos"] = new(HttpMethod.Get, $"/api/supresiones/{equipo.Id}/archivos?equipo={equipo.CodigoQr}", HttpStatusCode.Forbidden),
+            ["GET api/supresiones/{id:guid}/archivos/{archivoId:guid}/contenido"] = new(HttpMethod.Get,
+                $"/api/supresiones/{equipo.Id}/archivos/{historial.Adjunto.Id}/contenido", HttpStatusCode.Forbidden),
+            ["POST api/supresiones/{id:guid}/archivos/{archivoId:guid}/borrar"] = new(HttpMethod.Post,
+                $"/api/supresiones/{equipo.Id}/archivos/{historial.Adjunto.Id}/borrar", HttpStatusCode.Forbidden, new { confirmo = true }),
+            ["POST api/supresiones/{id:guid}/cuenta"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/cuenta", HttpStatusCode.Forbidden, new { usuarioId = cliente.Id, confirmo = true }),
+            ["POST api/supresiones/{id:guid}/cierre"] = new(HttpMethod.Post, $"/api/supresiones/{equipo.Id}/cierre", HttpStatusCode.Forbidden),
 
             // Administración: todo 403 para el cliente.
             ["GET api/empresas"] = new(HttpMethod.Get, "/api/empresas", HttpStatusCode.Forbidden),

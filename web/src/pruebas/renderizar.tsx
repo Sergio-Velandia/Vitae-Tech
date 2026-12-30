@@ -1,6 +1,8 @@
 import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
+import { AvisoDemo } from '../demo/AvisoDemo.tsx'
+import { ES_DEMO } from '../demo/modo.ts'
 import { PAUSA_ENTRE_PASOS_MS } from '../componentes/FormularioPorPasos.tsx'
 import { rutas } from '../rutas.tsx'
 import { ProveedorSesion } from '../sesion/Sesion.tsx'
@@ -11,6 +13,7 @@ export function renderizarApp(ruta: string) {
   const usuario = userEvent.setup()
   render(
     <ProveedorSesion>
+      {ES_DEMO && <AvisoDemo />}
       <RouterProvider router={enrutador} />
     </ProveedorSesion>,
   )

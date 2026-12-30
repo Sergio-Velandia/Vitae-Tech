@@ -17,6 +17,8 @@ export interface Usuario {
   correo: string
   rol: Rol
   empresas: EmpresaDelUsuario[]
+  /** Le falta autorizar el uso de sus datos: hasta entonces la API no le responde nada más. Siempre false para el técnico. */
+  autorizacionPendiente: boolean
 }
 
 /** Cuerpo de login y de refresh. El refresh token no viene aquí: queda en la cookie HttpOnly vitae_sesion. */
@@ -24,15 +26,17 @@ export interface RespuestaTokens {
   tokenAcceso: string
   expiraEn: string
   refreshExpiraEn: string
-  tipoToken: 'Bearer'
+  tipoToken: string
 }
 
 /** Cuerpo de error de la API (RFC 9457). Los errores de validación traen `errors` por campo. */
 export interface DetalleProblema {
-  title?: string
-  detail?: string
-  status?: number
+  title?: string | null
+  detail?: string | null
+  status?: number | null
   errors?: Record<string, string[]>
+  /** Para que la app reconozca el caso, por ejemplo "version_desactualizada". */
+  codigo?: string
 }
 
 /** Listados por páginas: ?pagina (desde 1) y ?tamano (1 a 100). */
@@ -85,15 +89,22 @@ export interface Equipo {
   serial: string | null
   codigoInterno: string | null
   estado: EstadoEquipo
-  registradoEn: string
+  /** null para un cliente si lo registró otra empresa, antes de un traslado. */
+  registradoEn: string | null
+  /** El último traslado o, si no hubo, el registro. */
+  enLaEmpresaDesde: string
   /** null mientras el técnico no confirme un equipo que registró un cliente. */
   ficha: FichaTecnica | null
   tieneFoto: boolean
+  /** La foto se borró porque tenía datos personales. Solo se sabe al pedir un equipo, no en la lista. */
+  fotoBorrada: boolean
   /** Lo que contó el cliente al registrarlo; null si lo registró el técnico. */
   queLePasa: string | null
   motivoRechazo: string | null
   /** El servicio en curso o, si no hay, el último entregado. null si nunca tuvo uno. */
   ultimoServicio: UltimoServicio | null
+  /** Cambia cada vez que cambia el equipo. Se devuelve al editarlo: la API rechaza un cambio hecho sobre datos viejos. */
+  version: number
 }
 
 export interface UltimoServicio {
@@ -107,7 +118,7 @@ export interface UltimoServicio {
 /** Los equipos por atender: con un servicio abierto, o activos sin servicio en más de seis meses. */
 export type Atencion = 'en_curso' | 'sin_servicio'
 
-export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion'
+export type TipoEvento = 'alta' | 'confirmacion' | 'rechazo' | 'baja' | 'servicio' | 'cambio_componente' | 'correccion' | 'traslado'
 export type Etapa = 'ingreso' | 'diagnostico' | 'tratamiento' | 'entrega'
 export type TipoEvidencia = 'resultado_herramienta' | 'foto' | 'captura'
 
@@ -129,6 +140,8 @@ export interface Evidencia {
   tipoContenido: string
   tamano: number
   fecha: string
+  /** Se borró porque tenía datos personales: el archivo es una imagen que lo dice. */
+  borrada: boolean
 }
 
 export interface Servicio {
@@ -144,9 +157,12 @@ export interface Servicio {
 
 export interface CambioComponente {
   id: string
-  /** El equipo en el que se hizo: si movió una pieza, el cambio sale también en la línea de vida del otro. */
-  equipoCodigo: string
-  numeroOrden: number
+  /**
+   * El equipo en el que se hizo: si movió una pieza, el cambio sale también en la línea de vida del otro. null, igual que el número,
+   * si ese otro equipo hoy es de otra empresa.
+   */
+  equipoCodigo: string | null
+  numeroOrden: number | null
   clase: 'hardware' | 'software'
   componente: string
   antes: string | null
@@ -181,6 +197,27 @@ export interface EventoHistorial {
   servicio: Servicio | null
   cambio: CambioComponente | null
   correccion: Correccion | null
+  /** En un traslado: cómo llegó el equipo a la empresa. */
+  traslado: { diagnostico: string } | null
+}
+
+/** Un traslado con lo que solo ve el técnico. */
+export interface TrasladoReservado {
+  /** El id de su evento en la línea de vida. */
+  id: string
+  fecha: string
+  empresaOrigenId: string
+  empresaOrigenNombre: string
+  empresaDestinoNombre: string
+  motivo: string
+}
+
+/** Un componente que se cambió, sin ningún texto escrito por alguien. */
+export interface ComponenteCambiado {
+  clase: 'hardware' | 'software'
+  /** El campo de la ficha que actualizó, en snake_case ("ram_gb"). */
+  campoFicha: string | null
+  fecha: string
 }
 
 /** GET /api/empresas (solo admin). */
@@ -191,6 +228,7 @@ export interface Empresa {
   /** Correo o teléfono de contacto. */
   contacto: string
   activa: boolean
+  version: number
 }
 
 /** Una versión de la parte interna de un evento. Solo admin: el cliente nunca la pide ni la ve. */
@@ -232,10 +270,104 @@ export interface UsuarioAdministrado {
   empresaIds: string[]
   /** false: todavía no definió su contraseña (le falta el enlace de invitación). */
   tieneContrasena: boolean
+  /** De la más reciente a la más antigua. */
+  autorizaciones: Autorizacion[]
+  version: number
+}
+
+/** Constancia de una autorización del uso de datos personales. */
+export interface Autorizacion {
+  versionAviso: number
+  fecha: string
+  medio: 'invitacion' | 'al_entrar' | 'declarada_por_tecnico'
+}
+
+/** GET /api/privacidad: el aviso corto y la política, con el formato de TextoLegal. */
+export interface Privacidad {
+  version: number
+  publicadoEn: string
+  aviso: string
+  politica: string
+  responsable: string
+  correo: string
+  /** null si el técnico no lo publica. */
+  telefono: string | null
+}
+
+/** POST /api/invitaciones/consulta */
+export interface InvitacionConsultada {
+  pideAutorizacion: boolean
 }
 
 /** POST /api/usuarios/{id}/invitacion: el enlace de un solo uso. Se muestra una vez y nunca se guarda. */
 export interface Invitacion {
   enlace: string
   expiraEn: string
+}
+
+/** GET /api/supresiones: una solicitud de borrado de datos personales. */
+export interface SolicitudDeBorrado {
+  id: string
+  usuarioId: string | null
+  usuarioNombre: string | null
+  cuentaBorrada: boolean
+  /** Días sin hora: "2026-12-28". */
+  solicitadaEn: string
+  limite: string
+  /** Cómo llegó. Es una lista: aquí no se puede escribir un dato de la persona. */
+  medio: 'correo' | 'telefono' | 'en_persona' | 'otro_medio'
+  atendidaEn: string | null
+  borrados: number
+}
+
+/** Qué se borró: dónde, cuándo y quién, nunca qué. */
+export interface Constancia {
+  fecha: string
+  autorNombre: string
+  lugar: string
+  registroId: string
+}
+
+export interface SolicitudConConstancia {
+  solicitud: SolicitudDeBorrado
+  constancia: Constancia[]
+}
+
+/** Un texto que contiene el dato buscado, y cómo quedaría. */
+export interface Coincidencia {
+  tabla: string
+  registroId: string
+  campo: string
+  lugar: string
+  antes: string
+  despues: string
+  equipoCodigo: string | null
+  equipo: string | null
+  tipoEvento: string | null
+  fecha: string | null
+  empresa: string | null
+}
+
+export interface CuentaCoincidente {
+  id: string
+  nombre: string
+  correo: string
+}
+
+export interface ResultadoBusqueda {
+  coincidencias: Coincidencia[]
+  hayMas: boolean
+  cuentas: CuentaCoincidente[]
+}
+
+export interface ArchivoDeEquipo {
+  id: string
+  tipoContenido: string
+  tamano: number
+  creadoEn: string
+  empresa: string
+  numeroOrden: number | null
+  descripcion: string | null
+  esFotoActual: boolean
+  borrado: boolean
 }

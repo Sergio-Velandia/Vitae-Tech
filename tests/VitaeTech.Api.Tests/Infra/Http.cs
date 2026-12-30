@@ -81,7 +81,7 @@ public static class Http
 
     public static HttpClient ClienteConToken(this ApiFixture api, string token)
     {
-        var cliente = api.ClienteAnonimo();
+        var cliente = api.ClienteAlDia();
         cliente.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return cliente;
     }

@@ -16,7 +16,7 @@ public class Evidencia
 }
 
 /// <summary>
-/// Un archivo guardado en PostgreSQL (ver docs/decisiones.md). Pertenece a un equipo, y por él pasa el filtro de empresa.
+/// Un archivo guardado en PostgreSQL (ver docs/decisiones.md). Pertenece a un equipo y a la empresa que lo tenía.
 /// Lo usan las evidencias y la foto de la ficha. Ningún adjunto se borra.
 /// </summary>
 public class Adjunto
@@ -31,6 +31,9 @@ public class Adjunto
 
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public Guid EquipoId { get; set; }
+
+    /// <summary>La empresa del servicio que documenta o, si es la foto, la que tenía el equipo al subirla.</summary>
+    public required Guid EmpresaId { get; init; }
 
     /// <summary>Tipo validado por la API a partir del contenido, nunca el que dice el navegador.</summary>
     public required string TipoContenido { get; set; }

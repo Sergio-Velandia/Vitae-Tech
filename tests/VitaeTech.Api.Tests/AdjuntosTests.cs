@@ -214,7 +214,7 @@ public class AdjuntosTests(ApiFixture api)
         Assert.Contains("Foto agregada", pdf, StringComparison.Ordinal);
         Assert.Contains("Foto cambiada", pdf, StringComparison.Ordinal);
         Assert.Contains("La primera no mostraba la etiqueta.", pdf, StringComparison.Ordinal);
-        Assert.DoesNotContain("Corrige los datos del equipo", pdf, StringComparison.Ordinal);
+        Assert.DoesNotContain("Qué corrige", pdf, StringComparison.Ordinal);
         Assert.DoesNotContain("Lo registró el técnico", pdf, StringComparison.Ordinal);
 
         var descarga = await http.GetAsync($"/api/equipos/{equipoId}/foto");

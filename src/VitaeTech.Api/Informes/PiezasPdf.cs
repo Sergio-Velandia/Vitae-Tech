@@ -3,9 +3,31 @@ using SkiaSharp;
 
 namespace VitaeTech.Api.Informes;
 
-/// <summary>Las piezas que comparten los documentos: los datos del técnico, el QR y el texto con diferencias marcadas.</summary>
+/// <summary>Las piezas que comparten los documentos: la marca, los datos del técnico, el QR y el texto con diferencias marcadas.</summary>
 internal static class PiezasPdf
 {
+    public const float AltoMarca = 20;
+
+    /// <summary>La marca como en el encabezado de la app: la placa plateada con "VT" y el nombre, aquí en azul sobre el papel.</summary>
+    public static void DibujarMarca(SKCanvas lienzo, float x, float y)
+    {
+        var placa = SKRect.Create(x, y, 36, AltoMarca);
+        using (var pintura = new SKPaint { Color = PapelPdf.Plata, IsAntialias = true })
+        {
+            lienzo.DrawRoundRect(placa, 1.5f, 1.5f, pintura);
+            pintura.Color = PapelPdf.PlataTexto;
+            lienzo.DrawCircle(placa.Left + 5, placa.MidY, 1.1f, pintura);
+            lienzo.DrawCircle(placa.Right - 5, placa.MidY, 1.1f, pintura);
+            pintura.Color = PapelPdf.PlataBorde;
+            pintura.IsStroke = true;
+            pintura.StrokeWidth = 0.75f;
+            lienzo.DrawRoundRect(placa, 1.5f, 1.5f, pintura);
+        }
+
+        Estilos.PlacaMarca.Dibujar(lienzo, "VT", placa.MidX, y + ((AltoMarca - Estilos.PlacaMarca.AltoLinea) / 2), SKTextAlign.Center);
+        Estilos.NombreMarca.Dibujar(lienzo, "Vitae Tech", placa.Right + 8, y + ((AltoMarca - Estilos.NombreMarca.AltoLinea) / 2));
+    }
+
     /// <summary>
     /// Quién presta el servicio: nombre comercial, teléfono, correo y NIT/RUT si lo hay, en líneas que no pasan de
     /// <paramref name="ancho"/>. Teléfono y correo van juntos y se parten solo si no caben.
@@ -58,7 +80,6 @@ internal static class PiezasPdf
     public static List<List<(string Palabra, Marca Marca)>> EnvolverMarcado(IEnumerable<(string Texto, Marca Marca)> palabras, float ancho)
     {
         var lineas = new List<List<(string, Marca)>> { new() };
-        var espacio = Estilos.Cuerpo.Medir("a a") - (2 * Estilos.Cuerpo.Medir("a"));
         var usado = 0f;
         foreach (var (texto, marca) in palabras)
         {
@@ -66,6 +87,7 @@ internal static class PiezasPdf
             foreach (var pedazo in estilo.Envolver(texto.Trim(), ancho))
             {
                 var medida = estilo.Medir(pedazo);
+                var espacio = lineas[^1].Count > 0 ? Separacion(lineas[^1][^1].Item2, marca) : 0;
                 if (lineas[^1].Count > 0 && usado + espacio + medida > ancho)
                 {
                     lineas.Add([]);
@@ -95,7 +117,6 @@ internal static class PiezasPdf
     /// </summary>
     public static void DibujarMarcado(SKCanvas lienzo, List<(string Palabra, Marca Marca)> linea, float x, float y)
     {
-        var espacio = Estilos.Cuerpo.Medir("a a") - (2 * Estilos.Cuerpo.Medir("a"));
         for (var i = 0; i < linea.Count;)
         {
             var marca = linea[i].Marca;
@@ -112,9 +133,16 @@ internal static class PiezasPdf
                 Lineas.Horizontal(lienzo, estilo.LineaBase(y) + (alto * estilo.Tamano), x - sobra, x + medida + sobra, 0.9f, PapelPdf.Tinta);
             }
 
-            x += medida + espacio;
+            x += medida + (i < linea.Count ? Separacion(marca, linea[i].Marca) : 0);
         }
     }
+
+    /// <summary>
+    /// El espacio entre dos palabras. Junto a algo tachado es mayor: la raya sobresale y, en un espacio normal, lo llenaba y unía las
+    /// palabras ("tiene4GB").
+    /// </summary>
+    private static float Separacion(Marca una, Marca otra) =>
+        Estilos.Cuerpo.Medir("a a") - (2 * Estilos.Cuerpo.Medir("a")) + (una != otra && (una == Marca.Quitado || otra == Marca.Quitado) ? 2.6f : 0);
 
     private static Estilo EstiloDe(Marca marca) => marca == Marca.Agregado ? Estilos.Agregado : Estilos.Cuerpo;
 }

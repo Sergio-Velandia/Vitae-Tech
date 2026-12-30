@@ -45,6 +45,7 @@ export const usuarioCliente: Usuario = {
   correo: 'persona@ejemplo.test',
   rol: 'cliente',
   empresas: [{ id: '0b8a1f7e-0000-4000-8000-0000000000e1', nombre: 'Papelería de Prueba', tipo: 'empresa' }],
+  autorizacionPendiente: false,
 }
 
 export const usuarioAdmin: Usuario = {
@@ -53,6 +54,7 @@ export const usuarioAdmin: Usuario = {
   correo: 'tecnico@ejemplo.test',
   rol: 'admin',
   empresas: [],
+  autorizacionPendiente: false,
 }
 
 export function simularApi(manejadores: Record<string, Manejador>) {
@@ -103,5 +105,10 @@ export function conSesion(extra: Record<string, Manejador> = {}) {
 
 /** Sin sesión: no hay cookie o ya no sirve. */
 export function sinSesion(extra: Record<string, Manejador> = {}) {
-  return simularApi({ 'POST /api/auth/refresh': noAutorizado, ...extra })
+  return simularApi({
+    'POST /api/auth/refresh': noAutorizado,
+    // Un enlace que sirve y no pide nada más; las pruebas del aviso lo cambian.
+    'POST /api/invitaciones/consulta': () => json({ pideAutorizacion: false }),
+    ...extra,
+  })
 }
